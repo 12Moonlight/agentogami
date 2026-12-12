@@ -182,13 +182,17 @@ test('a test none of whose questions ran, or a version that cannot be self-teste
   assert.deepEqual(never.exists.map(item => item.key), ['strip.fact.builtN', 'strip.fact.notTestable']);
 });
 
-test('a built version with no test set is "being tested" only while the designer works; otherwise it says it was not tested yet', () => {
+test('a built version with no test set is never "being tested"; while the designer works it says nothing of a test, otherwise it says it was not tested yet', () => {
   const noTest = built({ test: { ...test0, state: 'none' } });
   const keys = facts => nextStep({ ...base, built: noTest, ...facts }).exists.map(item => item.key);
-  assert.deepEqual(keys({ working: { step: 'Writing the tests', seconds: 20 } }), ['strip.fact.builtN', 'strip.fact.testingBare'], 'the designer is still writing the tests');
+  // no test of this build exists, and the designer being at work does not make one run: nothing is said of a test
+  assert.deepEqual(keys({ working: { step: 'Writing the tests', seconds: 20 } }), ['strip.fact.builtN'], 'the designer is still at work: no test is claimed');
   assert.deepEqual(keys({ question: true }), ['strip.fact.builtN', 'strip.fact.notTested'], 'the designer waits for an answer');
   assert.deepEqual(keys({ approval: 'other' }), ['strip.fact.builtN', 'strip.fact.notTested'], 'the designer waits for an approval');
   assert.deepEqual(keys({}), ['strip.fact.builtN', 'strip.fact.notTested'], 'the designer is done and no test exists');
+  // a self-test that reports its progress is running, whatever the review's test state says
+  const progress = built({ test: { ...test0, state: 'none', done: 3, total: 10 } });
+  assert.deepEqual(nextStep({ ...base, built: progress, working: { step: null, seconds: 5 } }).exists.map(item => item.key), ['strip.fact.builtN', 'strip.fact.testing'], 'a self-test with progress is being tested');
   const running = built({ test: { ...test0, state: 'running' } });
   assert.deepEqual(nextStep({ ...base, built: running }).exists.map(item => item.key), ['strip.fact.builtN', 'strip.fact.testingBare'], 'a running self-test is being tested');
 });

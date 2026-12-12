@@ -49,6 +49,9 @@ export function useKernelRun(workspaceId: string, runId: string, resultReader = 
     let attempts = 0;
     let terminal = false;
     let readRevision = 0;
+    // The run's age when this page first saw it, less the time it waited for the person's approval before that (replayed events):
+    // that wait is not work, and the live page does not count it either.
+    let firstStamp: number | null = null, seenAt = 0, waitedBefore = 0, askedAt: number | null = null;
     // E02 (e2e lane A re-test): when the connection is lost for good the page used to wait for "Retry connection" even after the
     // host was back. It now asks again by itself at growing gaps (1, 2, 4 ... at most 30 s; a hidden tab waits), and a connection
     // that opens starts the gaps again. The button stays for a person who does not want to wait.
@@ -124,7 +127,15 @@ export function useKernelRun(workspaceId: string, runId: string, resultReader = 
         cursor = event.seq;
         // The timer counts from the run's own start: the first event's `ts` (the stream replays from cursor zero on a reload).
         const stamp = Date.parse(event.ts);
-        if (Number.isFinite(stamp)) setView(old => old.headStartMs > 0 ? old : { ...old, headStartMs: Math.max(0, Date.now() - stamp) });
+        if (Number.isFinite(stamp)) {
+          if (firstStamp === null) { firstStamp = stamp; seenAt = Date.now(); }
+          // An approval asked before this page opened: the wait up to the page opening is taken out of the age; once it is decided
+          // before that moment, only the part that really ran is put back. One open ask at a time stands for any number of cards.
+          if (name === 'approval.requested' && askedAt === null && stamp < seenAt) { askedAt = stamp; waitedBefore += seenAt - stamp; }
+          if (name === 'approval.decided' && askedAt !== null) { if (stamp < seenAt) waitedBefore -= seenAt - stamp; askedAt = null; }
+          const age = Math.max(0, seenAt - firstStamp - waitedBefore);
+          setView(old => old.headStartMs === age ? old : { ...old, headStartMs: age });
+        }
         // Adapted from hermes-agent@0a374d167 apps/desktop/src/store/session-states.ts:
         // reconcileBusyStatesOnReconnect: re-establish scoped state from authority.
         // 05.35: reload reconstructs from cursor zero; reconnect retains this

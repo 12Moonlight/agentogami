@@ -206,7 +206,7 @@ export function SpecReviewCard({ workspaceId, onAsk, attached = [], decisions = 
     const words = builtTestWords(kind, counts!.passed, counts!.of, card.gates?.failed ?? test.failed, test.ungraded);
     return t(words.key, Object.fromEntries(Object.entries(words.vars).map(([name, value]) => [name, num(value)])));
   };
-  const builtDetail = state === 'improving' ? t('review.built.improving') : state === 'testing' ? t('review.built.testing') : state === 'untested' ? t('review.built.untested')
+  const builtDetail = state === 'improving' ? t('review.built.improving') : state === 'testing' ? t('review.built.testing') : state === 'finishing' ? t('review.built.finishing') : state === 'untested' ? t('review.built.untested')
     : state === 'not_run' ? test.of !== null ? notRunLine(t, num, test.ungraded, test.of) : t('review.built.notTestable')
     : state === 'issues' && !counts ? t('review.built.issuesBare') : counts ? builtLine(state === 'issues' ? 'issues' : 'passed') : '';
   const tryLink = `/workspaces/${encodeURIComponent(workspaceId)}/agent/try`;
