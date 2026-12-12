@@ -180,7 +180,10 @@ test('on a wide screen the operator area scrolls at the edge of the page area, n
   await page.goto('/admin/overview');
   await expect(page.getByRole('region', { name: 'Now', exact: true })).toBeVisible();
   const layout = await page.evaluate(() => {
-    const main = document.querySelector('main#main-content')!.getBoundingClientRect();
+    // the page area is the shell card's inside: the card has a 1px border since the Porcelain shell, which a scroller does not cover
+    const card = document.querySelector('main#main-content')!;
+    const outer = card.getBoundingClientRect();
+    const main = { left: outer.left + card.clientLeft, right: outer.right - card.clientLeft, width: card.clientWidth };
     const area = document.querySelector('.operator-area')!;
     const style = getComputedStyle(area);
     const content = { left: area.getBoundingClientRect().left + parseFloat(style.paddingLeft), right: area.getBoundingClientRect().right - parseFloat(style.paddingRight) };
