@@ -110,9 +110,11 @@ function existsOf(f: StripFacts): Words[] {
     const t = f.built.test;
     out.push(f.built.version !== null ? { key: 'strip.fact.builtN', vars: { n: f.built.version } } : { key: 'strip.fact.built' });
     if (f.built.improving) out.push({ key: 'strip.fact.improving' });
-    // no test set yet: while the designer is still writing the tests that is being tested; once it waits for the person or has finished
-    // with none, it was not tested, and saying "being tested" would be false (the final pass found two such agents for 25 minutes)
+    // no test set yet: once the designer waits for the person or has finished with none, it was not tested (saying "being tested" was false
+    // for 25 minutes in the final pass); while it works nothing says a test runs (a first build starts none), so nothing is said of one,
+    // unless a self-test reports its progress
     else if (t.state === 'none' && !f.working) out.push({ key: 'strip.fact.notTested' });
+    else if (t.state === 'none' && (t.done === null || t.total === null)) { /* the designer is at work, no test is known */ }
     else if (t.state === 'running' || t.state === 'none') out.push(t.done !== null && t.total !== null ? { key: 'strip.fact.testing', vars: { done: t.done, total: t.total } } : { key: 'strip.fact.testingBare' });
     // a test none of whose questions ran, or a version the test world cannot build: not tested, never "0 of N" or "being tested"
     // a test that graded nothing says why (testWords.ts); an older host's not_run without a reason reads as before, "could not run"

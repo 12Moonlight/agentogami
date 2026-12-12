@@ -168,9 +168,16 @@ for (const [who, run, tested] of [
     await page.goto(`/workspaces/${wid}/agent/design`);
     const line = strip(page).locator('.status-strip-line');
     await expect(line).toContainText('a version is built');
-    if (tested) await expect(line).not.toContainText('not tested yet');
+    if (tested) { await expect(line).not.toContainText('not tested yet'); await expect(line).not.toContainText('being tested'); }
     else { await expect(line).toContainText('not tested yet'); await expect(line).not.toContainText('being tested'); }
     const card = page.getByRole('region', { name: 'Go live' });
+    if (tested) {
+      // the designer is at work but no test was started: the card says only what is known, and offers no test that would queue behind the turn
+      await expect(card).toContainText('Your designer is finishing its turn. You can go live now.');
+      await expect(card).not.toContainText('being tested');
+      await expect(card.getByRole('button', { name: 'Test my agent first' })).toHaveCount(0);
+      await expect(line).not.toContainText('being tested');
+    }
     if (!tested) {
       await expect(card).toContainText('It has not been tested yet.');
       await expect(card).not.toContainText('or run the self-test');   // a first self-test needs the designer's test questions
