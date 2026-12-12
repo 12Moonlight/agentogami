@@ -313,7 +313,7 @@ test('Home at 390 px does not scroll sideways (home, and the agent list opened i
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'What should we do today?' })).toBeVisible();
-  await expect(page.locator('.home-agent-card')).toHaveCount(8);
+  await expect(page.locator('.home-agent-card')).toHaveCount(4);
   for (const step of ['home', 'all agents']) {
     expect(await offenders(page), `elements outside the screen (${step})`).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `sideways scroll (${step})`).toBe(true);
@@ -328,7 +328,7 @@ test('Home at 390 px does not scroll sideways (home, and the agent list opened i
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('.home-agent-card')).toHaveCount(11);
   await page.getByRole('button', { name: 'Show fewer', exact: true }).click();
-  await expect(page.locator('.home-agent-card')).toHaveCount(8);
+  await expect(page.locator('.home-agent-card')).toHaveCount(4);
 });
 
 test('slice 7: Home has one line for what waits (with the inbox link), three examples inside the box, and no scope label', async ({ page }) => {
@@ -365,7 +365,7 @@ test('slice 7: while a card\'s brief waits for a chosen agent, every agent is sh
   await page.route('**/api/runs/home-run', route => route.fulfill({ json: { ...answer, run_id: 'home-run', output: 'Done.' } }));
   await page.route('**/api/workspaces', route => route.abort('failed'));
   await page.goto('/');
-  await expect(page.locator('.home-agent-card')).toHaveCount(8);
+  await expect(page.locator('.home-agent-card')).toHaveCount(4);
   await page.getByRole('button', { name: 'Earlier talk', exact: true }).click();
   await page.getByRole('button', { name: 'Build my FAQ assistant', exact: true }).click();
   await expect(page.getByText('Creation was not confirmed', { exact: true })).toBeVisible();

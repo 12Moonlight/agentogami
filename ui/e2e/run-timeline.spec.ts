@@ -130,6 +130,44 @@ test('the working timer counts from the run\'s own start (its first event), not 
   } finally { await events.close(); }
 });
 
+// A page opened in the middle of a turn takes the run's age from the replayed events. The time the designer waited for the person to
+// decide an approval is not work, so the replayed `approval.requested` and `approval.decided` events take it out of that age.
+test('the working timer does not count the time the run waited for an approval that was decided before the page opened', async ({ page }) => {
+  await host(page);
+  const events = await stream(page, origin);
+  try {
+    await page.clock.install({ time: new Date('2026-10-21T09:08:00Z') });
+    await page.goto(`/workspaces/${workspace}/try?run=native-run`);
+    await events.connected(1);
+    events.emit('run.admitted', {}, 1, '2026-10-21T09:00:00Z');
+    events.emit('approval.requested', {}, 2, '2026-10-21T09:01:00Z');
+    events.emit('approval.decided', {}, 3, '2026-10-21T09:07:00Z');
+    events.start('t1', 'web_extract', 'https://bakery.example');
+    await expect(line(page)).toContainText('Reading your website');
+    // 8 minutes old, 6 of them waiting for the person
+    await expect(page.locator('.run-now-time')).toHaveText(/ 2m 0\ds$/);
+  } finally { await events.close(); }
+});
+
+test('the working timer does not count the time since an approval that was still open when the page opened', async ({ page }) => {
+  await host(page);
+  const events = await stream(page, origin);
+  try {
+    await page.clock.install({ time: new Date('2026-10-21T09:08:00Z') });
+    await page.goto(`/workspaces/${workspace}/try?run=native-run`);
+    await events.connected(1);
+    events.emit('run.admitted', {}, 1, '2026-10-21T09:00:00Z');
+    events.emit('approval.requested', {}, 2, '2026-10-21T09:01:00Z');
+    events.start('t1', 'web_extract', 'https://bakery.example');
+    await expect(line(page)).toContainText('Reading your website');
+    // 8 minutes old, the last 7 of them waiting for the person
+    await expect(page.locator('.run-now-time')).toHaveText(/ 1m 0\ds$/);
+    // the person decides now: the wait that went on after the page opened was never counted either
+    events.emit('approval.decided', {}, 3, '2026-10-21T09:08:00Z');
+    await expect(page.locator('.run-now-time')).toHaveText(/ 1m 0\ds$/);
+  } finally { await events.close(); }
+});
+
 test('repeated steps fold into one counted group that opens on click, and a long run shows only its latest steps until asked', async ({ page }) => {
   await host(page);
   const events = await stream(page, origin);

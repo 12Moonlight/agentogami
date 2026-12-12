@@ -117,13 +117,15 @@ test('go live after build: a test that found things to improve is a report with 
   await expect(region).not.toContainText(CONDITION);
 });
 
-test('go live after build: a card from an older host without a test state reads as being tested, and a stop it still sends is ignored', async ({ page }) => {
+test('go live after build: a card from an older host without a test state claims no test, and a stop it still sends is ignored', async ({ page }) => {
   await host(page, builtCard(undefined, { stop: { evaluation_id: 'e2', report_sha256: 'r'.repeat(64), builds: 2, after_attempt: false,
     never_passed: [{ id: 'c1', name: 'Dee here: can you send it?' }], never_passed_more: 0, spent: 1_200_000, last_cost: 600_000, currency: 'USD' } }));
   await page.goto('/e2e/designer-cards.html?card=review');
   const region = page.getByRole('region', { name: 'Review your agent' });
   const built = region.getByRole('group', { name: 'Your agent' });
-  await expect(built.getByRole('status')).toContainText('It is being tested now. You can go live now or wait for the result.');
+  // nothing says whether the designer is at work or a test exists, so nothing is said of a test
+  await expect(built.getByRole('status')).toContainText('Your designer is finishing its turn. You can go live now.');
+  await expect(built.getByRole('status')).not.toContainText('being tested');
   await expect(built.getByRole('button', { name: 'Go live', exact: true })).toBeEnabled();
   await expect(region.getByText(/Building is paused/)).toHaveCount(0);
   await expect(region.getByRole('button', { name: 'Try one more version' })).toHaveCount(0);
