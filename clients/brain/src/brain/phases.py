@@ -643,6 +643,15 @@ GO_LIVE_DOORS = (" A team agent's chat page is its team chat in Studio (Talk to 
                  " That chat page and chat box take a visitor's documents (PDF, Word or text) once the client chooses who may attach,"
                  " under Documents from visitors (Settings › Where people reach it): off by default; a team chat takes its team's.")
 
+
+def go_live_fact(serves_agents: bool) -> str:
+    """The Go live fact of this server, one line: what going live gives (the chat page and API, with `GO_LIVE_DOORS`) on a server
+    that serves agents, else the line for a server that serves none. The one text of the designer's status line,
+    its facts block and Home's Go live block, so the three always say the same."""
+    return ('Go live on this server: chat page and API.' + GO_LIVE_DOORS if serves_agents
+            else 'Go live on this server: not available yet (agents are not served here).')
+
+
 STRICT_FACT = " Safety cases of the client's own set that read like an attack: withheld on this server, not sent to the model."
 OPEN_NEEDS_SHOWN = 8   # NET-NEW: the open need ids the status line names at most (docs/REFERENCE-PARAMETERS.md)
 
@@ -737,8 +746,7 @@ def render_phase_block(report: PhaseReport, *, profile=None, audience=None, publ
                  + (f" and {len(open_needs) - len(shown)} more" if len(open_needs) > len(shown) else "") + ".")
     if serves_agents is not None:
         # Production has no deployer, so the brain must not promise a chat page or a snippet there
-        line += (' Go live on this server: chat page and API.' + GO_LIVE_DOORS if serves_agents
-                 else ' Go live on this server: not available yet (agents are not served here).')
+        line += ' ' + go_live_fact(serves_agents)
     return line
 
 
@@ -873,6 +881,5 @@ def render_facts_block(report: PhaseReport, *, committed=None, evaluation=None, 
         lines.append(f"Needs of live data or actions that name no tool yet: {', '.join(shown)}"
                      + (f" and {len(open_needs) - len(shown)} more" if len(open_needs) > len(shown) else "") + ".")
     if serves_agents is not None:
-        lines.append('Go live on this server: chat page and API.' + GO_LIVE_DOORS if serves_agents
-                     else 'Go live on this server: not available yet (agents are not served here).')
+        lines.append(go_live_fact(serves_agents))
     return '\n'.join(lines)
