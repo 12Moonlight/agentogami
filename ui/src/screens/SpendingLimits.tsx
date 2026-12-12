@@ -5,6 +5,7 @@ import { ApiFixError } from '../api/client';
 import { budgetCapsClient, type BudgetCaps } from '../api/operatorClient';
 import { useApiAuthRevision } from '../hooks/useApiAuthRevision';
 import { parseCount, parseDollars, showDollars, toDollarsText } from '../components/capsMoney';
+import { money } from '../components/adminFormat';
 import { utcTime } from '../components/adminFormat';
 import { Button, Dialog, ErrorState, Field, Loader } from '../components/ui/primitives';
 import './SpendingLimits.css';
@@ -154,8 +155,8 @@ function CapsForm({ data, saved, onSaved, onReload }: {
       : 'Starting values from the deployment files. Nothing has been changed here yet.'}</p>
     <section className="caps-today" aria-label="Today’s spending">
       <h2>Today</h2>
-      <p><strong className="caps-figure">{showDollars(spent)}</strong> spent{platform !== null ? <> of the <strong className="caps-figure">{showDollars(platform)}</strong> platform limit</> : ' (no platform limit is used in this deployment)'}
-        {held > 0 && <>, with <span className="caps-figure">{showDollars(held)}</span> set aside for work in progress</>}.</p>
+      <p><strong className="caps-figure">{money('en', spent, 'USD')}</strong> spent{platform !== null ? <> of the <strong className="caps-figure">{showDollars(platform)}</strong> platform limit</> : ' (no platform limit is used in this deployment)'}
+        {held > 0 && <>, with <span className="caps-figure">{money('en', held, 'USD')}</span> set aside for work in progress</>}.</p>
       <p className="ui-secondary">Day: {data.today.period}</p>
     </section>
 

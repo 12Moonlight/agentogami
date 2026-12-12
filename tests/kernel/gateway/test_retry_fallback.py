@@ -120,6 +120,7 @@ from agentogami.kernel.compose import load_deploy
 from agentogami.kernel.compose.engine import build_engine
 from agentogami.kernel.dispatch.ledger import TokenLedger
 from agentogami.kernel.dispatch import KernelToolCapability, ToolRegistry, sdk_tool, tool
+from agentogami.kernel.events.registry import BYOK_KEY_UNAVAILABLE, PROVIDER_AUTH, PROVIDER_POLICY, PROVIDER_UNAVAILABLE
 from agentogami.kernel.gateway import Fallback, Fatal, ModelGuard, ProviderModel, Transient, Wire, build_model, classify
 from agentogami.kernel.gateway.context_limit import ContextExhausted
 from agentogami.kernel.gateway.model import CUT_ANSWER_NOTE, STALE_READ_S, _stale_read_s, _with_read_cap
@@ -2018,6 +2019,147 @@ def test_three_transient_failures_with_no_fallback_raise_the_last(gateway_db: Bu
     assert all(_held(attempt) for attempt in attempts)
     first, second = gw.waits
     assert 2.0 <= first <= 3.0 and 4.0 <= second <= 6.0
+
+
+# --------------------------------------------------------------------------------------------
+# A last-resort model that refuses the account after the request switched to it for a passing failure does not turn that
+# failure into a permanent-looking one: the request ends with the failure that caused the switch.
+# --------------------------------------------------------------------------------------------
+
+KEY_ECHO = "sk-" + "census-" + "A1b2C3d4E5f6"
+ACCESS_CLOSED = Error(403, f"permission_error: forbidden for key {KEY_ECHO}")
+"""The last-resort account's answer: HTTP 403, typed `Fatal(auth)`; its body echoes a key-shaped string no log may carry."""
+FLAGGED = Error(400, "Your request was flagged by our safety system")
+LAST_RESORT = _accounts(**{MAIN: "account_a", FALLBACK: "account_a", THIRD: "account_b"})
+"""The main model and the first fallback on one provider account, the last-resort model on another."""
+REFUSED_AFTER_SWITCH = "refused the request after a switch"
+
+
+def _refused_after_switch(caplog: pytest.LogCaptureFixture) -> list[str]:
+    return [record.getMessage() for record in caplog.records
+            if record.name == "agentogami.kernel.gateway.model" and REFUSED_AFTER_SWITCH in record.getMessage()]
+
+
+@pytest.mark.postgres
+@pytest.mark.parametrize("stream", [False, True], ids=["request", "stream"])
+@pytest.mark.parametrize("wire", WIRES)
+def test_a_last_resort_model_that_refuses_the_account_after_a_switch_ends_with_the_failure_that_caused_it(
+    gateway_db: BudgetDb, wire: Wire, stream: bool, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The chain [main, fallback 1, last resort], the first two on one account: each fails twice for a while (a request: 529
+    then 500; a stream: cut mid-answer), the request switches to the last resort, and that account answers 403. The request
+    ends with the failure that caused the switch, so the run's reason is `provider_unavailable` (try again), never
+    `provider_auth`, and the 403 is nowhere in what is raised. Every attempt is on record as before (the refused one too,
+    admitted `fallback` and held), and one WARNING names the refusing model's place in the chain and the two errors' classes
+    and statuses, never a message or a key."""
+    run = gateway_db.seed_run()
+    caplog.set_level("WARNING", logger="agentogami.kernel.gateway.model")
+    first = [_stalls(1)] * 2 if stream else [Error(529, "Overloaded")] * 2
+    second = [_stalls(1)] * 2 if stream else [Error(500, "internal server error")] * 2
+
+    async def go(engine: AsyncEngine) -> Any:
+        gw = gateway(wire, [*first, *second, ACCESS_CLOSED, Text("never sent")], SqlUnitOfWorkFactory(engine),
+                     fallbacks=[FALLBACK, THIRD], provider_changes=LAST_RESORT)
+        with pytest.raises(Exception) as caught:
+            if stream:
+                await _streamed_events(gw, run_deps(run))
+            else:
+                await gw.agent.run("hi", deps=run_deps(run))
+        return gw, caught.value
+
+    gw, error = gateway_db.run(go)
+    if stream:   # a stream cut after it opened ends with the cut's own error, which carries the reason (P42)
+        assert type(error) is httpx.ReadTimeout, repr(error)
+    else:
+        assert (type(error), error.kind, error.status, error.model_name) == (Transient, "server", 500, FALLBACK), repr(error)
+    assert getattr(error, "run_failure_reason", None) == PROVIDER_UNAVAILABLE != PROVIDER_AUTH
+    assert not any(isinstance(chained, Fatal) for chained in _chained(error))
+    assert _models(gw) == [MAIN, MAIN, FALLBACK, FALLBACK, THIRD]
+    attempts = _attempts(gateway_db, gw, run)
+    assert _seen(attempts) == [("main", MAIN), ("retry", MAIN), ("fallback", FALLBACK), ("retry", FALLBACK), ("fallback", THIRD)]
+    assert all(_held(attempt) for attempt in attempts)
+    assert len(gw.waits) == 2
+    cause = "Transient(timeout) status=None" if stream else "Transient(server) status=500"
+    assert _refused_after_switch(caplog) == [
+        f"a fallback {REFUSED_AFTER_SWITCH} for a passing failure: position=3 of 3 model={THIRD} error=Fatal(auth) "
+        f"status=403; the request ends with that failure: {cause} model={FALLBACK}"
+    ]
+    assert not any(KEY_ECHO in record.getMessage() or "forbidden" in record.getMessage() for record in caplog.records)
+
+
+OWN_KEY_REFUSED = Error(401, "No active BYOK credential configured. Check Models & Providers.", code="byok_key_unavailable")
+"""The platform's own-key egress proxy: the workspace's own provider key is missing or no longer opens (`own_key_unavailable`)."""
+PASSING_TWICE_EACH = [Error(529, "Overloaded")] * 2 + [Error(500, "internal server error")] * 2
+UNCHANGED_REFUSALS = [
+    pytest.param([ACCESS_CLOSED], (), ("auth", 403, MAIN, PROVIDER_AUTH), [MAIN], id="single-model-refused"),
+    pytest.param([ACCESS_CLOSED], (FALLBACK, THIRD), ("auth", 403, MAIN, PROVIDER_AUTH), [MAIN],
+                 id="main-refused-with-fallbacks-left"),
+    pytest.param([*PASSING_TWICE_EACH, FLAGGED], (FALLBACK, THIRD), ("policy", 400, THIRD, PROVIDER_POLICY),
+                 [MAIN, MAIN, FALLBACK, FALLBACK, THIRD], id="last-resort-policy-after-a-switch"),
+    pytest.param([*PASSING_TWICE_EACH, OWN_KEY_REFUSED], (FALLBACK, THIRD), ("auth", 401, THIRD, BYOK_KEY_UNAVAILABLE),
+                 [MAIN, MAIN, FALLBACK, FALLBACK, THIRD], id="own-key-refused-after-a-switch"),
+]
+
+
+@pytest.mark.postgres
+@pytest.mark.parametrize("stream", [False, True], ids=["request", "stream"])
+@pytest.mark.parametrize(("replies", "fallbacks", "raised", "models"), UNCHANGED_REFUSALS)
+@pytest.mark.parametrize("wire", WIRES)
+def test_a_refusal_with_no_switch_for_a_passing_failure_before_it_is_raised_as_it_is(
+    gateway_db: BudgetDb, wire: Wire, replies: list[Reply], fallbacks: tuple[str, ...], raised: tuple[str, int, str, str],
+    models: list[str], stream: bool, caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The other side, unchanged (P8): a 403 on the model the request started on is `Fatal(auth)` with `provider_auth` at once,
+    with or without fallbacks left, and nothing is sent after it; a policy refusal on the last resort after a switch stays the
+    policy refusal (`provider_policy`); and the workspace's own key refused on a model the request switched to stays that
+    refusal (`byok_key_unavailable`), which the person can fix in Models & Providers. No such WARNING."""
+    run = gateway_db.seed_run()
+    caplog.set_level("WARNING", logger="agentogami.kernel.gateway.model")
+
+    async def go(engine: AsyncEngine) -> Any:
+        gw = gateway(wire, [*replies, Text("never sent")], SqlUnitOfWorkFactory(engine), fallbacks=list(fallbacks),
+                     provider_changes=LAST_RESORT)
+        with pytest.raises(Fatal) as caught:
+            if stream:
+                await _streamed_events(gw, run_deps(run))
+            else:
+                await gw.agent.run("hi", deps=run_deps(run))
+        return gw, caught.value
+
+    gw, error = gateway_db.run(go)
+    assert (error.kind, error.status, error.model_name, error.run_failure_reason) == raised
+    assert _models(gw) == models
+    assert _refused_after_switch(caplog) == []
+
+
+@pytest.mark.postgres
+@pytest.mark.parametrize("wire", WIRES)
+def test_a_later_request_of_a_run_already_on_its_fallback_that_is_refused_there_is_raised_as_it_is(
+    gateway_db: BudgetDb, wire: Wire, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A run switched to its fallback on a 429 and stays there; its next request (the SDK's re-ask) starts on the fallback,
+    which now answers 403. That request switched nowhere, so the 403 is `Fatal(auth)`, `provider_auth`, as before."""
+    run = gateway_db.seed_run()
+    caplog.set_level("WARNING", logger="agentogami.kernel.gateway.model")
+
+    async def go(engine: AsyncEngine) -> Any:
+        gw = gateway(wire, [Error(429, "rate limit exceeded"), Text("one"), ACCESS_CLOSED, Text("never sent")],
+                     SqlUnitOfWorkFactory(engine), fallbacks=[FALLBACK],
+                     provider_changes=_accounts(**{MAIN: "account_a", FALLBACK: "account_b"}))
+
+        @gw.agent.output_validator
+        def again(output: str) -> str:
+            raise ModelRetry("say that again")
+
+        with pytest.raises(Fatal) as caught:
+            await gw.agent.run("hi", deps=run_deps(run))
+        return gw, caught.value
+
+    gw, error = gateway_db.run(go)
+    assert (error.kind, error.status, error.model_name, error.run_failure_reason) == ("auth", 403, FALLBACK, PROVIDER_AUTH)
+    assert _models(gw) == [MAIN, FALLBACK, FALLBACK]
+    assert _seen(_attempts(gateway_db, gw, run)) == [("main", MAIN), ("fallback", FALLBACK), ("output_retry", FALLBACK)]
+    assert _refused_after_switch(caplog) == []
 
 
 CONTEXT = [

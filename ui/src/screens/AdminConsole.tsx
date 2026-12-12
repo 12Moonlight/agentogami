@@ -9,9 +9,11 @@ import { useSpendToday } from '../api/overviewClient';
 import { CapacityMark, SpendMark } from '../components/SpendTodayBanner';
 import type { AdminTenants, AgentHome } from '../api/generated';
 import { useApiAuthRevision } from '../hooks/useApiAuthRevision';
-import { useAuth } from '../hooks/useAuth';
-import { useText, type MessageKey } from '../i18n';
+import { useAuth, useReadsAllowed } from '../hooks/useAuth';
+import { useLanguage, useText, type MessageKey } from '../i18n';
 import { Button, ErrorState, Loader } from '../components/ui/primitives';
+import { SignInNeeded } from '../components/SignInNeeded';
+import { money } from '../components/adminFormat';
 import { AdminModels } from './AdminInfo';
 import { AdminOverview } from './AdminOverview';
 import { AdminKeys, OperatorChanges } from './AdminKeys';
@@ -41,6 +43,7 @@ const extensionSections = extensions.adminSections ?? [];
 export function AdminConsole() {
   const access = useOperatorAccess();
   const auth = useAuth();
+  const { signedOut } = useReadsAllowed();
   const t = useText();
   const { section, tab } = useParams();
   const brainSkills = useBrainSkillsOn(Boolean(access.data));
@@ -56,6 +59,9 @@ export function AdminConsole() {
   const waiting = !auth.loaded || (auth.hasToken && !auth.tokenChecked);
   if (access.isLoading || (waiting && !access.data) || (section === 'skills' && brainSkills.loading) || addedWaiting) return <Loader label={t('admin.checking')} />;
   if (access.isError || !access.data) {
+    // Nobody is signed in: there is no access to check yet, so the page asks for a sign-in (the host refuses the reads either way).
+    if (signedOut) return <section className="operator-area"><SignInNeeded title={t('admin.denied.title')} description={t('admin.denied.body')}
+      signedOut={t('admin.denied.body')} withSignIn /></section>;
     // the host already said this Google session, or this stored token, is not the operator's (the access read is then not sent):
     // that is a refusal too
     const denied = (access.error instanceof ApiFixError && [401, 403, 404].includes(access.error.status))
@@ -126,6 +132,8 @@ function AgentLinks({ agents }: { agents: AgentHome }) {
 
 function Usage({ tenants }: { tenants: AdminTenants }) {
   const t = useText();
+  const { language } = useLanguage();
+  const amount = (value: number, currency: string) => money(language, value, currency);
   const budgets = tenants.tenants.flatMap(tenant => tenant.budget_scopes);
   return <>
     {/*  (3): spend per person lives on People (read from the same budget rows); it is linked, not repeated. */}
@@ -144,7 +152,3 @@ function Usage({ tenants }: { tenants: AdminTenants }) {
   </>;
 }
 
-function amount(value: number, currency: string) {
-  // Native AdminBudgetScope stores currency micro-units, never float dollars.
-  return `${(value / 1_000_000).toFixed(6)} ${currency}`;
-}

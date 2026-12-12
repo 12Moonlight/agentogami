@@ -117,7 +117,7 @@ test('an owner sends a copy by email; the recipient accepts, owns a separate cop
   await faContext.close();
 
   const carried = await acceptNewestOffer(browser, 'light', 'fa', '08');
-  await expect(carried.getByText('این نتایج آزمون از عامل اصلی آورده شده‌اند', { exact: false })).toBeVisible({ timeout: 30_000 });
+  await expect(carried.getByText('این نتایج آزمون از دستیار اصلی آورده شده‌اند', { exact: false })).toBeVisible({ timeout: 30_000 });
   await shot(carried, '09-carried-copy-light-fa');
   await carried.getByRole('button', { name: 'پذیرش نتایج آزمون منتقل‌شده', exact: true }).click();
   await expect(carried.getByRole('button', { name: 'پذیرش نتایج آزمون منتقل‌شده', exact: true })).toHaveCount(0, { timeout: 20_000 });

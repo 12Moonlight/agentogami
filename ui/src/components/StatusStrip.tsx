@@ -97,6 +97,8 @@ export function factsOf(next: AgentNext | undefined, page: { signedIn: boolean; 
     live: live ? { status: live.status, current: Boolean(live.current), version: live.version ?? null, canStart: Boolean(live.can_start),
       stillServing: live.still_serving ?? null } : null,
     liveOff: Boolean(next?.live_off),
+    // no designer run at all and nothing built: the read is in, and no turn has happened yet
+    noTurn: next !== undefined && run === null && built === null,
     waiting: serving ? page.waiting : 0,
     dayLimit: serving && page.dayLimit ? { amount: page.dayLimit.display, at: page.dayLimit.stopped_at.slice(11, 16) } : null,
     unhappy: serving ? page.unhappy : null,
@@ -256,9 +258,9 @@ export function StatusStrip({ workspaceId, onFill }: { workspaceId: string; onFi
     <p className="status-strip-line" aria-live="polite" aria-atomic="true">
       {step.tone === 'working' && <span className="status-strip-avatar" aria-hidden="true"><AgentAvatar size={20} label="" state="thinking" /></span>}
       {step.tone === 'trouble' && <CircleAlert className="status-strip-alert" aria-hidden="true" strokeWidth={1.75} />}
-      <span className="status-strip-happening">{say(step.happening)}{clock && <span className="nums"> · {clock}</span>}</span>
+      {step.happening && <span className="status-strip-happening">{say(step.happening)}{clock && <span className="nums"> · {clock}</span>}</span>}
       {step.exists.map((fact, index) => <span key={index} className={KEEP_ON_PHONE.has(fact.key) ? 'status-strip-fact status-strip-fact--keep' : 'status-strip-fact'}>
-        <span aria-hidden="true">·</span> {say(fact)}</span>)}
+        {(step.happening || index > 0) && <><span aria-hidden="true">·</span> </>}{say(fact)}</span>)}
     </p>
     {action && (action.kind === 'link' && action.to === 'public-chat' && facts.chatUrl
       // the public chat page is the agent's own page, opened beside Studio

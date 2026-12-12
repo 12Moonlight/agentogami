@@ -105,6 +105,12 @@ test('every sentence template reads its numbers and names back from the host sen
   expect(out.en).toEqual(['8 of 9 test questions passed.', 'Read and suggest · 12 model requests per run · 5.00 USD per run', 'Your agent is live: orders · Version 2.']);
 });
 
+// Joint pass: the host wrote "1 checked tools · 1 read tools"; one tool is now singular in its words, and the Persian reading still finds it.
+test('the actions line with one tool reads in Persian', async ({ page }) => {
+  const mapped = await inPage<string>(page, `return phrases.hostPhrase('1 checked tool · 1 read tool', fa);`);
+  expect(clean(mapped)).toBe('۱ ابزار بررسی‌شده · ۱ ابزار خواندنی');
+});
+
 test('a name inside a known sentence is kept character for character and set apart; unknown text is returned as written', async ({ page }) => {
   const unknown = ['Answer order questions for ORD-123', 'پاسخ به پرسش‌های سفارش', 'A new host sentence nobody translated yet', '',
     'describe what you need.', ' Describe what you need.', 'Describe what you need. ', 'Your purpose is confirmed', '5 of 9 test questions passed',

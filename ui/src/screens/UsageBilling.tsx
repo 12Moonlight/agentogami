@@ -1,13 +1,15 @@
 import { useState, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { BarChart3, ArrowUpRight } from 'lucide-react';
 import { homeClient } from '../api/homeClient';
+import { readNext } from '../api/nextClient';
 import type { HomeDigest } from '../api/generated';
 import { useApiAuthRevision } from '../hooks/useApiAuthRevision';
 import { shownAgentName } from '../hooks/agentName';
 import { useAuth } from '../hooks/useAuth';
 import { useBillingOn, useBillingStatus } from '../hooks/useBilling';
+import { homeState } from '../components/AgentHomeCard';
 import { whole } from '../components/billingFormat';
 import { useNumber } from '../components/hostPhrases';
 import { money } from '../components/money';
@@ -49,6 +51,16 @@ export function UsageBilling() {
     staleTime: 30_000,
     queryFn: ({ signal }) => homeClient.digest(period as HomeDigest['period'], signal),
   });
+
+  // Each listed agent's state by the one rule the Agents list and the Home card use (its `GET …/next`): a stopped agent reads "Stopped",
+  // never "Ready to go live". Cached with theirs.
+  const listed = (home.data?.agents ?? []).slice(0, 50).filter(agent => agent.status !== 'unavailable');
+  const next = useQueries({ queries: listed.map(agent => ({
+    queryKey: ['agent-next', revision, agent.workspace_id], retry: false, staleTime: 30_000,
+    queryFn: ({ signal }: { signal: AbortSignal }) => readNext(agent.workspace_id, signal),
+  })) });
+  const stoppedIds = new Set(listed.filter((agent, index) => agent.status !== 'live' && homeState(next[index]?.data) === 'stopped')
+    .map(agent => agent.workspace_id));
 
   if (home.isPending || !auth.loaded) {
     return <div className="usage-page"><Loader label={t('ui.loading')} /></div>;
@@ -123,10 +135,11 @@ export function UsageBilling() {
         {hasBillingAccount && account ? <>
           <p className="usage-kpi-label">{t('usage.kpi.credits')}</p>
           <p className="usage-kpi-value nums">{whole(language, account.available)} <small>{account.unit === 'credits' ? t('usage.kpi.creditsUnit') : account.unit}</small></p>
-          <Link className="usage-kpi-link" to="/settings/billing">
+          {/* plans and credits are the account owner's: a builder is refused the billing page, so it is not offered here */}
+          {!auth.builder && !auth.member && <Link className="usage-kpi-link" to="/settings/billing">
             <span>{t('usage.kpi.managePlan')}</span>
             <ArrowUpRight aria-hidden="true" />
-          </Link>
+          </Link>}
         </> : <>
           <p className="usage-kpi-label">{t('usage.kpi.liveFleet')}</p>
           <p className="usage-kpi-value nums">{num(liveAgents.length)}</p>
@@ -175,8 +188,9 @@ export function UsageBilling() {
                     ? typeof rowDigest?.credits === 'number' ? t('usageModels.credits', { n: whole(language, rowDigest.credits) }) : '—'
                     : agent.spend?.settled && typeof agent.spend.settled.amount === 'number'
                       ? money(agent.spend.settled.amount, agent.spend.settled.currency || 'USD', language) : '—';
-                const tone = agent.status === 'live' ? 'success' : agent.status === 'needs_you' ? 'warning' : 'neutral';
-                const statusWord = t(`home.status.${agent.status}` as MessageKey);
+                const stopped = stoppedIds.has(agent.workspace_id);
+                const tone = stopped ? 'neutral' : agent.status === 'live' ? 'success' : agent.status === 'needs_you' ? 'warning' : 'neutral';
+                const statusWord = stopped ? t('strip.state.stopped') : t(`home.status.${agent.status}` as MessageKey);
 
                 return <tr key={agent.workspace_id}>
                   <td>

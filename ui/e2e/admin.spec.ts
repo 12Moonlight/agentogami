@@ -123,10 +123,28 @@ test('T05.29 stored budgets preserve micro amounts and scope separation', async 
     { kind: 'tenant', key: 'private-tenant-key', period: '2026-10-15', currency: 'USD', allowance: 4000000, settled: 1001, held: 1 },
   ] }] } }));
   await page.goto('/admin/usage');
-  await expect(page.getByText('0.001001 USD', { exact: true })).toHaveCount(2);
-  await expect(page.getByText('0.000001 USD', { exact: true })).toHaveCount(2);
-  await expect(page.getByText('0.002002 USD', { exact: true })).toHaveCount(0);
+  // amounts under one cent keep their exact digits (money elsewhere reads with two decimals); the scopes are never added together
+  await expect(page.getByText('$0.001001', { exact: true })).toHaveCount(2);
+  await expect(page.getByText('$0.000001', { exact: true })).toHaveCount(2);
+  await expect(page.getByText('$0.002002', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('$3.00', { exact: true })).toHaveCount(1);
+  await expect(page.getByText('$4.00', { exact: true })).toHaveCount(1);
   expect(await page.locator('body').innerText()).not.toMatch(/private-account-key|private-tenant-key|tenant-private-id/);
+});
+
+// Joint pass: Usage & spend read "Allowance 275.000000 USD Spent 0.050324 USD". Money an operator reads has two decimals.
+test('stored budgets read as money with two decimals', async ({ page }) => {
+  await transport(page);
+  await page.route('**/api/admin/tenants', route => route.fulfill({ json: { tenants: [{ ...tenants.tenants[0], budget_scopes: [
+    { kind: 'principal', key: 'private-account-key', period: '2026-12-11', currency: 'USD', allowance: 275_000_000, settled: 50_324, held: 0 },
+  ] }] } }));
+  await page.goto('/admin/usage');
+  const budget = page.locator('.operator-budget-list li');
+  await expect(budget).toContainText('Allowance$275.00');
+  await expect(budget).toContainText('Spent$0.05');
+  await expect(budget).toContainText('Reserved$0.00');
+  await expect(budget).not.toContainText('000000');
+  await expect(budget).not.toContainText('USD');
 });
 
 for (const theme of ['light', 'dark']) {

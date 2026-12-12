@@ -24,6 +24,8 @@ left it is retried as any server error. Every other kind keeps 's rule (an HTML 
 `Fatal` and a context overflow never reach here: they are raised at once (P8), with one exception (decided 2026-11-29;
 amends (2)): out of credit (`Fatal(billing)`) moves to the next model of the chain on another provider account
 (`other_account`), at once; a bad key, a policy refusal and the rest stay fatal, and so does billing with no other account left.
+A bad key on a model the request switched to after a `Transient` switches nowhere either, but the request then ends with that
+`Transient`, not with the refusal (`model.py`, step 6).
 
 The cut-off retry (02.52b): a response the provider stopped at its output limit inside a tool call
 is sent again on the same model with a larger output limit, at most `MAX_CUT_OFF_RETRIES` (4) times in one

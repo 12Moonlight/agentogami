@@ -43,7 +43,7 @@ test('an owner invites a colleague, who joins by a click, sees the team agents, 
   await owner.getByRole('button', { name: 'Invite', exact: true }).click();
   const people = owner.getByRole('list');
   await expect(people.getByText('zoe@example.com')).toBeVisible();
-  await expect(people.getByText('Invited')).toHaveCount(2);
+  await expect(people.getByText('Invited as member')).toHaveCount(2);
   await expect(owner.getByText('2 of 10')).toBeVisible();
   // the owner's own address is refused with the host's sentence
   await owner.getByLabel("Colleague's email").fill(PAT);

@@ -20,6 +20,7 @@
   "admin.keys.endsWith": "Key ending in {hint}",
   "admin.keys.source.server": "Server",
   "admin.keys.source.missing": "Missing",
+  "admin.keys.source.notSet": "Not set",
   "admin.keys.setBy": "by {who} · {day}",
   "admin.keys.someone": "an admin",
   "admin.keys.serverSet": "in the server's settings",

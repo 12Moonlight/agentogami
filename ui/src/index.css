@@ -564,6 +564,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
 .native-source { min-width: 0; font-size: var(--text-xs); overflow-wrap: anywhere; unicode-bidi: plaintext; text-align: start; }
 .native-source-link { display: inline-block; min-height: 1.5rem; color: var(--primary-text); text-decoration: underline; unicode-bidi: plaintext; }
 .native-source-name { color: var(--muted-foreground); unicode-bidi: plaintext; }
+/* The files a sent try-out message carried, as the served chat shows them (chat.css `.chat-files`). */
+.sent-files { display: flex; flex-wrap: wrap; gap: .375rem; margin: .375rem 0 0; padding: 0; list-style: none; }
+.sent-file { display: inline-flex; align-items: center; gap: .25rem; max-width: 100%; padding: .125rem .5rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-1); color: var(--foreground); font-size: var(--text-sm); overflow-wrap: anywhere; unicode-bidi: plaintext; }
+.sent-file svg { width: 1rem; height: 1rem; flex-shrink: 0; }
 .native-console pre { max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--text-xs); }
 .run-activity-view { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; }
 

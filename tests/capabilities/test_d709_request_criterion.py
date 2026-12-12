@@ -150,7 +150,10 @@ def test_a_failing_request_criterion_blocks_go_live_until_the_client_accepts_or_
     assert card['gates']['eligible'] is False
     [listed] = card['client_requests']['cases']
     assert listed['outcome'] == 'failed' and listed['quote'] == QUOTE
-    assert listed['criterion'] == REQUEST and listed['request_own'] is True, 'the card says WHICH criterion: the request itself'
+    # The card says WHICH criterion: the request itself, without the client's words around it (joint pass: the card quotes the request
+    # already, and the same long paragraph was repeated under every case)
+    assert listed['criterion'] == f'The answer does what the client\'s own words ask, in the part this test is about: "{QUOTE}"'
+    assert listed['request_own'] is True and OPENING not in listed['criterion']
     accepted = mod.NamedRisk(event_type='user_confirmed', confirmation_event_id='http-1', name='Go live without it',
                              gates=('client_requests',), report_sha256=report.sha256, baseline_sha256=None)
     assert mod.rollup(report, None, (accepted,))['gates']['eligible'] is True
@@ -163,6 +166,7 @@ def test_an_undecided_request_criterion_is_undecided_whatever_the_supporting_one
     mod, body = report_of(cases, {case: judged(case, ('cannot_tell', 'failed', 'passed'))})
     [listed] = mod.rollup(stored(body))['client_requests']['cases']
     assert listed['outcome'] == 'undecided'
+
 
 
 def test_a_stored_row_whose_request_result_disagrees_with_its_case_is_refused():

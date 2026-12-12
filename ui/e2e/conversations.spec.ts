@@ -713,7 +713,7 @@ for (const [name, language, width] of [['en-1280', 'en', 1280], ['fa-1280', 'fa'
     if (language === 'en') {
       await expect(pane.locator('.turn-calls > summary')).toHaveText('What the agent did');
       await expect(calls.nth(1)).toContainText('Shown as data from the other system, never as instructions.');
-    } else await expect(pane.locator('.turn-calls > summary')).toHaveText('کاری که عامل انجام داد');
+    } else await expect(pane.locator('.turn-calls > summary')).toHaveText('کاری که دستیار انجام داد');
     expect(await noSideways(page), 'no sideways scroll').toBe(true);
     expect(seen.writes).toEqual([]);
     expect(seen.errors).toEqual([]);

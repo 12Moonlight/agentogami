@@ -21,8 +21,8 @@ import pytest
 from developer_harness import PUBLIC, SECRET, Authn, kernel_of, serve_state, write_state
 from fastapi import FastAPI
 from starlette.exceptions import HTTPException
-from tests.hosts.test_golive import Exporter, click, golive_of, requests_of, serve_with_deployer
-from tests.hosts.test_golive_deployer import export_zip
+from tests.hosts.test_golive import Exporter, click, golive_of, requests_of
+from tests.hosts.test_golive_deployer import deployer_of, export_zip
 from tests.hosts.test_quality_named_risk import principal
 from tests.kernel.state.conftest import state_db  # noqa: F401 (fixture)
 
@@ -43,8 +43,9 @@ WIDGET_KEY = 'gl0123456789abcdef012345'
 VISITOR = 'wst1.eyJ2IjoxfQ.c2ln'
 
 
-def live(state_db, tmp_path, *, audience='customer', gateway=CONFIG, actions=None):
-    """Go live, the real deployer serves it, then `actions(golive, alice, wid)` (clicks) and the owner's live view after them."""
+def live(state_db, tmp_path, *, audience='customer', gateway=CONFIG, actions=None, takes_files=True):
+    """Go live, the real deployer serves it, then `actions(golive, alice, wid)` (clicks) and the owner's live view after them.
+    `takes_files=False`: the agent's image is older than documents in the chat (its config never names `files`)."""
     products = ProductServices(tmp_path / 'workspaces')
     alice = principal()
     wid = products.create(alice)
@@ -56,7 +57,10 @@ def live(state_db, tmp_path, *, audience='customer', gateway=CONFIG, actions=Non
         golive.kernel, golive.gateway = kernel_of(engine, alice.client_id), gateway
         click(store, wid, alice)
         await golive.after_deliver(alice, wid)
-        serve_with_deployer(tmp_path, provider_label='openrouter', ingress_network=INGRESS)
+        deployer = deployer_of(tmp_path, provider_label='openrouter', ingress_network=INGRESS)
+        deployer.http.takes_files = takes_files
+        deployer.heartbeat()
+        deployer.tick()
         before = await golive.view(alice, wid)
         done = None if actions is None else await actions(golive, alice, wid)
         after = await golive.view(alice, wid)
@@ -139,6 +143,35 @@ def test_a_team_agent_on_a_server_without_the_platform_gateway_has_no_team_chat(
     before, _, _, _, sent = live(state_db, tmp_path, audience='internal', gateway=None)
     assert (before.status, before.team_chat) == ('live', 'off')
     assert [request.gateway_sha256 for request in sent] == [None]
+    assert (before.uploads, before.uploads_words) == ('off', None), 'no team chat, so nobody can attach a file'
+    assert [widget for widget in delivery_widgets(tmp_path)] == [None], 'an internal agent without a team chat has no widget'
+
+
+def delivery_widgets(tmp_path):
+    """The `widget` block of every delivery file the deployer wrote, oldest first."""
+    import yaml
+    found = sorted((tmp_path / 'home').glob('ws_*/versions/gl-*/project/deploy/dev.delivery.yaml'), key=lambda item: item.stat().st_mtime_ns)
+    return [yaml.safe_load(item.read_text()).get('widget') for item in found]
+
+
+def test_a_team_agents_team_chat_takes_its_members_documents_and_the_live_view_says_so(state_db, tmp_path):
+    """A team agent's people attach documents in its team chat, always: the deployer writes `uploads: signed_in` into its team
+    widget (only the members the platform names ever hold a session there), and the owner reads it in one plain sentence."""
+    from agentogami.hosts.widget_uploads import TEAM_UPLOAD_WORDS
+    before, _, _, _, sent = live(state_db, tmp_path, audience='internal')
+    assert (before.status, before.team_chat, before.uploads) == ('live', 'ready', 'signed_in')
+    assert before.uploads_words == TEAM_UPLOAD_WORDS
+    [widget] = delivery_widgets(tmp_path)
+    assert (widget['team'], widget['uploads']) == (True, 'signed_in')
+    assert [request.uploads for request in sent] == [None], 'nothing new travels in the request: the team chat decides it'
+
+
+def test_a_team_agent_on_an_image_that_takes_no_files_stays_live_and_says_its_team_cannot_attach_yet(state_db, tmp_path):
+    """Never takes a working agent down: an image older than documents in the chat answers its config without `files`. The team
+    agent still goes live (nobody chose files, so nothing promised is missing), and the view says what the agent really does."""
+    before, _, _, _, _ = live(state_db, tmp_path, audience='internal', takes_files=False)
+    assert (before.status, before.team_chat) == ('live', 'ready')
+    assert (before.uploads, before.uploads_words) == ('off', None)
 
 
 # ---- the public door ----------------------------------------------------------------------------------------------------
@@ -264,6 +297,42 @@ def test_the_team_door_refuses_the_signed_out_another_account_a_customer_agent_a
     assert {name: response.status_code for name, response in seen.items()} == {
         'signed_out': 401, 'stranger': 404, 'customer': 404, 'unknown': 404, 'restart': 503, 'no_secret': 503}
     assert calls == [], 'no refusal reached any agent'
+
+
+def test_a_members_document_reaches_the_team_agent_whole_and_nobody_else_can_attach_one(state_db, tmp_path):
+    """The team door carries a member's multipart upload to the agent with the member's name and the agent's secret. The signed
+    out, another account's person and the public door of the same (internal) agent are refused, and none of them reaches it."""
+    cid = '0123456789abcdef01234567'
+    note = b'date,amount\n2026-12-01,40\n'
+
+    def attach(who):
+        auth = {} if who is None else {'Authorization': f'Bearer tok-{who}'}
+        return {'X-Agentogami-Visitor-Token': f'Bearer {VISITOR}', **auth}
+
+    async def body(p):
+        path = f'/team-chat/widget/v1/conversations/{cid}/files'
+        refused = {'signed_out': await p.http.post(f'/api/workspaces/{p.wid}{path}', headers=attach(None),
+                                                   files={'file': ('sales.csv', note)}),
+                   'stranger': await p.http.post(f'/api/workspaces/{p.wid}{path}', headers=attach('mallory'),
+                                                 files={'file': ('sales.csv', note)})}
+        slug = await p.slug(p.wid)
+        refused['public_door'] = await p.http.post(f'/agents/{slug}/widget/v1/conversations/{cid}/files',
+                                                   headers={'Origin': PUBLIC, 'Authorization': f'Bearer {VISITOR}'},
+                                                   files={'file': ('sales.csv', note)})
+        calls_refused = len(p.calls)
+        ok = await p.http.post(f'/api/workspaces/{p.wid}{path}', headers=attach('bita'), files={'file': ('sales.csv', note)})
+        return refused, calls_refused, ok, p.calls, p.client
+
+    refused, calls_refused, ok, calls, client = platform(state_db, tmp_path, body)
+    assert {name: response.status_code for name, response in refused.items()} == {
+        'signed_out': 401, 'stranger': 404, 'public_door': 404}
+    assert calls_refused == 0, 'no refusal reached the agent'
+    assert ok.status_code == 201
+    [call] = calls
+    assert (str(call.url), call.method) == (f'{UP}/widget/v1/conversations/{cid}/files', 'POST')
+    assert call.headers['content-type'].startswith('multipart/form-data; boundary=') and note in call.content
+    assert call.headers['x-agentogami-member'] == member_subject(client, 'acme', 'bita')
+    assert call.headers['authorization'] == f'Bearer {VISITOR}' and 'tok-bita' not in json.dumps(dict(call.headers))
 
 
 def test_the_member_name_is_the_signed_in_persons_own(state_db, tmp_path):

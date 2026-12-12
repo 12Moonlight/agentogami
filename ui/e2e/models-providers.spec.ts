@@ -539,3 +539,25 @@ test('Persian: the page reads right to left with Persian words, at 390 px and 14
   await expect(page.getByRole('region', { name: 'مدل و فکر کردن' })).toBeVisible();
   await shot(page, 'agent-model-fa-1440');
 });
+
+// Joint pass: agent headers showed raw route ids ("code/claude-sonnet-5-5", "gpt-6.1-terra") for a model the catalog does not list, and
+// Settings named the build's own model the same way. A model id is said in words by the one model-name rule; an id with no words keeps
+// its name without the service in front.
+test('a model the catalog does not list is named in words in the header pill and in Settings', async ({ page }) => {
+  await host(page, { agent: { model_id: 'gateway:code/claude-sonnet-5-5', wire_model_id: 'code/claude-sonnet-5-5', provider: 'gateway',
+    built_model_id: 'gateway:code/claude-sonnet-5-5', verified_model_id: 'gateway:code/claude-sonnet-5-5', thinking_level: null } });
+  await page.goto(`/workspaces/${WS}/agent/design`);
+  const pill = page.locator('.agent-model-pill-name');
+  await expect(pill).toHaveText('Claude Sonnet 5.5');
+  await page.goto(`/workspaces/${WS}/agent/settings`);
+  const cardBox = page.getByRole('region', { name: 'Model & thinking' });
+  await expect(cardBox.getByLabel('Model').locator('option').first()).toContainText('Claude Sonnet 5.5');
+  await expect(cardBox).not.toContainText('code/claude-sonnet-5-5');
+});
+
+test('a model id with no words of its own is named without the service in front', async ({ page }) => {
+  await host(page, { agent: { model_id: 'gateway:gpt-6.1-terra', wire_model_id: 'gpt-6.1-terra', provider: 'gateway', thinking_level: null,
+    verified_model_id: 'gateway:gpt-6.1-terra' } });
+  await page.goto(`/workspaces/${WS}/agent/design`);
+  await expect(page.locator('.agent-model-pill-name')).toHaveText('gpt-6.1-terra');
+});

@@ -456,6 +456,44 @@ test('Checks: a live agent built from one message reads no line that the same pa
   expect(writes).toEqual([]);
 });
 
+// Joint pass ("Sales Summary", a built agent with one custom tool and no knowledge): "Custom tools passed their tests: Passed" beside "You
+// approved a custom tool: Not yet" on an approved build; the Knowledge tile "Not started" beside the readiness line "Not needed"; and the
+// composition's "0.80 USD per run" beside the Guardrails tile's "$0.80 per run". A confirmation no record of this path holds is not shown
+// (never "Not yet", never done), the tile says what its line says, and money is written one way.
+test('Checks: a built agent with a tested custom tool and no knowledge reads no line or tile the page contradicts, and one money format', async ({ page }) => {
+  const writes = await shell(page, { operator: true });
+  await page.route(url => url.pathname === `/api/workspaces/${wid}/status`, route => route.fulfill({ json: { schema: 1, workspace_id: wid, name: 'Sales summary',
+    stage: 'built', client_agent_id: 'agent-1', spec_current: null, updated_at: '2026-10-17T08:00:00Z', gates: { spec_confirmed: { state: 'passed' } }, dirty: {} } }));
+  await page.route(url => url.pathname === `/api/workspaces/${wid}/composition`, route => route.fulfill({ json: { knowledge_indexes: [], connectors: [],
+    credential_refs: [], skills: [], build_profile: { profile: 'assist', revision: 0, actor: null, content_hash: 'default' },
+    build_audience: { audience: 'internal', revision: 0, actor: null, content_hash: 'default' },
+    report: { ok: true, refusals: [], validation: null, composition: { tools: [{ name: 'sales_summary', effect: 'read' }], profile: 'assist',
+      limits: { model_requests: 50 }, spend: { per_run: '0.80', currency: 'USD' } } } } }));
+  await page.route(url => url.pathname === `/api/workspaces/${wid}/tools`, route => route.fulfill({ json: { tools: [
+    { name: 'sales_summary', tests_passed: true, sandbox_report: null }] } }));
+  await page.route(url => url.pathname === `/api/workspaces/${wid}/next`, route => route.fulfill({ json: { workspace_id: wid, read: 0,
+    built: { version: 1, approved: true, approvable: false, can_go_live: true, clicked: false, test: { state: 'none', passed: null, of: null }, self_test: null, improving: false },
+    live: null } }));
+  await page.route(url => url.pathname === `/api/workspaces/${wid}/blueprint`, route => route.fulfill({ json: { ...blueprint(),
+    tiles: blueprint().tiles.map(item => item.key === 'knowledge' ? { ...item, state: 'not_started', summary: 'No knowledge sources declared.' }
+      : item.key === 'connections' ? { ...item, state: 'not_started', summary: 'No connections requested.' }
+      : item.key === 'guardrails' ? { ...item, state: 'verified', summary: 'Read and suggest · 50 model requests per run · 0.800000 USD per run' } : item) } }));
+  await page.goto(`/workspaces/${wid}/agent/checks`);
+  const ladder = page.getByRole('region', { name: 'Readiness checks', exact: true });
+  const line = (gate: string) => ladder.locator(`[data-gate="${gate}"]`);
+  await expect(line('tools_tested')).toContainText('Passed');
+  await expect(line('tool_registered')).toHaveCount(0);
+  await expect(line('ingest_verified')).toContainText('Not needed');
+  await expect(page.locator('[data-tile="knowledge"]')).toContainText('Not needed');
+  await expect(page.locator('[data-tile="knowledge"]')).not.toContainText('Not started');
+  const records = page.getByRole('region', { name: 'What each part rests on', exact: true });
+  await expect(records.locator('[data-tile="guardrails"]')).toContainText('$0.80 per run');
+  const composition = page.getByRole('region', { name: 'Composition check', exact: true });
+  await expect(composition).toContainText('$0.80 per run');
+  await expect(composition).not.toContainText('USD');
+  expect(writes).toEqual([]);
+});
+
 test('Checks: a test that graded none of its answers says why, never "0 of 0 graded tests passed"', async ({ page }) => {
   await shell(page, { operator: true });
   // 15 questions answered and none judged: no verdict, nothing stopped, nothing that could not run

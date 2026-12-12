@@ -119,8 +119,8 @@ def test_an_agent_with_a_typed_design_is_named_by_its_purpose_until_the_person_r
     wid = products.create(who)
     assert _display_name(products, who, wid) == 'New agent', 'nothing written yet'
     products.store().write_file(wid, 'needs/user-needs.md', LABELLED, authority='brain')
-    # N1 (bakery run 2): a cut title ends at a whole word, with no ellipsis
-    assert _display_name(products, who, wid) == 'An FAQ helper that answers Blue Door Cafe customers about'
+    # N1 (bakery run 2), joint pass: a purpose sentence longer than a title is never cut, so the agent stays "New agent" until it is named
+    assert _display_name(products, who, wid) == 'New agent'
     assert _display_name(products, who, wid, derived=False, default='') == '', 'an export names only what a person named'
     products.store().set_agent_name(wid, name='Cafe helper', principal=principal_binding(who))
     assert _display_name(products, who, wid) == 'Cafe helper', 'the person\'s name wins'

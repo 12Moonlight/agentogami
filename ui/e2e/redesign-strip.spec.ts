@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { sseStream } from './e2e-b-lib';
+import { nextOf } from './next-fixture';
 import { journeyHost, moveTo, WS, type JourneyState, type Step } from './journey-fixtures';
 
 /** Studio redesign slice 2: the status strip says the true state and the one thing the person can do, at every step of the journey, and
@@ -260,4 +261,20 @@ test('Home says the same line while the account is out of credits, in English an
   await page.evaluate(() => localStorage.setItem('agentogami_studio_language', 'fa'));
   await page.reload();
   await expect(notice).toContainText('اعتبار شما تمام شده است. دستیارهای فعال شما تا افزودن اعتبار به بازدیدکنندگان پاسخ نمی‌دهند.', { timeout: 15_000 });
+});
+
+test('a draft the designer has had no turn on says nothing of a finished turn; once it has had one, the strip says so', async ({ page }) => {
+  const state = await journeyHost(page, 'quiet');
+  // the host's read for a draft just created: no designer run yet
+  let turned = false;
+  await page.route(url => url.pathname === `/api/workspaces/${WS}/next`, route => route.fulfill({ json: nextOf(WS, { review: state.review, live: state.live,
+    run: turned ? state.run : null }) }));
+  await page.goto(design);
+  await expect(strip(page).getByText('Draft', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(strip(page).locator('.status-strip-line')).toHaveText('nothing is built yet');
+  await expect(strip(page)).not.toContainText('finished its turn');
+  // after a real finished turn the existing sentence is back
+  turned = true;
+  await page.reload();
+  await expect(strip(page).locator('.status-strip-line')).toContainText('Your designer finished its turn');
 });

@@ -50,9 +50,11 @@ test('Home shows every live agent in one call: gaps are Not measured, a share on
   await expect(section.getByRole('listitem').nth(2)).toContainText('Not measured right now');
   await expect(section.getByRole('listitem').nth(3)).toContainText('Open this agent to see its numbers');
   await expect(section).toContainText('1 more live agents show their numbers when you open them.');
-  // one call for all agents, never one per agent; the page reads once more when its sign-in settles, as it does for the agent list
+  // one call for all agents, never one per agent (four agents here); the page may read once more when it settles, and the agent list
+  // is read once now that no page mounts before the session answer is in
   expect(reads.numbers).toBe(0);
-  expect(reads.digest).toBe(reads.agents);
+  expect(reads.agents).toBe(1);
+  expect(reads.digest).toBeLessThanOrEqual(2);
   expect(state.posts).toEqual([]);
 });
 

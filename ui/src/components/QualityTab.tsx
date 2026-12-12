@@ -121,6 +121,8 @@ function ReportCard({ report, workspaceId }: { report: QualityReport; workspaceI
   // none graded (and some ran): why, in the words every place uses (testWords.ts), never "0 of 0 graded passed"
   const nothingGraded = ungradedOf({ passed: report.totals.passed, of: report.totals.of, failed: report.totals.failed,
     untested: untested.length, stopped: report.totals.incomplete });
+  const allPassed = report.gates.eligible && report.totals.of > 0 && report.totals.passed === report.totals.of;
+  const earlier = isRawHash(report.current.version) && build.hash !== null && build.hash !== report.current.version;
   const requests = report.client_requests ?? [];
   const requestsAccepted = report.gates.accepted_exceptions.includes('client_requests');
   const grounding = report.grounding ?? [];   // 
@@ -142,6 +144,8 @@ function ReportCard({ report, workspaceId }: { report: QualityReport; workspaceI
             graded: num(report.totals.passed + report.totals.failed), failed: num(report.totals.failed), n: num(notGraded) })
           : open > 0 ? t('quality.passedOfOpen', { ...passed, open: num(open) }) : t('quality.passedOf', passed)}
         {untested.length > 0 && ` · ${t('quality.untested.count', { n: num(untested.length) })}`}</>}</h3>
+      {/* the results of another version than the one under review (the Tests panel speaks of the current one): said under the headline, once */}
+      {earlier && <p className="quality-earlier">{t('quality.earlierVersion')}</p>}
       {/* red only for answers that failed; the cases with no verdict are the bar's rest, never a failure */}
       <TestRunBar passed={report.totals.passed} failed={report.totals.failed} total={report.totals.of} />
       {report.recheck && <p>{t(report.recheck.reason === 'instructions_changed' ? 'quality.recheckFocused' : 'quality.recheck', { ran: num(report.totals.of), skipped: num(report.recheck.not_rerun) })}</p>}
@@ -151,7 +155,8 @@ function ReportCard({ report, workspaceId }: { report: QualityReport; workspaceI
       {ownWithheld > 0 && <p>{t('quality.withheldOwn', { n: num(ownWithheld) })}</p>}
       <div className="quality-badges">
         {/* Owner, 2026-11-27: the report says what the test found; it never decides Go live. Things to improve are a neutral fact, not a warning. */}
-        <Badge mark tone={report.gates.eligible ? 'success' : 'neutral'}>{report.gates.eligible ? t('quality.allPassed') : t('quality.toImprove')}</Badge>
+        {/* "Everything passed" only when every question passed: a report the gate accepts with one question failed has things to improve */}
+        <Badge mark tone={allPassed ? 'success' : 'neutral'}>{allPassed ? t('quality.allPassed') : t('quality.toImprove')}</Badge>
         {/* a stop is a fact about the run, not a fault of the agent: neutral, never red */}
         {/* production 2026-12-11: a reason this page does not know is an engine word, never the person's: the stop is said without it */}
         {report.incomplete && <Badge mark tone="neutral">{report.incomplete_reason && !endedWithBuild(report.incomplete_reason) && knownStop(report.incomplete_reason)
@@ -201,7 +206,9 @@ function ReportCard({ report, workspaceId }: { report: QualityReport; workspaceI
         <Changes title={t('quality.compare.fixed')} items={report.fixed} /></>}
     </section>
     <Card aria-label="Questions that did not pass" className="quality-failures"><h3>{t('quality.failures.title')}</h3>
-      {failures.length === 0 ? <p>{t(ungraded.length > 0 || notGraded > 0 ? 'quality.failures.noneGraded'
+      {/* with nothing graded no question passed either: never "Every graded question passed" over no grade */}
+      {failures.length === 0 ? <p>{t(report.totals.passed + report.totals.failed === 0 && (ungraded.length > 0 || notGraded > 0) ? 'quality.failures.noneJudged'
+        : ungraded.length > 0 || notGraded > 0 ? 'quality.failures.noneGraded'
         : untested.length > 0 ? 'quality.failures.noneThatRan' : 'quality.failures.none')}</p>
         : <ol>{failures.map(failure => <Failure key={failure.id} failure={failure} advanced={advanced} />)}</ol>}
       {report.failures_hidden > 0 && <p>{t('quality.failures.hidden', { n: num(report.failures_hidden) })}</p>}
@@ -240,7 +247,9 @@ function Changes({ title, items }: { title: string; items: readonly { id: string
 
 /** The judge's reasons arrive as quoted JSON strings ("The answer begins \"x\"..."): the person reads the sentence, not the quoting. */
 export function plainReason(line: string): string {
-  const text = line.trim();
+  // the grader writes one line per check with its verdict in front (`failed: "<reason>"`): the person reads the reason, which says the verdict
+  const judged = /^(?:passed|failed|cannot_tell|unverified): (".*")$/s.exec(line.trim());
+  const text = judged ? judged[1] : line.trim();
   if (text.length > 1 && text.startsWith('"') && text.endsWith('"')) {
     try { const parsed: unknown = JSON.parse(text); if (typeof parsed === 'string') return parsed; } catch { /* Not JSON: show as written. */ }
   }
@@ -249,6 +258,7 @@ export function plainReason(line: string): string {
 
 function Failure({ failure, advanced, notGraded = false }: { failure: QualityFailure; advanced: boolean; notGraded?: boolean }) {
   const t = useText();
+  const num = useNumber();
   const names = useQualityNames();
   // a case the checker did not judge stores its lines one after another ("no valid verdict", then the provider's answer): one sentence
   const judged = notGraded ? caseReasonWords(failure.why.map(plainReason)) : null;
@@ -266,6 +276,9 @@ function Failure({ failure, advanced, notGraded = false }: { failure: QualityFai
     <div><strong>{t(notGraded ? 'quality.whyNotGraded' : 'quality.why')}</strong><ul>{judged
       ? <li dir="auto" className="bidi-auto">{t(judged.key as MessageKey)}</li>
       : failure.why.map(line => { const own = caseLineWords(plainReason(line));
-        return <li key={line} dir="auto" className="bidi-auto">{own ? t(own.key as MessageKey) : qualityRunReason(t, line) ?? plainReason(line)}</li>; })}</ul></div>
+        const trials = /^confirmed: (\d+) of (\d+) trials passed$/.exec(line);
+        return <li key={line} dir="auto" className="bidi-auto">{own ? t(own.key as MessageKey)
+          : trials ? t('quality.trials', { passed: num(Number(trials[1])), of: num(Number(trials[2])) })
+          : qualityRunReason(t, line) ?? plainReason(line)}</li>; })}</ul></div>
   </li>;
 }

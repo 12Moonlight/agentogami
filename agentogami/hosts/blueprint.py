@@ -385,6 +385,14 @@ async def _serving(golive, principal, wid, build):
     return await asyncio.to_thread(golive.state_of, wid)
 
 
+def actions_summary(tools) -> str:
+    """The Actions tile's sentence: how many tools the composition check checked and how many of them only read, one of each
+    singular ("1 checked tool · 1 read tool")."""
+    def count(n, word):
+        return f'{n} {word}' + ('' if n == 1 else 's')
+    return f'{count(len(tools), "checked tool")} · {count(sum(tool.effect.value == "read" for tool in tools), "read tool")}'
+
+
 async def read_blueprint(kernel, products, credentials, approvals, principal, wid, quality=None, golive=None):
     check, has_needs, purpose, build, typed, floor = await asyncio.to_thread(_capture, kernel, products, principal, wid)
     drafted = has_needs or check is not None
@@ -400,7 +408,7 @@ async def read_blueprint(kernel, products, credentials, approvals, principal, wi
     if composition:
         # Effect classes and limits come from the real check, never labels.
         profile = 'Read and suggest' if composition.profile.value == 'assist' else 'Act with approvals'
-        summaries = {'actions': f'{len(composition.tools)} checked tools · {sum(tool.effect.value == "read" for tool in composition.tools)} read tools',
+        summaries = {'actions': actions_summary(composition.tools),
             'guardrails': f'{profile} · {composition.limits.model_requests} model requests per run' +
                 (f' · {composition.spend.per_run} {composition.spend.currency} per run' if composition.spend.per_run is not None else ''),
             'model': f'{len(check.models)} model roles · ' + ' · '.join(sorted({role.model for role in check.models.values()}))}

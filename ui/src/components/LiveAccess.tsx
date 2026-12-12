@@ -38,6 +38,8 @@ export function TeamChatAccess({ workspaceId, view, compact = false }: { workspa
   if (compact) return <Link to={path} className="talk-card-link"><MessageSquare aria-hidden="true" strokeWidth={1.75} />{t('live.talk')}</Link>;
   return <div className="live-access" data-access="team">
     <p>{t(teamOn ? 'live.team.whoTeam' : 'live.team.who')}</p>
+    {/* a team chat takes its members' documents, always (hosts/widget_uploads.py TEAM_UPLOADS): said, never a choice */}
+    {view.uploads === 'signed_in' && <p>{t('live.uploads.team')}</p>}
     <div className="spec-review-actions">
       <Link to={path} className="ui-button ui-button--secondary"><MessageSquare aria-hidden="true" strokeWidth={1.75} />{t('live.talk')}</Link></div>
   </div>;

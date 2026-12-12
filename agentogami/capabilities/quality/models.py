@@ -159,6 +159,13 @@ def request_parts(text) -> tuple[str, str] | None:
     return quote, context
 
 
+def request_check(text) -> str:
+    """A criterion as the client's card shows it: the platform's request criterion without the client's words around it (the card
+    quotes the request itself, and the same paragraph would repeat under every case), any other criterion as it is."""
+    parts = request_parts(text)
+    return text if parts is None else REQUEST_HEAD + parts[0] + REQUEST_TAIL
+
+
 class Answer(Expected):
     answer: Text
 

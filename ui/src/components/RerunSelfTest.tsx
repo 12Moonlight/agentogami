@@ -79,7 +79,8 @@ export function RerunSelfTest({ workspaceId, view, variant = 'primary' }: { work
   const cost = money(report.current.cost.settled, report.current.cost.currency, language === 'en' ? undefined : language);
   return <div className="quality-rerun" aria-label="Run the self-test again" role="group">
     <Button variant={variant} disabled={busy} aria-busy={busy} onClick={() => void press()}>{t('quality.rerun.button')}</Button>
-    <p className="quality-rerun-note">{t('quality.rerun.note', { cost })}</p>
+    {/* the run's cost is summed from what each case recorded: a run that recorded none says no price (never "$0.00") */}
+    <p className="quality-rerun-note">{report.current.cost.settled > 0 ? t('quality.rerun.note', { cost }) : t('quality.rerun.noteBare')}</p>
     {busy && <p role="status">{t('quality.rerun.starting')}</p>}
     {error && <p role="alert" dir="auto" className="bidi-auto">{host.phrase(error)}</p>}
   </div>;

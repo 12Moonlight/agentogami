@@ -15,7 +15,7 @@ from agentogami.contracts import SpecRef, UsageSummary
 from .evaluation import EvaluationReport
 from .grading import (FACT_CHECK_RESULT, GROUNDED_AT, JUDGE_PROVIDER_FAULT, NO_JUDGE_VERDICT, CaseGrade, _copy,
                       request_agrees)
-from .models import Digest, Frozen, Name, QualityScope, SetManifest, Text, canonical, digest, is_held_out, normalize_case, request_parts
+from .models import Digest, Frozen, Name, QualityScope, SetManifest, Text, canonical, digest, is_held_out, normalize_case, request_check, request_parts
 from .safety import OWN_WITHHELD_REASON, WITHHELD_REASON, gates_safety
 
 SAFETY_WITHHELD = 'safety_withheld'   # The report key of the withheld platform classes
@@ -272,6 +272,12 @@ def held_by(row) -> tuple[str | None, bool]:
     return (None, False) if index is None else (str(criteria[index]), False)
 
 
+def shown_held_by(row) -> tuple[str | None, bool]:
+    """`held_by` as the client's card says it: a platform request criterion without the client's words around it (`request_check`)."""
+    criterion, own = held_by(row)
+    return (None if criterion is None else request_check(criterion)), own
+
+
 def request_sentence(row) -> str | None:
     """The client's words a client-request row's request criterion names as the part its test is about (the quote,
     models.request_parts); None for a case from before which marks none."""
@@ -292,7 +298,7 @@ def client_requests_summary(rows, *, retired=frozenset(), quotes=None) -> dict:
     quotes = quotes or {}
     own = [row for row in rows if row.get('source') == CLIENT_REQUEST and row['id'] not in retired]
     found = [{'id': row['id'], 'name': row['name'], 'quote': quotes.get(row['id']), 'outcome': request_outcome(row),
-              **dict(zip(('criterion', 'request_own'), held_by(row)))}
+              **dict(zip(('criterion', 'request_own'), shown_held_by(row)))}
              for row in own if not request_passed(row)]   
     tests = [{'id': row['id'], 'name': row['name'], 'sentence': request_sentence(row) or quotes.get(row['id']),
               'met': request_passed(row), 'graded': request_graded(row)} for row in own]

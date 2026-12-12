@@ -573,7 +573,8 @@ test.describe('touch', () => {
     const before = await box(chat);
     await chat.focus();
     await expect(nav).toBeVisible();
-    expect((await box(chat)).y, 'focus on the toggle does not move the dock').toBe(before.y);
+    // within a pixel: a card's text height can leave the page at a fraction of a pixel, which focus rounds; a moved dock moves by the bar's height
+    expect(Math.abs((await box(chat)).y - before.y), 'focus on the toggle does not move the dock').toBeLessThan(1);
   });
 });
 

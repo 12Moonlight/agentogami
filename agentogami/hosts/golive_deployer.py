@@ -240,7 +240,10 @@ def _primary_gid() -> int:
 
 
 def _port_free(port: int) -> bool:
+    """Whether Docker could publish on this port now. The probe binds the way Docker does (SO_REUSEADDR): a port whose last
+    connections are still closing after a Stop is free, a port something listens on is not."""
     with socket.socket() as probe:
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             probe.bind(('127.0.0.1', port))
         except OSError:
@@ -1235,7 +1238,7 @@ class Deployer:
                 'public_key': agent.get('public_key') if customer or team else None,
                 'allowed_origins': tuple(agent.get('allowed_origins') or ()), 'signed_identity': customer,
                 'starters': tuple(agent.get('starters') or ()) if customer else (),
-                'uploads': (agent.get('uploads') or 'off') if customer else 'off',
+                'uploads': (agent.get('uploads') or 'off') if customer or team else 'off',
                 'identity_secret_file': str(folder / 'identity_secret') if customer else None,
                 'staff_token_file': str(folder / 'staff_token'),
                 'upstream': agent.get('upstream'), 'gateway_sha256': agent.get('gateway_sha256'), 'mcp': bool(agent.get('mcp'))}
@@ -1535,15 +1538,18 @@ class Deployer:
         public_key = agent.get('public_key') or 'gl' + secrets.token_hex(12)
         own = f'http://127.0.0.1:{port}'
         origins = tuple(dict.fromkeys((own, *config.extra_origins, *request.allowed_origins)))
+        # Who may attach documents: a customer agent's owner chose it; a team chat's members always may (hosts/widget_uploads.py)
+        from agentogami.hosts.widget_uploads import TEAM_UPLOADS
+        uploads = (request.uploads or 'off') if request.audience == 'customer' else TEAM_UPLOADS if team else 'off'
         agent = {**agent, 'port': port, 'subnet': subnet, 'public_key': public_key, 'audience': request.audience, 'account': account,
                  'team': team, 'allowed_origins': list(origins) if request.audience == 'customer' or team else [],
                  'starters': list(request.starters or ()) if request.audience == 'customer' else [],   # Written into the delivery file below
-                 'uploads': (request.uploads or 'off') if request.audience == 'customer' else 'off'}
+                 'uploads': uploads}
         self._save_agent(wid, agent)
         shop = any(need.purpose == 'shop' for need in needs)
         self._rewrite_deploy(project, deploy, request.audience, account, public_key, origins, user=user, shop=shop,
                              starters=request.starters or (), routed=direct is not None, team=team, own_key_rows=own_key_rows,
-                             uploads=request.uploads)
+                             uploads=None if uploads == 'off' else uploads)
         self._env_files(folder, wid, values, client=client, web='web' in (exported.get('capabilities') or {}),
                         gateway_sha256=request.gateway_sha256 if request.audience == 'customer' or team else None)
         if direct is not None:
@@ -1788,6 +1794,8 @@ class Deployer:
                 title = _widget_title(project)
                 if title is not None:
                     delivery['widget']['title'] = title
+                if uploads:   # The members attach documents (widget_uploads.TEAM_UPLOADS: only they hold a session here)
+                    delivery['widget']['uploads'] = uploads
         deploy['channels'] = channels
         (project / 'deploy' / f'{env}.yaml').write_text(
             yaml.safe_dump(deploy, sort_keys=False, allow_unicode=True, width=10_000), encoding='utf-8')
@@ -2185,6 +2193,14 @@ class Deployer:
             if status != 200 or not isinstance(widget, dict) or widget.get('public_key') != agent['public_key']:
                 raise Refused('the team chat does not answer with this agent\'s key')
             checks.append('team chat answers with its key')
+            if (agent.get('uploads') or 'off') != 'off':
+                # Nobody chose files here, so an image whose team chat takes none (an older one) is never refused for it: the agent
+                # goes live as it is, and its record says what it really does (the live view then promises nothing)
+                if (widget.get('files') or {}).get('who') == agent['uploads']:
+                    checks.append('team chat takes its members\' documents')
+                else:
+                    agent['uploads'] = 'off'
+                    checks.append('team chat takes no documents on this image')
         smoke = 'no model call (smoke_chat is off)'
         if self.config.smoke_chat:
             kept: dict = {}

@@ -1,5 +1,7 @@
 import { useText, type MessageKey } from '../i18n';
 import { withParts } from './ui/withParts';
+import '../chat/bidi.css';
+import './ClientRequestLines.css';
 
 /** a request in the client's own words that a self-test case did not pass. Review 1 (M2): the quote is where the case came
  * from and the question is our reading of it, so both are shown and the reading is named as ours; what happened is said per case
@@ -31,7 +33,8 @@ export function ClientRequestLines({ items, accepted, className }: { items: read
       {item.quote ? withParts(t('request.read'), { quote: said(item.quote), question: said(item.question) })
         : withParts(t('request.readNoQuote'), { question: said(item.question) })}{' '}
       {t(outcomeKey[item.outcome ?? 'failed'])}
+      {/* the check is the platform's or the writer's sentence, often in another language than the page: its own line, its own direction */}
       {item.criterion && <>{' '}{withParts(t(item.requestOwn ? 'request.criterion.own' : 'request.criterion.other'),
-        { criterion: said(item.criterion) })}</>}{accepted && <>{' '}{t('request.accepted')}</>}
+        { criterion: <q className="request-check bidi-auto" dir="auto">{item.criterion}</q> })}</>}{accepted && <>{' '}{t('request.accepted')}</>}
     </li>)}</ul>;
 }

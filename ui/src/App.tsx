@@ -256,7 +256,7 @@ function AppShell({ authRevision, onAuthStatus, signInError }: { authRevision: n
   const t = useText();
   useRefusalWords();
   const scope = useScopeAttributes();
-  const member = useAuth().member;
+  const { member, loaded } = useAuth();
   const teamChat = /^\/workspaces\/[^/]+\/chat\/?$/.test(loc.pathname);
   const inWorkspace = /^\/workspaces\/[^/]+(?:\/|$)/.test(loc.pathname);
   const [cmdkOpen, setCmdkOpen] = useState(false);
@@ -310,7 +310,9 @@ function AppShell({ authRevision, onAuthStatus, signInError }: { authRevision: n
       {!member && <LeftRail authRevision={authRevision} inWorkspace={inWorkspace} />}
       <main id="main-content" tabIndex={-1} className="shell-main">
         {!member && <Breadcrumb />}
-        {member && !teamChat ? <MemberHome /> : <Outlet />}
+        {/* Who the person is, a member or not, is known only once the host's session answer is in. A page mounted before that reads
+            the owner's data and the host refuses it for a member (403 `member`), so no page mounts until it is known. */}
+        {!loaded ? null : member && !teamChat ? <MemberHome /> : <Outlet />}
       </main>
     </div>
     {!member && <CommandPalette open={cmdkOpen} onClose={() => setCmdkOpen(false)} authRevision={authRevision} returnFocus={cmdkTrigger} />}

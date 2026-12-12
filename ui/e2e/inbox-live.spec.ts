@@ -269,9 +269,9 @@ test('staff switch on the email notice of a live agent, and an address off the c
   }
   await page.evaluate(() => localStorage.setItem('agentogami_studio_language', 'fa'));
   await page.reload();
-  await page.getByRole('navigation').getByRole('button', { name: /^عامل‌های فعال/ }).click();
+  await page.getByRole('navigation').getByRole('button', { name: /^دستیارهای فعال/ }).click();
   await page.getByRole('list').getByRole('button', { name: /Shop helper/ }).last().click();
-  await expect(page.getByRole('region', { name: 'وقتی این عامل منتظر است به تیمم ایمیل بزن' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'وقتی این دستیار منتظر است به تیمم ایمیل بزن' })).toBeVisible();
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.screenshot({ path: info.outputPath('notices-1440-fa.png'), fullPage: true });
 });
@@ -292,7 +292,7 @@ for (const language of ['en', 'fa'] as const) {
     const words = language === 'en'
       ? { live: /^Live agents/, email: 'Email', none: 'No way to reach the visitor: they left no contact and are not signed in.', badge: 'Not picked up',
           missed: /^Nobody picked this up in time/ }
-      : { live: /^عامل‌های فعال/, email: 'ایمیل', none: 'راهی برای تماس با بازدیدکننده نیست: راه تماسی نگذاشته و وارد حساب هم نشده است.', badge: 'بررسی‌نشده',
+      : { live: /^دستیارهای فعال/, email: 'ایمیل', none: 'راهی برای تماس با بازدیدکننده نیست: راه تماسی نگذاشته و وارد حساب هم نشده است.', badge: 'بررسی‌نشده',
           missed: /^کسی به‌موقع این را بررسی نکرد/ };
     await page.goto('/inbox');
     const views = page.getByRole('navigation').filter({ has: page.getByRole('button', { name: words.live }) });
@@ -339,7 +339,7 @@ for (const language of ['en', 'fa'] as const) {
     await page.route('**/api/live-inbox', route => route.fulfill({ json: { ...inboxOf([card]), left_out: 5 } }));
     if (language === 'fa') await page.addInitScript(() => localStorage.setItem('agentogami_studio_language', 'fa'));
     const line = language === 'en' ? '5 more live agents are not listed here. Agents with a request waiting are listed first.'
-      : '۵ عامل فعال دیگر اینجا فهرست نشده‌اند. عامل‌هایی که درخواستی منتظر دارند اول می‌آیند.';
+      : '۵ دستیار فعال دیگر اینجا فهرست نشده‌اند. دستیارهایی که درخواستی منتظر دارند اول می‌آیند.';
     await page.goto('/inbox');
     await expect(page.getByTestId('inbox-live-left-out')).toHaveText(line);
     for (const width of language === 'en' ? [1280, 390] : [1280]) {

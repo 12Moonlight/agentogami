@@ -71,7 +71,9 @@ function KeysView({ data }: { data: ProviderKeys }) {
           : <span className="ui-secondary">{t('admin.keys.unused')}</span>}</td>
         <td data-label={t('admin.keys.col.key')}>{row.source === 'set_here'
           ? <span dir="ltr" className="admin-keys-hint" aria-label={t('admin.keys.endsWith', { hint: row.hint ?? '' })}>…{row.hint}</span>
-          : row.source === 'server' ? <Badge>{t('admin.keys.source.server')}</Badge> : <Badge tone="danger" mark>{t('admin.keys.source.missing')}</Badge>}</td>
+          : row.source === 'server' ? <Badge>{t('admin.keys.source.server')}</Badge>
+          // a key no role uses is not needed: no alarm for it
+          : row.roles.length ? <Badge tone="danger" mark>{t('admin.keys.source.missing')}</Badge> : <Badge>{t('admin.keys.source.notSet')}</Badge>}</td>
         <td data-label={t('admin.keys.col.set')}>{row.source === 'set_here'
           ? t('admin.keys.setBy', { who: row.set_by ?? t('admin.keys.someone'), day: day(row.set_at) ?? '' })
           : <span className="ui-secondary">{row.source === 'server' ? t('admin.keys.serverSet') : '—'}</span>}</td>

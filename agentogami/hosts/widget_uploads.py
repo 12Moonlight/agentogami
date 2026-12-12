@@ -7,7 +7,8 @@ proves and adds only the limits a stranger needs:
   the 404 of a path
   that does not exist, and a message that names a file is refused. `signed_in` lets only a visitor whose id the client's server
   signed (or a team member) attach; `anyone` lets every visitor of the allowed sites. The agent's owner reads the choice in plain words at Go
-  live (`UPLOAD_WORDS`).
+  live (`UPLOAD_WORDS`). A team (internal) agent's team chat is always `signed_in` (`TEAM_UPLOADS`, written by the deployer): it has
+  no public door, and only the members the platform names beside the agent's own secret hold a session there.
 - **The same pipeline as Studio's.** The upload is `AttachmentService.ingest` (kernel/dispatch/attachments.py): the same conversion
   (`attachment_conversion`, which also checks the file's bytes against its name), the same three stored forms and the same binding
   of the file to its uploader and its conversation (`attachment_sources.owner` and `.session_id`). A message names its files by
@@ -45,7 +46,7 @@ from starlette.formparsers import MultiPartException
 from agentogami.contracts import GuardViolation, NotFound, Principal, Scope
 
 __all__ = [
-    "SWEEP_EVERY_S", "UPLOAD_WORDS", "VISITOR_CHANNEL", "VISITOR_CONVERSION_S", "VISITOR_FILES_PER_CONVERSATION",
+    "SWEEP_EVERY_S", "TEAM_UPLOADS", "TEAM_UPLOAD_WORDS", "UPLOAD_WORDS", "VISITOR_CHANNEL", "VISITOR_CONVERSION_S", "VISITOR_FILES_PER_CONVERSATION",
     "VISITOR_FILES_PER_DAY", "VISITOR_FILES_PER_MESSAGE", "VISITOR_FILE_BYTES", "VISITOR_FILE_RETENTION_S", "VisitorFileSweep",
     "add_upload_routes", "files_config", "may_upload",
 ]
@@ -71,6 +72,10 @@ UPLOAD_WORDS = {
     "signed_in": "Visitors your website has signed in can attach documents (PDF, Word, text) to their messages.",
     "anyone": "Anyone who uses the chat can attach documents (PDF, Word, text) to their messages.",
 }
+# A team agent's team chat takes its members' documents, always: `signed_in`, since only the members the platform names beside the
+# agent's own secret hold a session there (delivery_widget.WidgetGate.team_member). Its owner reads this sentence instead of a choice.
+TEAM_UPLOADS: Literal["signed_in"] = "signed_in"
+TEAM_UPLOAD_WORDS = "Your team can attach documents (PDF, Word, text, CSV) to their messages in the team chat."
 _TYPES = ("txt", "md", "csv", "json", "pdf", "docx")
 TOO_LARGE = f"Each file must be at most {VISITOR_FILE_BYTES // (1024 * 1024)} MB."
 SIGN_IN_FIRST = "Sign in to attach files."

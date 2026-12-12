@@ -57,7 +57,7 @@ export function ChecksTab({ workspaceId }: { workspaceId: string }) {
   // - "Not needed" when it does not apply: no connection, no custom tool, and accepting the test results (a built agent goes live
   //   at the person's click; the test is a report);
   // - hidden on a built agent when it is about the person confirming something no record of today's path holds (the list of pages,
-  //   the business summary, what the agent may reach), unless the ledger has it.
+  //   the business summary, what the agent may reach, the custom tool), unless the ledger has it.
   // Only a "passed" or "Not needed" is taken from these reads; a stored "failed" stays, and nothing here sets a gate.
   const next = useAgentNext(workspaceId).data;
   const built = next?.built != null;
@@ -73,7 +73,7 @@ export function ChecksTab({ workspaceId }: { workspaceId: string }) {
   const notNeeded: Partial<Record<Gate, boolean>> = { connection_tested: noConnections, scopes_approved: noConnections,
     tools_tested: noTools, tool_registered: noTools, eval_accepted: built,
     ingest_verified: built && (next?.read ?? 0) === 0 && tile('knowledge')?.state === 'not_started' };
-  const unrecorded: readonly Gate[] = ['urls_approved', 'business_confirmed', 'scopes_approved'];
+  const unrecorded: readonly Gate[] = ['urls_approved', 'business_confirmed', 'scopes_approved', 'tool_registered'];
   const stateOf = (key: Gate): string | undefined | null => {
     const stored = gates.data?.gates[key]?.state;
     if (stored === 'passed' || stored === 'failed') return stored;
@@ -100,8 +100,10 @@ export function ChecksTab({ workspaceId }: { workspaceId: string }) {
         : !blueprint.data ? <Loader label={t('checks.records.loading')} />
         : <ul className="adv-records">{blueprint.data.tiles.map(tile => <li key={tile.key} data-tile={tile.key} data-state={tile.state}>
           <strong>{t(`blueprint.tile.${tile.key}` as MessageKey)}</strong> <Badge mark tone={tile.state === 'verified' ? 'success' : tile.state === 'needs_you' ? 'warning' : 'neutral'}>
-            {/* an agent with no connection: the tile and the readiness line say the same "Not needed", never "Not started" beside it */}
-            {tile.key === 'connections' && noConnections && tile.state === 'not_started' ? t('checks.notNeeded') : t(`blueprint.state.${tile.state}` as MessageKey)}</Badge>
+            {/* an agent with no connection, or a built one with no knowledge: the tile and the readiness line say the same "Not needed",
+                never "Not started" beside it */}
+            {tile.state === 'not_started' && ((tile.key === 'connections' && noConnections) || (tile.key === 'knowledge' && notNeeded.ingest_verified))
+              ? t('checks.notNeeded') : t(`blueprint.state.${tile.state}` as MessageKey)}</Badge>
           <p dir="auto" className="bidi-auto">{tile.key === 'model' ? friendlyModelsIn(host.phrase(tile.summary))
             : host.phrase(tile.key === 'guardrails' ? plainRunSpend(tile.summary, language === 'en' ? undefined : language) : tile.summary)}</p>
           <p>{t('checks.origin')} <span dir="auto" className="bidi-auto">{host.phrase(tile.origin)}</span></p></li>)}</ul>}

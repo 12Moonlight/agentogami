@@ -248,3 +248,24 @@ test('ADMIN-KEYS a stored token the host says is not an operator\'s makes no adm
   await page.getByRole('button', { name: 'User menu' }).click();
   await expect(page.getByRole('link', { name: /^Operator/ })).toHaveCount(0);
 });
+
+// Joint pass: provider keys no role uses (anthropic, openai) were marked with a red "Missing" beside "No role", an alarm for nothing. A
+// missing key that a role needs stays red; one no role uses reads "Not set", neutral.
+for (const language of ['en', 'fa'] as const) {
+  test(`a missing key no role uses reads "Not set" in neutral; a missing key a role needs stays red (${language})`, async ({ page }) => {
+    if (language === 'fa') await page.addInitScript(() => localStorage.setItem('agentogami_studio_language', 'fa'));
+    await host(page);
+    const page0 = keysPage(null);
+    await page.route(url => url.pathname === '/api/admin/keys', route => route.fulfill({ json: { ...page0, keys: [...page0.keys,
+      { ref: 'spare_api_key', providers: ['spare'], roles: [], address: 'https://spare.example.com', settable: true, source: 'missing', hint: null,
+        set_at: null, set_by: null, previous: null, last_used_day: null, live_agents: { count: 3, source: 'server_file' } }] } }));
+    await page.goto('/admin/models');
+    const row = (ref: string) => page.getByRole('row').filter({ has: page.getByText(ref, { exact: true }) });
+    const unused = row('spare_api_key').locator('.ui-badge');
+    await expect(unused).toHaveText(language === 'fa' ? 'تنظیم نشده' : 'Not set');
+    await expect(unused).toHaveClass(/ui-badge--neutral/);
+    const needed = row('openrouter_api_key').locator('.ui-badge');
+    await expect(needed).toHaveText(language === 'fa' ? 'ندارد' : 'Missing');
+    await expect(needed).toHaveClass(/ui-badge--danger/);
+  });
+}

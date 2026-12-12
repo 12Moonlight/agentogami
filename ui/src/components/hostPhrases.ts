@@ -184,7 +184,7 @@ export const sentenceTemplates: ReadonlyArray<Rule> = [
   { pattern: /^(.+) · needs a key$/, key: 'host.connections.needsKey', vars: m => ({ service: isolate(m[1]) }) },
   { pattern: /^(.+) · connected$/, key: 'host.connections.connected', vars: m => ({ service: isolate(m[1]) }) },
   { pattern: /^(\d+) connection tests passed\.$/, key: 'host.connections.tested', vars: m => ({ count: Number(m[1]) }) },
-  { pattern: /^(\d+) checked tools · (\d+) read tools$/, key: 'host.actions.summary', vars: m => ({ count: Number(m[1]), read: Number(m[2]) }) },
+  { pattern: /^(\d+) checked tools? · (\d+) read tools?$/, key: 'host.actions.summary', vars: m => ({ count: Number(m[1]), read: Number(m[2]) }) },
   { pattern: /^(Read and suggest|Act with approvals) · (\d+) model requests per run · (.+) per run$/, key: 'host.guardrails.summarySpend',
     vars: (m, say) => ({ profile: profileOf(say, m[1]), count: Number(m[2]), spend: isolate(m[3]) }) },
   { pattern: /^(Read and suggest|Act with approvals) · (\d+) model requests per run$/, key: 'host.guardrails.summary',

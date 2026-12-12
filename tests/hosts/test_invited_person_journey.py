@@ -345,6 +345,9 @@ def test_the_tools_offered_to_a_customers_designer_run_are_pinned(brain_api_db, 
                 expected = [name for name in expected if name not in held]
             if tool_text.PROMPT in tool_text.P13_SURFACE:
                 expected = [*expected, 'update_checklist']   # The designer's optional checklist, a read that writes nothing
+                # The lookup of ready connections (agentogami/connections.py `find`): it reads the engine's own reviewed data
+                # files by a search word, at most five entries; it reads nothing of a workspace or a credential and writes nothing
+                expected = [*expected, 'find_connection']
             expected = sorted(wire_name(name) for name in expected)   # The request body holds the wire form of a dotted name
             assert offered == expected, sorted(set(offered) ^ set(expected))
             assert not set(offered) & {wire_name(name) for name in STAFF_ONLY_TOOLS}

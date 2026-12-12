@@ -69,24 +69,15 @@ def require_person(principal):
 _TITLE_CHARS = 60
 
 
-_OPENERS = {')': '(', ']': '[', '\u00bb': '\u00ab'}
-
-
 def _purpose_title(text):
-    """A short title from the purpose line (point 2: the design's title by default, renamable): its first sentence, cut
-    at a word at most `_TITLE_CHARS` characters in; None for a text with no words.
+    """A short title from the purpose line (point 2: the design's title by default, renamable): its first sentence when it is at
+    most `_TITLE_CHARS` characters, its own end punctuation dropped; None for a text with no words or a first sentence longer than
+    a title, which is never cut (the caller then says its default, "New agent").
 
-    N1 (e2e golden bakery run 2): "Answer bakery customers' questions (hours, location…" was shown to customers. A cut title
-    keeps its own punctuation and ends at a whole word, before a bracket the cut would leave open, with no ellipsis."""
+    N1 (e2e golden bakery run 2): "Answer bakery customers' questions (hours, location…" was shown to customers. Joint pass: a cut at a
+    whole word still read as a sentence stopped half-way ("Sales Totals Helper gives the internal sales team exact")."""
     first = re.split(r'(?<=[.!?\u061f])\s|\n', (text or '').strip(), maxsplit=1)[0].strip().rstrip('.!?\u061f').strip()
-    if len(first) > _TITLE_CHARS:
-        cut = first[:_TITLE_CHARS + 1]
-        cut = cut.rsplit(' ', 1)[0] if ' ' in cut and not first[_TITLE_CHARS:_TITLE_CHARS + 1].isspace() else cut[:_TITLE_CHARS]
-        for close, opener in _OPENERS.items():
-            if cut.count(opener) > cut.count(close):
-                cut = cut[:cut.rfind(opener)]
-        first = cut.rstrip(' ,;:-\u2013\u2014\u060c\u061b')
-    return first.strip() or None
+    return first if first and len(first) <= _TITLE_CHARS else None
 
 
 def _designed_name(store, workspace_id):

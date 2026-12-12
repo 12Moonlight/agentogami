@@ -32,7 +32,7 @@ import httpx  # noqa: E402
 
 
 @pytest.mark.postgres
-@pytest.mark.parametrize("namespace,initial", [("brain", "work"), ("agent", "chat")])
+@pytest.mark.parametrize("namespace,initial", [("brain", "work"), ("agent", "work")])   # a built agent's try-out starts in Work, as its live chats run
 def test_toggle_alone_starts_no_run(api_db, tmp_path: Path, namespace, initial) -> None:
     """T05.30a: toggle and a fresh app/store reload cannot admit any work."""
     root = api_client(tmp_path)

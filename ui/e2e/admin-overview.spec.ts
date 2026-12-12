@@ -301,9 +301,9 @@ test('ADMIN-OVERVIEW in Persian the live-agent warning reads right to left with 
   await page.addInitScript(() => localStorage.setItem('agentogami_studio_language', 'fa'));
   await host(page, 'normal', 'warning');
   await page.goto('/admin/overview');
-  await expect(page.locator('.spend-banner')).toContainText('۴۵ از ۵۰ عامل زنده (۹۰٪ از ظرفیت سرور)');
+  await expect(page.locator('.spend-banner')).toContainText('۴۵ از ۵۰ دستیار زنده (۹۰٪ از ظرفیت سرور)');
   await expect(page.getByRole('navigation', { name: 'بخش‌های اپراتور' }).getByRole('link', { name: /^نمای کلی/ })
-    .getByRole('img', { name: 'عامل‌های زنده نزدیک ظرفیت‌اند' })).toBeVisible();
+    .getByRole('img', { name: 'دستیارهای زنده نزدیک ظرفیت‌اند' })).toBeVisible();
 });
 
 test('ADMIN-OVERVIEW failed runs name their reasons in words from one list; anything else is another reason with its name small beside it', async ({ page }) => {
@@ -323,7 +323,7 @@ test('ADMIN-OVERVIEW in Persian the failure reasons are Persian words, and a rec
   await expect(reasons.first()).toContainText('ارائه‌دهنده کلید را نپذیرفت');
   await expect(reasons.nth(2)).toContainText('دلیل دیگر');
   await expect(reasons.nth(2).locator('small')).toHaveAttribute('dir', 'ltr');
-  await expect(reasons.last()).toContainText('داده‌های زندهٔ عامل خوانده نشد');
+  await expect(reasons.last()).toContainText('داده‌های زندهٔ دستیار خوانده نشد');
 });
 
 // --- the operator's own account: said as such, never as if it were every account -----------------------------------------------------

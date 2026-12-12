@@ -97,6 +97,9 @@ class _SpecRoutes:
         self._persisted_assembly = ContextVar('persisted_spec_assembly', default=None)
         self._refused, self._warned, self.unassemblable = {}, set(), {}  # P113: spec_hash -> why, run ids named, last view
         self._approved_target = ContextVar('approved_designed_target', default=None)
+        # The Studio host's `builder_runs.BuilderRunAuthority`, set by its wiring (None elsewhere), and the built agents its rule
+        # covers by runtime key: a person who builds the agent runs its code sandbox here as its live team chat does.
+        self._builder_runs, self._builder_specs = None, {}
 
     def __getattr__(self, name):
         return getattr(self.default, name)
@@ -244,6 +247,10 @@ class _SpecRoutes:
                 return self._runtimes[key]
             spec = await self.composer._snapshot(ref)
             numbers, limits = self.bounded(spec, _persisted_run=_persisted_run)
+            if self._builder_runs is not None:
+                from agentogami.hosts.builder_runs import gives_builder_scopes
+                if gives_builder_scopes(spec):
+                    self._builder_specs[key] = spec
             token = self._persisted_assembly.set(_ref_key(ref) if _persisted_run else None)
             try:
                 designed = await self._designed_children(ref, spec, _persisted_run=_persisted_run)
@@ -354,9 +361,29 @@ class _SpecRoutes:
         # startup assembly; reset even on cancellation or refused recovery.
         token = self._persisted_assembly.set(_ref_key(runtime._spec_ref))
         try:
-            return await call(*args, **kwargs)
+            with self._builder_running(runtime):
+                return await call(*args, **kwargs)
         finally:
             self._persisted_assembly.reset(token)
+
+    @contextmanager
+    def _builder_running(self, runtime):
+        """While a run of a built agent the builder rule covers is handled, the Studio host's authority answers its builder as
+        `builder_runs.as_builder` (hosts/builder_runs.py); nothing on any other host or for any other agent."""
+        spec = self._builder_specs.get(_ref_key(runtime._spec_ref))
+        if self._builder_runs is None or spec is None:
+            yield
+            return
+        with self._builder_runs.running(spec):
+            yield
+
+    async def _builder_principal(self, runtime, principal):
+        """The principal a new run of `runtime`'s built agent is admitted with for the route's `principal`: widened by the
+        builder rule (hosts/builder_runs.py) on the Studio host for an agent it covers, else `principal` itself."""
+        spec = self._builder_specs.get(_ref_key(runtime._spec_ref))
+        if self._builder_runs is None or spec is None:
+            return principal
+        return await self._builder_runs.principal(spec, principal)
 
     @asynccontextmanager
     async def _recovery_binding(self, spec_ref, run, operation, deps):
@@ -462,6 +489,8 @@ class _SpecRoutes:
                 # owner and committed binding immediately before admission.
                 if await asyncio.to_thread(binding) != captured:
                     raise WorkspaceError('workspace build changed during admission; retry')
+                # The person's own built agent, which the route proved is theirs: the builder rule (hosts/builder_runs.py)
+                principal = await self._builder_principal(runtime, principal)
                 return await runtime._start_authenticated(principal, session_id, input, request_key, supersede,
                     mode=mode, attachment_refs=attachment_refs, _workspace=_workspace, **private)
         start = runtime._start_authenticated
@@ -666,6 +695,8 @@ class _SpecRoutes:
                 if replay is None:
                     await asyncio.to_thread(require_unretired, self._products, actor,
                                             workspace.workspace_id, runtime._spec_ref)
+                # A fresh conversation of the person's own built agent keeps the builder rule (hosts/builder_runs.py)
+                actor = await self._builder_principal(runtime, actor)
                 return await self._retained(runtime, runtime._continue_fresh, run_id, actor, input, request_key)
         runtime = await self._for_run(run_id, scope_of(actor))
         return await self._retained(runtime, runtime._continue_fresh, run_id, actor, input, request_key)

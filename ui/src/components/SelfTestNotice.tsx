@@ -10,6 +10,7 @@ import { Button } from './ui/primitives';
 import { useNumber } from './hostPhrases';
 import { useQualityView } from './SelfTestState';
 import { RerunSelfTest } from './RerunSelfTest';
+import { reportOffersRerun } from './cards/TestReportCard';
 
 /** One notice at the end of the design conversation when the agent's self-test has finished and the designer has not spoken since. Outside
  * an autopilot window a turn of the designer never starts by itself, so the designer's "I will report when it finishes" cannot be kept; this
@@ -31,7 +32,8 @@ import { RerunSelfTest } from './RerunSelfTest';
  *
  *  (owner, production 2026-11-05): ANY finished report counts, also one whose cases the checker could not grade (13 passed, 1 with no
  * result showed nothing, so the owner typed "any update?" and the designer started a new paid self-test). Such a report also offers the
- * client's own "Run the self-test again" (`RerunSelfTest`, the Quality tab's route and request-id rule) beside Continue. A self-test seen
+ * client's own "Run the self-test again" (`RerunSelfTest`, the Quality tab's route and request-id rule) beside Continue, unless the test
+ * report card above already offers it (one action once per panel). A self-test seen
  * running whose report arrives after a newer designer run is not dropped: no turn was offered that report yet, so it is keyed to the latest
  * run when it finished within the 12 hours (the same fresh rule as a report seen with no record). */
 const EVERY_MS = 5000;                  // the same pace as the live count (SelfTestProgress)
@@ -170,7 +172,7 @@ export function SelfTestNotice({ workspaceId, latestRunId, idle, onContinue }: {
     {/* why it stopped, when the person would not guess it: the one sentence the header and the Quality tab say (testWords.ts) */}
     {stop && <p data-stop={finished.incomplete_reason}>{sentence(t(stop.key as MessageKey))}</p>}
     <Button variant={wakes ? 'secondary' : 'primary'} onClick={() => void press(marker)}>{t('studio.selfTestContinue')}</Button>
-    {gaps > 0 && quality.data && <RerunSelfTest workspaceId={workspaceId} view={quality.data} variant="secondary" />}
+    {gaps > 0 && quality.data && !reportOffersRerun(review.data, quality.data.self_test) && <RerunSelfTest workspaceId={workspaceId} view={quality.data} variant="secondary" />}
   </div>;
 }
 

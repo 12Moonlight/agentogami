@@ -837,3 +837,101 @@ test('one question not graded is singular in the graded count sentence', async (
   await expect(page.getByText(/so 1 test was not graded\./)).toBeVisible();
   await expect(page.getByText(/1 tests were not graded/)).toHaveCount(0);
 });
+
+// Joint pass: on an agent whose self-test graded none of its answers, "Questions that did not pass" said "Every graded question passed."
+// (English and Persian). With nothing graded no question passed: the section says so instead.
+for (const lang of ['en', 'fa'] as const) {
+  test(`with no question graded, the section of the questions that did not pass never says every graded question passed (${lang})`, async ({ page }) => {
+    await page.addInitScript(value => localStorage.setItem('agentogami_studio_language', value), lang);
+    const row = (name: string) => failure(name, { result: 'indeterminate', answer: 'An answer', why: ['the automatic checker could not judge this answer (no valid verdict); run the self-test again'], expected: [] });
+    await fixture(page, () => ({ status: 200, json: view({ phase: 'incomplete', incomplete: true, incomplete_reason: 'judge_refused',
+      totals: totals(0, 2, 0, 2), current: { ...report().current, totals: totals(0, 2, 0, 2) },
+      failures: [row('Open on Saturday?'), row('Price of a key?')], failures_hidden: 0, regressions: [], gates: { ...report().gates, complete: false } }) }));
+    await page.goto(`/workspaces/${wid}/agent/quality`);
+    const section = page.getByRole('region', { name: 'Questions that did not pass', exact: true });
+    await expect(section.locator('p')).toHaveText(lang === 'en' ? 'No question was graded, so none passed or failed.' : 'هیچ پرسشی ارزیابی نشد، پس هیچ‌کدام قبول یا رد نشد.');
+    await expect(section).not.toContainText(lang === 'en' ? 'Every graded question passed.' : 'همهٔ پرسش‌های ارزیابی‌شده قبول شدند');
+  });
+}
+
+test('with some questions graded and none failed, the section still says every graded question passed', async ({ page }) => {
+  const row = failure('Price of a key?', { result: 'indeterminate', answer: 'An answer', why: ['the automatic checker could not judge this answer (no valid verdict); run the self-test again'], expected: [] });
+  await fixture(page, () => ({ status: 200, json: view({ totals: totals(3, 4, 0, 1), current: { ...report().current, totals: totals(3, 4, 0, 1) },
+    failures: [row], failures_hidden: 0, regressions: [] }) }));
+  await page.goto(`/workspaces/${wid}/agent/quality`);
+  await expect(page.getByRole('region', { name: 'Questions that did not pass', exact: true }).locator('p')).toHaveText('Every graded question passed.');
+});
+
+// Joint pass: in Persian the check of a request (English, quoted) ran inside the Persian sentence and broke across its lines in mixed
+// directions. The check is set on its own line with its own direction.
+test('the check of a request is its own block with its own direction, inside a Persian report', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('agentogami_studio_language', 'fa'));
+  const quote = 'open Monday to Friday, 9:00 to 17:00';
+  const criterion = `The answer does what the client's own words ask, in the part this test is about: "${quote}"`;
+  await fixture(page, () => ({ status: 200, json: view({ client_requests: [{ id: 'case-cr', name: 'When are you open?', quote, outcome: 'undecided', criterion, request_own: false }],
+    gates: { ...report().gates, regressions: true, client_requests: false, eligible: false }, regressions: [] }) }));
+  await page.goto(`/workspaces/${wid}/agent/quality`);
+  const check = page.locator('.quality-requests .request-check');
+  await expect(check).toHaveText(criterion);
+  await expect(check).toHaveAttribute('dir', 'auto');
+  expect(await check.evaluate(element => getComputedStyle(element).display)).toBe('block');
+});
+
+// Joint pass: a stopped agent whose self-test recorded no spend said "Runs every question again. The last run cost $0.00." The run's cost
+// is summed from what each case recorded; a case that recorded nothing counts nothing, so a zero is no price. No sentence about it then.
+test('"Run the self-test again" names the last run\'s cost only when it recorded one', async ({ page }) => {
+  let settled = 0;
+  await fixture(page, () => ({ status: 200, json: view({ current: { ...report().current, cost: { settled, held: 0, currency: 'USD' } } }) }));
+  await page.goto(`/workspaces/${wid}/agent/quality`);
+  const note = page.locator('.quality-rerun-note');
+  await expect(note).toHaveText('Runs every question again.');
+  settled = 160_000;
+  await page.reload();
+  await expect(note).toHaveText('Runs every question again. The last run cost $0.16.');
+});
+
+// Joint pass, builder walk: the Tests panel said the agent "has not been tested yet" while Advanced > Tests showed the results of an
+// earlier version without saying so. The report card says, in one sentence, when its results are of an earlier version than the current one.
+for (const lang of ['en', 'fa'] as const) {
+  test(`a report of an earlier version says so in one sentence (${lang})`, async ({ page }) => {
+    await page.addInitScript(value => localStorage.setItem('agentogami_studio_language', value), lang);
+    const now = 'b'.repeat(64), before = 'a'.repeat(64);
+    let tested = before;
+    await fixture(page, () => ({ status: 200, json: view({ current: { ...report().current, version: tested }, baseline: null }) }));
+    await page.route(url => url.pathname === `/api/workspaces/${wid}/designer/review`, route => route.fulfill({ json: { ...reviewCard(null),
+      spec: { client_id: 'c1', name: 'orders', version: now, spec_hash: now } } }));
+    await page.goto(`/workspaces/${wid}/agent/quality`);
+    const card = page.getByRole('region', { name: 'Latest report card', exact: true });
+    const sentence = lang === 'en' ? 'These results are from an earlier version, not the current one.' : 'این نتیجه‌ها مربوط به نسخهٔ قبلی است، نه نسخهٔ فعلی.';
+    await expect(card.getByText(sentence, { exact: true })).toBeVisible();
+    tested = now;
+    await page.reload();
+    await expect(card.getByRole('heading').first()).toBeVisible();
+    await expect(card.getByText(sentence, { exact: true })).toHaveCount(0);
+  });
+}
+
+// Joint pass, live run (a shoe repair shop, 14 of 15 passed): the report card's badge said "Everything passed" above the one question that
+// did not pass (the badge read the gate, which accepts 14 of 15), and "Why it did not pass" showed the grader's raw lines with their
+// `passed:` / `failed:` prefixes and the `confirmed: 0 of 2 trials passed` line. The badge says "Everything passed" only when every question
+// passed; each reason reads as the reason, in its own direction on a Persian page.
+for (const lang of ['en', 'fa'] as const) {
+  test(`a report with one question failed never says everything passed, and the reasons read without the grader's prefixes (${lang})`, async ({ page }) => {
+    await page.addInitScript(value => localStorage.setItem('agentogami_studio_language', value), lang);
+    const hours = failure('What are your opening hours?', { why: [
+      'passed: "\\"We are open Monday to Friday.\\" gives the hours. The verdict is passed."',
+      'failed: "\\"Call us for holidays.\\" adds more than the weekday hours. The verdict is failed."',
+      'confirmed: 0 of 2 trials passed'], expected: [] });
+    await fixture(page, () => ({ status: 200, json: view({ totals: totals(14, 15, 1), current: { ...report().current, totals: totals(14, 15, 1) },
+      failures: [hours], failures_hidden: 0, regressions: [], gates: { ...report().gates, regressions: true, eligible: true } }) }));
+    await page.goto(`/workspaces/${wid}/agent/quality`);
+    const card = page.getByRole('region', { name: 'Latest report card', exact: true });
+    await expect(card.locator('.ui-badge').first()).toHaveText(lang === 'fa' ? 'چیزهایی برای بهتر شدن' : 'Things to improve');
+    await expect(page.getByText(lang === 'fa' ? 'همه قبول شد' : 'Everything passed', { exact: true })).toHaveCount(0);
+    const reasons = page.locator('.quality-failure').filter({ hasText: 'What are your opening hours?' }).locator('li');
+    await expect(reasons).toHaveText(['"We are open Monday to Friday." gives the hours. The verdict is passed.',
+      '"Call us for holidays." adds more than the weekday hours. The verdict is failed.',
+      lang === 'fa' ? '۰ از ۲ تلاش قبول شد.' : '0 of 2 tries passed.']);
+    for (const index of [0, 1, 2]) await expect(reasons.nth(index)).toHaveAttribute('dir', 'auto');
+  });
+}

@@ -1676,7 +1676,7 @@ the ceiling: a visitor is a stranger on a public page, and every upload costs a 
 
 | Parameter | Value | Label | Rationale / source |
 |---|---|---|---|
-| Who may attach (`WidgetConfig.uploads`) | **`off`** by default; `signed_in` or `anyone` when the agent's owner chooses | **NET-NEW** | a new way in on pages strangers can reach is closed until the agent's owner opens it; `off` mounts no route, so an agent that never chose keeps exactly what it had |
+| Who may attach (`WidgetConfig.uploads`) | **`off`** by default; `signed_in` or `anyone` when the agent's owner chooses. A team (internal) agent's team chat: **`signed_in`**, always (`widget_uploads.TEAM_UPLOADS`, written by the deployer) | **NET-NEW** | a new way in on pages strangers can reach is closed until the agent's owner opens it; `off` mounts no route, so an agent that never chose keeps exactly what it had. A team chat has no stranger: only the members the platform names beside the agent's own secret hold a session there, the same people who already attach files in Studio |
 | File size (`VISITOR_FILE_BYTES`) | **5 MiB**, counted while the body streams | **NET-NEW** | a fifth of Studio's 25 MiB: a visitor's document is a form, a CV or an invoice; it also keeps one upload under the host's 10 MB JSON body cap and the packaged nginx's `10m`, so no proxy needs a larger rule for the public route |
 | Files in one upload request | **1** | **NET-NEW** | the same rule as Studio's own sends (one file a request): conversion runs inside the request |
 | Files per message (`VISITOR_FILES_PER_MESSAGE`) | **2** | **NET-NEW** | half of Studio's 4 |

@@ -5,6 +5,7 @@ import { ChatApi, ChatError, randomKey, readHandoff, type AttachedFile, type Att
 import { layoutDirection, messagesFor, pageLanguage, type Messages } from './i18n';
 import { CopyAnswer, PendingProgress, StepsFold } from './ProgressView';
 import { addLooking, applyActivity, readLooking, readSteps, type StepRecord } from './progress';
+import { attachableFiles } from './attachable';
 import { readableSourceTitle } from './sourceTitle';
 
 // 05.53 / 05.57: the delivered chat. One view for the chat page and the widget. Text direction: the layout follows the
@@ -386,15 +387,17 @@ export function ChatView({ api, config, variant, onClose, team }: {
     if (!text || busy) return;
     if (text.length > config.max_input_chars) { setNote(words.tooLong); return; }
     setInput('');
-    const files = attached;
+    const sent = attached;
     setAttached([]);
-    void ask(text, files);
+    void ask(text, sent);
   };
   const refusalWords: Record<AttachRefusal, string> = { too_large: words.fileTooLarge, refused: words.fileRefused, sign_in: words.fileSignIn,
     busy: words.fileBusy, failed: words.fileFailed };
+  // the paperclip only for a visitor who may attach: an anonymous visitor of a signed-in-only agent is not offered one
+  const files = attachableFiles(config.files, api.known);
   const attach = async (file: File | undefined) => {
-    if (!file || !config.files || attaching) return;
-    if (file.size > config.files.max_file_bytes) { setNote(words.fileTooLarge); return; }
+    if (!file || !files || attaching) return;
+    if (file.size > files.max_file_bytes) { setNote(words.fileTooLarge); return; }
     setAttaching(true); setNote('');
     try {
       const result = await api.attach(file);
@@ -506,13 +509,13 @@ export function ChatView({ api, config, variant, onClose, team }: {
         <button type="button" className="ui-button ui-button--quiet chat-file-remove" aria-label={`${words.removeFile} ${file.name}`}
           onClick={() => setAttached(old => old.filter(each => each.ref !== file.ref))}><X aria-hidden="true" strokeWidth={1.75} /></button></li>)}
     </ul>}
-    <form className={`chat-composer${config.files ? ' chat-composer--files' : ''}`} onSubmit={event => { event.preventDefault(); submit(); }}>
+    <form className={`chat-composer${files ? ' chat-composer--files' : ''}`} onSubmit={event => { event.preventDefault(); submit(); }}>
       <label className="chat-label" htmlFor={`chat-input-${variant}`}>{words.inputLabel}</label>
-      {config.files && <>
-        <input ref={picker} type="file" hidden accept={config.files.types.map(type => `.${type}`).join(',')}
+      {files && <>
+        <input ref={picker} type="file" hidden accept={files.types.map(type => `.${type}`).join(',')}
           onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; void attach(file); }} />
         <button type="button" className="ui-button ui-button--quiet chat-attach" title={attaching ? words.attaching : words.attach}
-          aria-label={attaching ? words.attaching : words.attach} disabled={busy || attaching || attached.length >= config.files.max_files}
+          aria-label={attaching ? words.attaching : words.attach} disabled={busy || attaching || attached.length >= files.max_files}
           onClick={() => picker.current?.click()}><Paperclip aria-hidden="true" strokeWidth={1.75} /></button>
       </>}
       <textarea id={`chat-input-${variant}`} className="chat-input" dir="auto" rows={2} value={input} placeholder={words.placeholder}

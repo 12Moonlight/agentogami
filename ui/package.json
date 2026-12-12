@@ -8,7 +8,7 @@
     "build": "tsc -b tsconfig.json tsconfig.wire.json && vite build && vite build --config vite.widget.config.ts",
     "preview": "vite preview",
     "test:e2e": "playwright test",
-    "check:design-system": "node scripts/check-design-system.mjs && node --test --experimental-test-isolation=none scripts/design-system.test.mjs scripts/streaming-markdown.test.mjs scripts/tab-status.test.mjs scripts/tool-kinds.test.mjs scripts/run-words.test.mjs scripts/knowledge-replace.test.mjs scripts/gate-names.test.mjs scripts/change-diff.test.mjs scripts/next-step.test.mjs scripts/live-text.test.mjs scripts/agent-destinations.test.mjs",
+    "check:design-system": "node scripts/check-design-system.mjs && node --test --experimental-test-isolation=none scripts/design-system.test.mjs scripts/streaming-markdown.test.mjs scripts/tab-status.test.mjs scripts/tool-kinds.test.mjs scripts/run-words.test.mjs scripts/knowledge-replace.test.mjs scripts/gate-names.test.mjs scripts/change-diff.test.mjs scripts/next-step.test.mjs scripts/live-text.test.mjs scripts/agent-destinations.test.mjs scripts/chat-attach.test.mjs scripts/sent-files.test.mjs",
     "test:design-system": "playwright test --config design-system.playwright.config.ts",
     "test:e2e:fixtures": "node scripts/run-fixture-specs.mjs"
   },

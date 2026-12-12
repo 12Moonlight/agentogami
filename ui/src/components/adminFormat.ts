@@ -6,11 +6,12 @@ export function usd(language: string, value: number): string {
 export function count(language: string, value: number): string {
   return new Intl.NumberFormat(language).format(value);
 }
-// The Overview page's figures. Amounts arrive in micro-units of the deployment's currency (1,000,000 = one unit); a currency code
+// The Operator area's money. Amounts arrive in micro-units of the deployment's currency (1,000,000 = one unit); a currency code
 // Intl does not know is written after the number instead. Times arrive in milliseconds. null is "no figure": the caller draws a dash.
+// Two decimals; an amount under one cent keeps its digits, so a small spend never reads as nothing.
 export function money(language: string, micro: number, currency: string | null): string {
   const value = micro / 1_000_000;
-  const digits = { minimumFractionDigits: 2, maximumFractionDigits: value !== 0 && Math.abs(value) < 1 ? 4 : 2 };
+  const digits = { minimumFractionDigits: 2, maximumFractionDigits: value !== 0 && Math.abs(value) < 0.01 ? 6 : 2 };
   try { return new Intl.NumberFormat(language, currency ? { style: 'currency', currency, ...digits } : digits).format(value); }
   catch { return `${new Intl.NumberFormat(language, digits).format(value)} ${currency ?? ''}`.trim(); }
 }

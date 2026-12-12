@@ -120,6 +120,13 @@ def _eligible_profile(kernel, profile: Profile) -> None:
             raise HTTPException(403, "This server is missing the required approval and recovery services.")
 
 
+def _chosen_profile(spec) -> Profile:
+    """The profile `_eligible_profile` judges for a compiled design: the one a person can choose. A design with the code sandbox is
+    built as operator whatever was chosen and otherwise works as act (`buildspec_destination.derived_profile`), so it is judged as
+    act; operator without the sandbox stays as it is, and is refused."""
+    return Profile.ACT if spec.profile is Profile.OPERATOR and "code_sandbox" in spec.capabilities else spec.profile
+
+
 class BuildSpecValidationReport(BaseModel):
     """A validation of exact content, never a receipt for an activated agent.
 
@@ -273,7 +280,7 @@ def _typed_report(kernel, store, ws_id, draft) -> BuildSpecValidationReport:
     report = _with_bounded(_report_agentspec(spec, kernel.client.deploy, source_hash=source_hash, mapping=None,
                                              report=checked), getattr(kernel, "_spec_routes", None), spec)
     try:
-        _eligible_profile(kernel, spec.profile)
+        _eligible_profile(kernel, _chosen_profile(spec))
     except HTTPException:
         report = report.model_copy(update={"report": SpecReport(refusals=(Refusal(
             rule="build-profile", where="profile", message="The selected profile is not eligible on this server."),),

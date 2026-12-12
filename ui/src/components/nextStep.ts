@@ -43,6 +43,9 @@ export type StripFacts = {
   /** Which limit the last run stopped at, when `trouble` is `limit` (the host's `run.limit`, one of its fixed reasons); null or absent
    * when not known (an older host): the strip then keeps its general sentence. */
   limit?: string | null;
+  /** The designer has had no turn at all on this agent (a draft just created, nothing sent): the strip then says nothing of a finished
+   * turn. Absent: a turn is taken to have happened, as before. */
+  noTurn?: boolean;
   /** The current built version, from the review card; null before anything is built. */
   built: null | { version: number | null; approved: boolean; approvable: boolean; canGoLive: boolean; clicked: boolean; test: TestFacts;
     /** The designer works on this built version by itself now: said, so the person can wait or go live. */
@@ -79,7 +82,8 @@ export type StripAction =
   | { kind: 'fill'; text: Words; label: Words };
 export type Tone = 'you' | 'working' | 'trouble' | 'live' | 'quiet';
 export type StateWord = 'draft' | 'built' | 'going-live' | 'live' | 'stopped';
-export type NextStep = { row: number; tone: Tone; state: StateWord; happening: Words; exists: Words[]; action: StripAction | null };
+/** `happening` is null when there is nothing to say yet beyond the state and what exists (a draft the designer has had no turn on). */
+export type NextStep = { row: number; tone: Tone; state: StateWord; happening: Words | null; exists: Words[]; action: StripAction | null };
 
 const GOING = new Set(['starting', 'waiting', 'not_live']);
 /** The limits that have a sentence of their own (`strip.trouble.limit.<name>`); any other (`depth`, a name this build does not know) keeps
@@ -155,7 +159,7 @@ export function openCards(f: StripFacts): Target[] {
 export function nextStep(f: StripFacts): NextStep {
   const state = stateOf(f);
   const exists = existsOf(f);
-  const at = (row: number, tone: Tone, happening: Words, action: StripAction | null): NextStep => ({ row, tone, state, happening, exists, action });
+  const at = (row: number, tone: Tone, happening: Words | null, action: StripAction | null): NextStep => ({ row, tone, state, happening, exists, action });
   const jump = (target: Target, key: string, vars?: Record<string, string | number>): StripAction => ({ kind: 'jump', target, label: { key, vars } });
   // 1. Nothing else can happen until the person can act at all.
   if (!f.signedIn) return at(1, 'you', { key: 'strip.signedOut' }, { kind: 'link', to: 'signin', label: { key: 'strip.do.signIn' } });
@@ -207,7 +211,8 @@ export function nextStep(f: StripFacts): NextStep {
   if (live) return at(15, 'live', f.conversations !== null ? { key: 'strip.liveQuiet', vars: { n: f.conversations } } : { key: 'strip.liveQuietBare' }, talk);
   // 14. The designer finished its turn and nothing waits: say so, say what exists, and leave the next word to the person. Proof round 2,
   // bug 7a: no suggested words here; the designer may have asked for files, and the strip cannot read what it asked.
-  if (!built) return at(14, 'quiet', { key: 'strip.finished' }, null);
+  // A draft nobody has sent a message to has had no turn, so none finished: the strip shows only the state and what exists.
+  if (!built) return at(14, 'quiet', f.noTurn ? null : { key: 'strip.finished' }, null);
   return at(14, 'quiet', { key: 'strip.finishedBuilt' }, null);
 }
 

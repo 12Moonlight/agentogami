@@ -1,4 +1,5 @@
 import { ApiFixError, requestJson, requestWithAuth } from './client';
+import { friendlyModel } from '../components/modelName';
 
 // Models & Providers, the per-agent model and the usage summary. The host answers these routes with plain JSON (hosts/provider_api.py,
 // hosts/knowledge_reindex.py); there is no Pydantic response model to generate, so the shapes below mirror that file and are read as
@@ -186,8 +187,8 @@ export function thinkingLevelsOf(capabilities: ModelCapabilities | undefined): T
   return [...(reasoning.mandatory ? [] : ['off' as const]), ...(offered.length ? offered : THINKING_LEVELS.filter(level => level !== 'off'))];
 }
 
-/** A short name for a model id the catalog does not know: the part after the provider. */
+/** A name for a model id the catalog does not know, in words by Studio's one model-name rule (`friendlyModel`): "Claude Sonnet 5.5" for
+ * `gateway:code/claude-sonnet-5-5`; any other id keeps its own name, without the provider and route in front. */
 export function shortModelName(modelId: string): string {
-  const at = modelId.indexOf(':');
-  return at > 0 ? modelId.slice(at + 1) : modelId;
+  return friendlyModel(modelId);
 }

@@ -272,3 +272,11 @@ test('design review v3: a font-face weight range is a descriptor, not a text wei
     assert.ok(checkDesignSystem(copy).some(error => error.includes('Plant.css: font weight outside')), 'a rule\'s weight still must be one of the four');
   } finally { rmSync(top, { recursive: true, force: true }); }
 });
+
+test('Persian names the agent with one word, دستیار, in every message (the stopped header said عامل while every other line said دستیار)', async () => {
+  const { readdirSync } = await import('node:fs');
+  const folder = resolve(root, 'src/i18n/messages');
+  const found = readdirSync(folder).filter(name => name === 'fa.json' || name.endsWith('.fa.json')).flatMap(name =>
+    Object.entries(JSON.parse(readFileSync(resolve(folder, name), 'utf8'))).filter(([, text]) => String(text).includes('عامل')).map(([key]) => `${name}: ${key}`));
+  assert.deepEqual(found, []);
+});

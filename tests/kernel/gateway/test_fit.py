@@ -49,7 +49,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from agentogami.contracts import LimitReached, LimitReason, RunDeps
 from agentogami.kernel.events.estimate import IMAGE_TOKENS, estimate_request_tokens
-from agentogami.kernel.gateway import Fatal, Wire
+from agentogami.kernel.gateway import Transient, Wire
 from agentogami.kernel.gateway.pricing import FRAMING_TOKENS, Prices, request_bound
 from agentogami.kernel.state import SqlUnitOfWorkFactory
 from agentogami.testing.census import Error, Text
@@ -182,9 +182,9 @@ def test_fallback_is_fitted_on_the_messages_it_is_sent(gateway_db: BudgetDb, str
     fallback on the Anthropic wire prepares it again (`GovernedModel._messages_for`), wrapping each such part as
     a `<system>` user prompt, which counts fewer tokens. The history has 19 such parts, and the fallback's window
     holds the request prepared for it, with five tokens to spare, and does not hold the main model's list. The
-    main model's 429 switches to the fallback, which is admitted and sent the request (and answers 401, a typed
-    `Fatal`): counting the main model's list instead would refuse a request that fits with `limit_reached(context)`,
-    before the fallback's admission."""
+    main model's 429 switches to the fallback, which is admitted and sent the request (and answers 401, so the request
+    ends with the 429 that caused the switch): counting the main model's list instead would refuse a request that fits with
+    `limit_reached(context)`, before the fallback's admission."""
     run = gateway_db.seed_run()
     history: list[ModelMessage] = [
         ModelRequest(parts=[UserPromptPart("opening")]), ModelResponse(parts=[TextPart("ok")]),
@@ -209,12 +209,12 @@ def test_fallback_is_fitted_on_the_messages_it_is_sent(gateway_db: BudgetDb, str
                 FALLBACK: {"wire": "anthropic", "base_url": BASE_URLS["anthropic"], "window": window},
             },
         )
-        with pytest.raises(Fatal) as caught:
+        with pytest.raises(Transient) as caught:
             await _ask(gw, prompt, run_deps(run), stream=stream, message_history=history)
         return gw, caught.value
 
     gw, error = gateway_db.run(go)
-    assert (error.kind, error.status) == ("auth", 401)
+    assert (error.kind, error.status, error.model_name) == ("rate_limit", 429, MAIN)
     assert [request.model for request in gw.transport.requests] == [MAIN, FALLBACK]
     held = [(row["purpose"], row["model"]) for row in gateway_db.reservations(run)]
     assert held == [("main", MAIN), ("fallback", FALLBACK)]

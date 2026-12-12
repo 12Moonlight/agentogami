@@ -1,4 +1,4 @@
-import { ArrowUp, Bot, RotateCcw } from 'lucide-react';
+import { ArrowUp, Bot, Paperclip, RotateCcw } from 'lucide-react';
 import { FeedbackFlag } from '../components/FeedbackFlag';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -17,6 +17,7 @@ import { Button, Card, EmptyState, ErrorState, Loader } from '../components/ui/p
 import { StreamingMarkdown } from '../components/ui/StreamingMarkdown';
 import { runOutcome } from "../runOutcome";
 import { AttachmentComposer, useAttachmentComposer } from '../components/AttachmentComposer';
+import { sentFileNames } from '../components/sentFiles';
 import { useApiAuthRevision } from '../hooks/useApiAuthRevision';
 import { useText } from '../i18n';
 import { useHostText } from '../components/hostPhrases';
@@ -62,9 +63,12 @@ function WorkspaceConsole({ workspaceId, authRevision, embedded, starters = [], 
   const cursorParam = embedded ? 'try_run' : 'run';
   const runId = search.get('try_run') || (!embedded || location.pathname.endsWith('/try') ? search.get('run') : null);
   const [text, setText] = useState('');
-  const [submitted, setSubmitted] = useState({ runId: '', text: '' });
-  const [priorTurns, setPriorTurns] = useState<{ id: string; question: string; answer: string }[]>([]);
-  const lastCompleted = useRef<{ id: string; question: string; answer: string } | null>(null);
+  const [submitted, setSubmitted] = useState<{ runId: string; text: string; files: string[] }>({ runId: '', text: '', files: [] });
+  const [priorTurns, setPriorTurns] = useState<{ id: string; question: string; answer: string; files: string[] }[]>([]);
+  const lastCompleted = useRef<{ id: string; question: string; answer: string; files: string[] } | null>(null);
+  // The names of the files each message carried (by its request key), shown under it once sent, as the public chat page does
+  const fileNames = useRef(new Map<string, string[]>());
+  const sentFiles = runId && submitted.runId === runId ? submitted.files : [];
   // D9: shown at once, and again after a reload while the run works. Bound to the run that took it: never drawn for another run on screen.
   const sentText = runId ? (submitted.runId === runId && submitted.text) || recallSent(runId) : '';
   const [error, setError] = useState('');
@@ -90,6 +94,7 @@ function WorkspaceConsole({ workspaceId, authRevision, embedded, starters = [], 
   // L1, L2 (slice 4): the question on its way (sent, the host has not answered yet, or a reload in between): shown as the person's
   // message until its run takes over, never replaced by the starter questions, and never put back in the box as if unsent.
   const [onItsWay, setOnItsWay] = useState('');
+  const [onItsWayFiles, setOnItsWayFiles] = useState<string[]>([]);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   async function transmit(body: StartBody, ids: string[], origin?: 'explicit-work') {
     if (inFlight.current || (workStartingRef.current && origin !== 'explicit-work')) return;
@@ -98,7 +103,10 @@ function WorkspaceConsole({ workspaceId, authRevision, embedded, starters = [], 
     attemptOrigin.current = origin;
     keepSending(workspaceId, { body, origin });   //  (3): kept until the host takes it, so a reload sends it again
     // shown once, as the person's message on its way; the box is free for the next one (a failed send keeps it for Retry below)
-    if (origin !== 'explicit-work') { setOnItsWay(body.input); setText(value => value === body.input ? '' : value); }
+    if (origin !== 'explicit-work') {
+      setOnItsWay(body.input); setOnItsWayFiles(fileNames.current.get(body.request_key) ?? []);
+      setText(value => value === body.input ? '' : value);
+    }
     inFlight.current = true; setBusy(true); setError(''); setRefusedFor('');
     const current = () => alive.current && authRevision === getApiAuthRevision();
     const ownsRequest = () => current() && currentRun.current === runId;
@@ -113,7 +121,7 @@ function WorkspaceConsole({ workspaceId, authRevision, embedded, starters = [], 
         setPriorTurns(items => items.some(item => item.id === finished.id) ? items : [...items, finished]);
         lastCompleted.current = null;
       }
-      setSubmitted({ runId: next.run_id, text: body.input });
+      setSubmitted({ runId: next.run_id, text: body.input, files: fileNames.current.get(body.request_key) ?? [] });
       setOnItsWay('');
       rememberSent(next.run_id, body.input);
       if (origin !== 'explicit-work') setText(current => current === body.input ? '' : current);
@@ -177,6 +185,7 @@ function WorkspaceConsole({ workspaceId, authRevision, embedded, starters = [], 
     const interrupted = turnStatus === 'interrupted';
     const body = attempt.current ?? { input: text, request_key: crypto.randomUUID(), ...(refs.length ? { attachment_refs: refs } : {}),
       ...(interrupted ? { supersede: true } : {}) };
+    if (!fileNames.current.has(body.request_key)) fileNames.current.set(body.request_key, sentFileNames(attachments.entries, ids));
     if (!attempt.current && runId && terminalRun !== runId && !interrupted) {
       setQueued(entries => [...entries, { body, attachmentIds: ids }]); setText(''); attachments.consume(ids);
     } else void transmit(body, attemptAttachmentIds.current, attemptOrigin.current);
@@ -205,7 +214,7 @@ function WorkspaceConsole({ workspaceId, authRevision, embedded, starters = [], 
       const out = runOutcome(result.status, { output: result.output, partial: result.partial, reason: result.limit_reason,
         unresolvedOperations: result.unresolved_operations, source: 'result_get' });
       if (result.status === 'completed' && typeof out.content === 'string' && sentText) {
-        lastCompleted.current = { id: result.run_id, question: sentText, answer: out.content };
+        lastCompleted.current = { id: result.run_id, question: sentText, answer: out.content, files: sentFiles };
       }
     }
   }
@@ -213,7 +222,7 @@ function WorkspaceConsole({ workspaceId, authRevision, embedded, starters = [], 
     if (busy || workStarting || (runId && terminalRun !== runId && turnStatus !== 'interrupted')) return;
     setPriorTurns([]);
     lastCompleted.current = null;
-    setSubmitted({ runId: '', text: '' });
+    setSubmitted({ runId: '', text: '', files: [] });
     setOnItsWay('');
     setError('');
     setSearch(current => { const next = new URLSearchParams(current); next.delete(cursorParam); if (embedded) next.delete('try_run'); return next; }, { replace: true });
@@ -250,12 +259,13 @@ function WorkspaceConsole({ workspaceId, authRevision, embedded, starters = [], 
       <Link to={`/workspaces/${encodeURIComponent(workspaceId)}/operate`}>{t('console.manage')}</Link></header>}
     <div className="native-console-turns">
       {priorTurns.map(turn => <div key={turn.id} className="native-prior-turn">
-        <Card aria-label="Your message"><StreamingMarkdown text={turn.question} /></Card>
+        <Card aria-label="Your message"><StreamingMarkdown text={turn.question} /><SentFiles names={turn.files} /></Card>
         <Card aria-label="Agent response"><StreamingMarkdown text={turn.answer} /></Card>
       </div>)}
       {(typeof location.state?.questionReply === 'string' || sentText) && <Card aria-label="Your message">
-        <StreamingMarkdown text={typeof location.state?.questionReply === 'string' ? location.state.questionReply : sentText} /></Card>}
-      {onItsWay && !sentText && <Card aria-label="Your message" aria-busy="true"><StreamingMarkdown text={onItsWay} />
+        <StreamingMarkdown text={typeof location.state?.questionReply === 'string' ? location.state.questionReply : sentText} />
+        {typeof location.state?.questionReply !== 'string' && <SentFiles names={sentFiles} />}</Card>}
+      {onItsWay && !sentText && <Card aria-label="Your message" aria-busy="true"><StreamingMarkdown text={onItsWay} /><SentFiles names={onItsWayFiles} />
         <p role="status" className="ui-secondary">{busy ? t('console.sending') : t('console.notSentYet')}</p></Card>}
       {!runId && !onItsWay && priorTurns.length === 0 && <div aria-label="Starter questions" className="native-starters">{examples.slice(0, moreExamples ? examples.length : EXAMPLES_SHOWN).map(question =>
         <Button key={question} dir="auto" onClick={() => { setText(question); composer.current?.focus(); }}>{question}</Button>)}
@@ -366,4 +376,11 @@ function RunSources({ sources, label }: { sources: readonly Citation[] | null | 
       </li>)}
     </ul>
   </div>;
+}
+
+/** The files a sent message carried, under it (the public chat page's list: a paperclip and each name in its own direction). */
+function SentFiles({ names }: { names: readonly string[] }) {
+  if (names.length === 0) return null;
+  return <ul className="sent-files" aria-label="Attached files">{names.map((name, at) =>
+    <li key={`${at}:${name}`} className="sent-file"><Paperclip aria-hidden="true" strokeWidth={1.75} /><bdi dir="auto">{name}</bdi></li>)}</ul>;
 }

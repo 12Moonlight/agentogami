@@ -45,7 +45,7 @@ async def bind_internal_agent(api, workspace):
 
 
 @pytest.mark.postgres
-def test_t0531_designed_start_snapshots_chat_default_selection_and_exact_retry(api_db, tmp_path):
+def test_t0531_designed_start_snapshots_work_default_selection_and_exact_retry(api_db, tmp_path):
     from agentogami.contracts import Scope
     root = _client(tmp_path)
 
@@ -55,20 +55,21 @@ def test_t0531_designed_start_snapshots_chat_default_selection_and_exact_retry(a
             ref = await bind_internal_agent(api, workspace)
             path = f"/api/workspaces/{workspace}/agent/runs"
             mode = f"/api/workspaces/{workspace}/sessions/agent:{workspace}/mode"
-            body = {"input": "Keep immutable Chat", "request_key": "designed-selected-once"}
+            body = {"input": "Keep immutable Work", "request_key": "designed-selected-once"}
             first = await api.client.post(path, headers=ALICE, json=body)
             assert first.status_code == 202, first.text
             async with api.host.units(Scope.system(api.kernel.spec_ref.client_id)) as uow:
                 run = await uow.runs.get(first.json()["run_id"])
-            assert run.mode == "chat", "designed omitted mode must snapshot the agent Chat default"
+            # a built agent's try-out starts in Work, the mode its live chats run in (hosts/session_mode.py)
+            assert run.mode == "work", "designed omitted mode must snapshot the agent Work default"
             assert run.spec_hash == ref.spec_hash
-            assert (await api.client.put(mode, headers=ALICE, json={"selected_mode": "work"})).status_code == 200
+            assert (await api.client.put(mode, headers=ALICE, json={"selected_mode": "chat"})).status_code == 200
             replay = await api.client.post(path, headers=ALICE, json=body)
             assert replay.status_code == 202 and replay.json() == first.json(), replay.text
-            changed = await api.client.post(path, headers=ALICE, json={**body, "mode": "work"})
+            changed = await api.client.post(path, headers=ALICE, json={**body, "mode": "chat"})
             assert changed.status_code == 409 and changed.json()["kind"] == "request_key_reused"
             await api.kernel.runtime.cancel(run.run_id, run.principal)
-            for explicit, expected in ((None, "work"), ("chat", "chat")):
+            for explicit, expected in ((None, "chat"), ("work", "work")):   # the saved selection, then a named mode
                 payload = {"input": "Next turn", "request_key": f"designed-next-{expected}"}
                 if explicit is not None:
                     payload["mode"] = explicit

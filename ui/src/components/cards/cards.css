@@ -14,7 +14,7 @@
 .talk-card-big { display: flex; align-items: baseline; gap: .375rem; }
 .talk-card-big strong { font-size: var(--text-xl); font-weight: var(--weight-title); font-stretch: var(--title-stretch); line-height: 1; }
 .talk-card-big span { color: var(--muted-foreground); }
-.talk-card-list { display: grid; gap: .25rem; padding-inline-start: 1.25rem; list-style: disc; color: var(--muted-foreground); }
+.talk-card-list { display: grid; gap: .25rem; padding-inline-start: 1.25rem; list-style: disc; color: var(--muted-foreground); font-size: var(--text-sm); }
 .talk-card-rows { display: grid; gap: .375rem; }
 .talk-card-rows li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .talk-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }

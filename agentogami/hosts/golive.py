@@ -48,7 +48,7 @@ from agentogami.hosts.golive_credentials import CredentialRefused
 from agentogami.hosts.golive_spool import (DEPLOYER_FILE, DONE, ByokServe, GroupNotHeld, MAX_ORIGINS, REQUESTS, STATE, ServeRequest, ServeState,
                                          atomic_write, deployer_alive, read_json, read_reply, request_id_for, utc_now)
 from agentogami.hosts.product_routes import ProductBody, read_body
-from agentogami.hosts.widget_uploads import UPLOAD_WORDS
+from agentogami.hosts.widget_uploads import TEAM_UPLOAD_WORDS, UPLOAD_WORDS
 from agentogami.hosts.spec_approval import (DELIVER_SUBJECT, PUBLIC_LINK_SUBJECT, SERVING_SUBJECT, public_link_ref, record_spec_decision,
                                            spec_approval_state)
 
@@ -147,7 +147,8 @@ class LiveView(_View):
     # offer an earlier one (the same is true of `allowed_origins`). When `live` it is what the page offers.
     starters: list[str] = []
     # Who may attach documents in the public chat, as the deployer wrote it for the newest request it ran (`off` when it wrote
-    # nothing), and the same in one plain sentence for the person (hosts/widget_uploads.py UPLOAD_WORDS)
+    # nothing), and the same in one plain sentence for the person (hosts/widget_uploads.py UPLOAD_WORDS). A team agent: `signed_in`
+    # (its team chat's members) once a Start served it with files, and `uploads_words` is TEAM_UPLOAD_WORDS; else `off` and none
     uploads: Literal['off', 'signed_in', 'anyone'] = 'off'
     uploads_words: str | None = None
     signed_identity: bool = False
@@ -581,6 +582,7 @@ class GoLive:
         if starters is None and audience == 'customer':
             starters = await self._design_starters(actor, wid)
         starters = starters or None
+        # A customer agent's owner's choice; a team chat's members always attach documents, which the deployer writes itself
         uploads = await asyncio.to_thread(self._resolve_uploads, store, wid, event_id, note) if audience == 'customer' else 'off'
         if self.gateway is not None and audience in ('customer', 'internal'):
             # The agent's public chat page is served from the platform's own origin, so the widget must accept a session from it;
@@ -814,7 +816,10 @@ class GoLive:
             operator = public_operator
             public = dict(chat_url=state.chat_url, api_url=state.api_url, public_key=state.public_key,
                           allowed_origins=list(state.allowed_origins), starters=list(state.starters), signed_identity=state.signed_identity,
-                          uploads=state.uploads, uploads_words=UPLOAD_WORDS[state.uploads] if state.audience == 'customer' else None,
+                          uploads=state.uploads,
+                          # A customer agent's owner chose who may attach; a team chat's members always may (once its image takes files)
+                          uploads_words=(UPLOAD_WORDS[state.uploads] if state.audience == 'customer'
+                                         else TEAM_UPLOAD_WORDS if state.uploads != 'off' else None),
                           identity_secret_file=state.identity_secret_file if operator else None,
                           staff_token_file=state.staff_token_file if operator else None, audience=state.audience)
             if not operator:

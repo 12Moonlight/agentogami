@@ -148,3 +148,44 @@ def test_team_chat_serves_only_the_member_the_platform_names(api_db: PgSchema, t
     assert {row["origin"] for row in seen["origins"]} == {"unclassified"}
     assert seen["staff"] is False, "a team member on the chat is never client staff: approvals stay the team's in Studio"
     assert seen["scopes"] == ["knowledge.read", "text.read", "tools.execute"]
+
+
+@postgres
+def test_a_team_member_attaches_a_document_and_nobody_without_the_platforms_word_can(api_db: PgSchema, tmp_path: Path, caplog,
+                                                                                     monkeypatch) -> None:
+    """A team agent's chat takes its members' documents (`uploads: signed_in`, which the deployer writes for every team chat). Only
+    the member the platform names beside this agent's secret may attach: no secret, a wrong secret, no member and another member's
+    token are each refused before anything is read or stored, and the member's file is theirs and their conversation's."""
+    import logging
+
+    from test_widget_uploads import NOTE, refused, sources
+    monkeypatch.setenv("AGENTOGAMI_DEVELOPER_GATEWAY_SHA256", DIGEST)
+    root = team_client(tmp_path, uploads="signed_in")
+    settings = settings_for(api_db, tmp_path, root)
+    caplog.set_level(logging.WARNING)
+    cid = "0123456789abcdef01234567"
+
+    async def scenario() -> dict:
+        async with serving_delivery(settings, root, replies=[]) as api:
+            token = (await api.client.post("/widget/v1/session", headers=platform(), json={"public_key": PUBLIC_KEY})).json()["token"]
+            path = f"/widget/v1/conversations/{cid}/files"
+            attach = lambda headers: api.client.post(path, headers=headers, files={"file": ("sales.csv", NOTE)})   # noqa: E731
+            seen = {"config": (await api.client.get("/widget/v1/config", headers={"Origin": PLATFORM})).json(),
+                    "no_secret": await attach(platform(secret=None, token=token)),
+                    "wrong_secret": await attach(platform(secret="not-" + GATEWAY_SECRET, token=token)),
+                    "no_member": await attach(platform(member=None, token=token)),
+                    "as_bita": await attach(platform(member=BITA, token=token)),
+                    "no_token": await attach(platform())}
+            seen["sources_before"] = await sources(api)
+            seen["ali"] = await attach(platform(token=token))
+            seen["sources"] = await sources(api)
+            return seen
+
+    seen = on_the_host(root, scenario())
+    assert seen["config"]["files"]["who"] == "signed_in", "the team chat page shows its paperclip"
+    for case in ("no_secret", "wrong_secret", "no_member", "as_bita", "no_token"):
+        assert seen[case].status_code == 401, (case, seen[case].text)
+    assert refused(caplog, "team chat request refused") and seen["sources_before"] == [], "no refused upload stored anything"
+    assert seen["ali"].status_code == 201, seen["ali"].text
+    [row] = seen["sources"]
+    assert row["owner"] == "widget-user:" + ALI and row["session_id"].endswith(":" + cid)

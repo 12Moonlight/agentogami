@@ -26,6 +26,14 @@ import './cards.css';
  * "See what failed" opens the cases and "Test again" is the person's own press; the hand-off back to the designer when it has not
  * spoken since stays SelfTestNotice's, under this card. While the test runs, the count under the conversation
  * (SelfTestProgress) is the card. A copy of an agent that came with no results, or with carried results, asks its click here too. */
+/** Whether the test report card offers "Run the self-test again": a stored report (also one none of whose questions ran), or a self-test
+ * that could not start or stopped. The notice under the card reads it, so the action shows once. */
+export function reportOffersRerun(card: ReviewCard | undefined, stopped: unknown): boolean {
+  if (!card?.spec) return false;
+  const state = testOf(card).state;
+  return state === 'passed' || state === 'issues' || (card.gates !== null && (state === 'none' || state === 'not_run')) || Boolean(stopped);
+}
+
 export function TestReportCard({ workspaceId, onAskFix }: { workspaceId: string; onAskFix?: (note: string) => void }) {
   const t = useText();
   const num = useNumber();
@@ -115,7 +123,7 @@ export function TestReportCard({ workspaceId, onAskFix }: { workspaceId: string;
       {hasIssues && !onlyNotGraded && onAskFix && <Button variant="secondary" onClick={() => onAskFix(t('card.test.askFixPrompt'))}>{t('card.test.askFix')}</Button>}
       {finished && <Link className="ui-button ui-button--quiet" to={`/workspaces/${encodeURIComponent(workspaceId)}/agent/advanced/tests`}>
         {t(hasIssues && !onlyNotGraded ? 'card.test.seeFailed' : 'card.test.seeAll')}</Link>}
-      {(finished || notRun || stopped) && quality.data && <RerunSelfTest workspaceId={workspaceId} view={quality.data} variant="secondary" />}
+      {reportOffersRerun(card, stopped) && quality.data && <RerunSelfTest workspaceId={workspaceId} view={quality.data} variant="secondary" />}
     </div>
     {error && <p role="alert" className="talk-card-error">{error}</p>}
   </section>;

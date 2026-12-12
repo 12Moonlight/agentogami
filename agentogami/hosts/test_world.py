@@ -681,15 +681,18 @@ class _WorldAuthority:
     world's person (its scope's client, tenant and subject, a user) also holds `client_export.served_grants` of the spec under
     test, narrowed by that spec's roles as every grant is (`scopes_for`): the scopes the served agent grants its every
     caller, which no person's grant on the designing deployment names. So the run offers the tools the served agent offers
-    (the hand-off), and their effects stay in the world as before (a hand-off card is the self-test's to decide). Every
-    other identity, and every other method, is the host's own."""
+    (the hand-off), and their effects stay in the world as before (a hand-off card is the self-test's to decide). The world's
+    person who may build also holds what the built agent's live team chat gives for its code sandbox (`builder_runs.as_builder`,
+    the same rule as their "Try it here"). Every other identity, and every other method, is the host's own."""
 
-    def __init__(self, inner, scope, extra, policy, person=frozenset()):
+    def __init__(self, inner, scope, extra, policy, person=frozenset(), spec=None):
         """`person` are scopes the served agent gives every signed-in person of the agent (memory's), which the designing
         ceiling cannot name: the brain's `client` role is that ceiling, and the rollback prompt packs pin it byte for byte. They
-        are added when the world's person holds a role the spec defines (or the spec defines none), never scope by scope."""
+        are added when the world's person holds a role the spec defines (or the spec defines none), never scope by scope.
+        `spec` is the spec under test, for `builder_runs.as_builder`."""
         self._inner, self._key, self._extra, self._policy = inner, (scope.client_id, scope.tenant_id, scope.subject_id), extra, policy
         self._person = person
+        self._spec = spec
 
     def __getattr__(self, name):
         return getattr(self._inner, name)
@@ -710,10 +713,13 @@ class _WorldAuthority:
         if (client_id, tenant_id, subject_id) != self._key or not self._is_person(found):
             return found
         added = (scopes_for(self._extra, found.roles, self._policy) | self.person_scopes(found)) - found.principal.scopes
-        if not added:
+        if added:
+            found = CurrentIdentity(found.principal.model_copy(update={'scopes': found.principal.scopes | added}), found.roles,
+                                    client_staff=found.client_staff)
+        if self._spec is None:
             return found
-        return CurrentIdentity(found.principal.model_copy(update={'scopes': found.principal.scopes | added}), found.roles,
-                               client_staff=found.client_staff)
+        from agentogami.hosts.builder_runs import as_builder
+        return as_builder(self._spec, found)
 
 
 class TestWorldHost:
@@ -768,11 +774,15 @@ class TestWorldHost:
         """The authority this world's kernel uses (`_WorldAuthority`); `spec` is the spec under test. an agent with
         memory also gives the world's person `memory.read` and `memory.write`, which the served agent's signed-in visitor holds
         (`delivery.WIDGET_SCOPES`, `client_export.visitor_scopes`) and no grant on the designing deployment names; its notes are
-        the world's own (hosts/memory.MemoryHost `world`)."""
+        the world's own (hosts/memory.MemoryHost `world`). An internal agent with the code sandbox gives the world's person who
+        may build the sandbox's scope, as their "Try it here" does (hosts/builder_runs.py)."""
+        from agentogami.hosts.builder_runs import gives_builder_scopes
         from agentogami.hosts.client_export import served_grants
         extra = served_grants(spec)
         person = WORLD_MEMORY_SCOPES if 'memory' in spec.capabilities else frozenset()
-        return authority if not (extra or person) else _WorldAuthority(authority, self.scope, extra, spec.policy, person)
+        builder = gives_builder_scopes(spec)
+        return authority if not (extra or person or builder) else _WorldAuthority(
+            authority, self.scope, extra, spec.policy, person, spec=spec if builder else None)
 
     def validate_client(self, client):
         ref = SpecRef(client_id=self.scope.client_id, name=client.spec.name,

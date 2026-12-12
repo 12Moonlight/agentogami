@@ -121,3 +121,38 @@ def test_a_candidate_outside_the_design_paths_is_told_what_is_wrong_and_no_opera
     [text] = refused.value.report['refusals']
     assert text.startswith('candidate task controls differ from deployment') and 'has no tasks capability' in text
     assert not any(name in text for name in OPERATIONS)
+
+
+def _checked(monkeypatch, spec, *, act_services=True):
+    """The typed draft's Composition check (`buildspec_validation._typed_report`) of `spec` on a deployment whose own profile is the
+    brain's, with the compile and the composer's static check stubbed (their own tests cover them) and the real eligibility rule."""
+    from agentogami.hosts import buildspec_destination as destination
+    from agentogami.hosts import buildspec_validation as validation
+    from agentogami.hosts.requirements import act_requirements
+    from agentogami.hosts.check import SpecReport
+    monkeypatch.setattr(destination, 'compile_typed_draft', lambda *a, **kw: (spec, 's', {}, {}))
+    monkeypatch.setattr(validation, '_compaction', lambda *a: True)
+    monkeypatch.setattr(validation, '_fallbacks', lambda *a: None)
+    monkeypatch.setattr(validation, '_floored', lambda *a: SpecReport(refusals=(), validation=None, composition=None))
+    monkeypatch.setattr(validation, '_report_agentspec', lambda spec, deploy, *, source_hash, mapping, report:
+                        validation.BuildSpecValidationReport(source_hash=source_hash, report=report))
+    client = SimpleNamespace(spec=_brain().spec, deploy=SimpleNamespace(environment='prod'))
+    kernel = SimpleNamespace(client=client, composer=SimpleNamespace(validate_build=lambda spec: None, _client_root=None),
+                             act_requirements=act_requirements() if act_services else None)
+    report = validation._typed_report(kernel, None, 'ws_000000000000', SimpleNamespace(spec_hash='a' * 64))
+    return {refusal.rule for refusal in report.report.refusals}
+
+
+def test_the_composition_check_judges_a_sandbox_design_by_the_profile_a_person_can_choose(monkeypatch):
+    """Joint pass 2026-12-12: every built agent with the code sandbox read "The selected profile is not eligible on this server"
+    on its Checks page, on a server that had just built it and ran its code. The check judged the derived operator profile, which
+    no person can choose, where the build judges the choice (act)."""
+    assert _checked(monkeypatch, _draft({'code_sandbox': {}})) == set()
+    assert _checked(monkeypatch, _draft({'code_sandbox': {}}, profile='act')) == set()
+
+
+def test_the_composition_check_still_refuses_what_the_server_cannot_build(monkeypatch):
+    # operator without the sandbox is nobody's choice and nothing derives it
+    assert _checked(monkeypatch, _draft({})) == {'build-profile'}
+    # a sandbox design needs what act needs: a server without the approval and recovery services refuses it
+    assert _checked(monkeypatch, _draft({'code_sandbox': {}}), act_services=False) == {'build-profile'}

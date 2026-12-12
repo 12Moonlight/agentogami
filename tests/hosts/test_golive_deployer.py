@@ -788,6 +788,28 @@ def test_two_agents_get_their_own_project_volumes_and_port(tmp_path):
     assert state(deployer, WID2).status == 'live' and state(deployer, WID).status == 'live'
 
 
+def test_a_port_a_stopped_agent_gave_back_is_free_for_the_next_agent():
+    """For about a minute after an agent stops, the last connections on its port are still closing. Docker binds such a port,
+    so the deployer's probe must call it free: otherwise a server with one place left answers "at capacity" right after a Stop.
+    A port something listens on stays taken."""
+    import socket
+
+    from agentogami.hosts.golive_deployer import _port_free
+    listener = socket.socket()
+    listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    listener.bind(('127.0.0.1', 0))
+    listener.listen()
+    port = listener.getsockname()[1]
+    assert not _port_free(port), 'a port with a listener is taken'
+    client = socket.create_connection(('127.0.0.1', port))
+    accepted, _ = listener.accept()
+    accepted.close()          # the serving side closes first, so its end of the connection lingers
+    client.recv(1)
+    client.close()
+    listener.close()
+    assert _port_free(port), 'the port a stopped agent gave back is free at once'
+
+
 def _ws(letter):
     return 'ws_' + letter * 12
 

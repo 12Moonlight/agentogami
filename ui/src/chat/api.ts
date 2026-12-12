@@ -116,7 +116,7 @@ export class ChatApi {
     private readonly transport: ChatTransport = PUBLIC_TRANSPORT) {}
 
   /** A signed visitor or a team member keeps their subject across sessions, so their conversation goes on. */
-  private get known(): boolean { return Boolean(this.identity) || this.transport.member; }
+  get known(): boolean { return Boolean(this.identity) || this.transport.member; }
 
   /** Whose chat this is: the signed user id the page carries, else `anon`. Everything this tab keeps (the visitor token,
    * the conversation, the transcript) is keyed by it, so a second person in the same tab never meets the first's. */

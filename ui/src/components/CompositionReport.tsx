@@ -5,7 +5,8 @@ import { refreshBuildApproval } from '../api/buildCardClient';
 import { notifyBlueprintChanged } from '../api/blueprintClient';
 import type { BuildAudienceChoice, BuildProfileChoice } from '../api/generated';
 import { useApiAuthRevision } from '../hooks/useApiAuthRevision';
-import { translate, useText, type MessageKey } from '../i18n';
+import { translate, useLanguage, useText, type MessageKey } from '../i18n';
+import { plainMoney } from './hostPhrases';
 import { BuildChoiceGroup } from './BuildChoiceGroup';
 import { friendlyModel } from './modelName';
 import { Badge, Button, Card, EmptyState, ErrorState, Loader } from './ui/primitives';
@@ -20,6 +21,7 @@ const english = (key: MessageKey, vars?: Record<string, string | number>) => tra
 export function CompositionReport({ workspaceId, readOnly = false, className = '' }: { workspaceId: string; readOnly?: boolean; className?: string }) {
   // The read-only form is the Advanced Checks tab: English. The form with the choice buttons speaks the person's language.
   const text = useText();
+  const { language } = useLanguage();
   const say = readOnly ? english : text;
   const authRevision = useApiAuthRevision();
   const client = useQueryClient();
@@ -144,7 +146,7 @@ export function CompositionReport({ workspaceId, readOnly = false, className = '
             ? composition.tools.map(tool => tool.name.replace(/[_.]/g, ' ')).join(', ')
             : say('agent.composition.noTools')}</dd>
           <dt>{say('blueprint.tile.guardrails')}</dt><dd>{say('host.guardrails.summary', { profile: composition.profile, count: composition.limits.model_requests })}
-            {composition.spend.per_run && ` · ${say('agent.composition.spend', { amount: Number(composition.spend.per_run).toFixed(2), currency: String(composition.spend.currency) })}`}</dd>
+            {composition.spend.per_run && ` · ${say('agent.composition.spend', { amount: plainMoney(Number(composition.spend.per_run), String(composition.spend.currency), readOnly ? undefined : language) })}`}</dd>
           <dt>{say('blueprint.tile.model')}</dt><dd dir="auto" className="bidi-auto">{Object.values(data.models ?? {}).map(role => friendlyModel(role.model)).join(', ')}</dd>
         </dl>}
         <dl>

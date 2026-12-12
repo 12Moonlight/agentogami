@@ -1,0 +1,3 @@
+/* The check of a request (a sentence the platform or the test writer wrote, often in another language than the page) sits on its own
+   line, so its direction never mixes with the sentence around it. */
+.request-check { display: block; margin-block-start: .25rem; }

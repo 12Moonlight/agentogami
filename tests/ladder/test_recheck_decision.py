@@ -38,7 +38,7 @@ pytestmark = pytest.mark.postgres
 ITEMS = ('apple', 'banana', 'cherry', 'damson', 'elder', 'fig', 'grape', 'hazel', 'iris', 'juniper', 'kiwi', 'lemon')
 CASES = tuple({'kind': 'question', 'input': f'How much is the {name} cake?', 'expected': {'answer': f'The {name} cake costs {n + 2} euros.'},
                'difficulty': 'easy' if n < 8 else 'medium', 'source': 'client', 'provenance': f'the client: price list, {name}', 'tile': 'purpose',
-               'privacy': 'normal'} for n, name in enumerate(ITEMS))
+               'privacy': 'normal', 'grounded': True} for n, name in enumerate(ITEMS))
 URLS = [f'https://bluedoor.example/{name}' for name in ('hours', 'delivery', 'returns', 'catering', 'gifts')]
 PAGES = {url: f'<title>{url.rsplit("/", 1)[1].title()}</title><p>Page {n} of the Blue Door Cafe.</p>' for n, url in enumerate(URLS)}
 NEEDS = 'Customers of Blue Door Cafe keep asking when we open. Please design a bot that answers from our hours page.'

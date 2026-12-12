@@ -589,6 +589,12 @@ async def open_kernel(
                                   dynamic=dynamic, owner=owner_access)
         if _test_world is not None:
             authority = _test_world.world_authority(authority, spec)   # A world offers the tools the served agent offers
+        builder_runs = None
+        if products is not None and _test_world is None:
+            # Studio's host: the person who builds an internal agent with the code sandbox runs it in "Try it here" as the
+            # agent's live team chat does (hosts/builder_runs.py); every other route and run reads the host's own authority
+            from agentogami.hosts.builder_runs import BuilderRunAuthority
+            authority = builder_runs = BuilderRunAuthority(authority)
         if brain_services is not None:
             client_deps = brain_services.bind_host(host.units, authority=authority, fence=fence,
                 recovered_fence=pr_recovered_fence, clock=now)
@@ -1048,6 +1054,7 @@ async def open_kernel(
         from agentogami.hosts.spec_routing import _SpecRoutes
         routes = _SpecRoutes(runtime, composer, spec, host.units,
             _target_ref=None if _test_world is None else _test_world.target_ref)
+        routes._builder_runs = builder_runs
         if _draft_trial is not None:
             routes._draft_trial = _draft_trial   # RF-18b: the one trial session these routes may resolve (`_for_run`)
         if _test_world is None:

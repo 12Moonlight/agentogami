@@ -422,3 +422,14 @@ for (const theme of ['light', 'dark'] as const) {
     info.annotations.push({ type: 'theme', description: theme });
   });
 }
+
+// Joint pass: "Today $2.942301 spent of the $275.00 platform limit, with $0.088847 set aside". Money an operator reads has two decimals;
+// only an amount under one cent keeps its digits, so it never reads as nothing. The limits themselves keep their exact values.
+test('CAPS-UI today\'s spend reads as money: two decimals, the exact digits only under one cent', async ({ page }) => {
+  await host(page, { platform_day: 275_000_000, today: { period: '2026-12-12', platform_spent: 2_942_301, platform_held: 88_847 } });
+  await page.goto('/admin/budgets');
+  await expect(page.getByLabel('Today’s spending')).toContainText('$2.94 spent of the $275.00 platform limit, with $0.09 set aside for work in progress');
+  await host(page, { platform_day: 275_000_000, today: { period: '2026-12-12', platform_spent: 8_373, platform_held: 0 } });
+  await page.reload();
+  await expect(page.getByLabel('Today’s spending')).toContainText('$0.008373 spent of the $275.00 platform limit.');
+});

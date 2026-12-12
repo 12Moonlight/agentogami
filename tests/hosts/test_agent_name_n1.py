@@ -4,8 +4,9 @@ Run 2's chat page, Studio header, agent.yaml and README all showed "Answer baker
 business name ("Nan-e Khoneh") was in the client's first message, but nothing recorded a name, so the purpose line was cut
 at 60 characters (and the slug dropped its apostrophe and brackets). The designer now records the name with the existing
 `record_setting` op (setting `name`, evidence the client's words); Home, the inbox, the blueprint and the export read it
-after a person's own rename and propose_spec's design title, before the purpose line. A derived title keeps its
-punctuation and ends at a whole word, before any bracket the cut would leave open.
+after a person's own rename and propose_spec's design title, before the purpose line. A purpose line names the agent only
+when its first sentence is short enough to be a title; a longer one is never cut (joint pass: "Sales Totals Helper gives the internal
+sales team exact" read as a sentence stopped half-way), and the agent is "New agent" until it has a name.
 """
 from agentogami.hosts.agent_home import _display_name, _purpose_title
 from agentogami.hosts.client_export import exported_agent_name
@@ -48,7 +49,7 @@ def test_no_recorded_name_or_an_unusable_one_falls_back_to_the_purpose_line(tmp_
     who = _who('c1')
     wid = products.create(who)
     products.store().write_file(wid, 'needs/user-needs.md', LABELLED, authority='brain')
-    fallback = 'An FAQ helper that answers Blue Door Cafe customers about'
+    fallback = 'New agent'   # the purpose line's first sentence is longer than a title: never cut
     assert _display_name(products, who, wid) == fallback, 'no draft'
     _write(products, wid, _draft(('purpose', 'You answer customers.')))
     assert _display_name(products, who, wid) == fallback, 'a draft with no name'
@@ -60,14 +61,14 @@ def test_no_recorded_name_or_an_unusable_one_falls_back_to_the_purpose_line(tmp_
     assert _display_name(products, who, wid) == fallback, 'an unreadable draft names nothing'
 
 
-def test_a_cut_title_keeps_its_punctuation_ends_at_a_word_and_leaves_no_bracket_open():
-    assert _purpose_title(S1) == "Answer bakery customers' questions", 'not "...questions (hours, location…"'
-    assert '…' not in _purpose_title('An FAQ helper that answers Blue Door Cafe customers about hours and delivery')
-    assert _purpose_title('Answer the shop\'s questions (hours, prices) and the delivery rules, politely and in short') == (
-        "Answer the shop's questions (hours, prices) and the delivery")
-    assert _purpose_title('word ' * 20) == ('word ' * 12).strip(), 'a word that ends exactly at the limit is kept'
-    assert _purpose_title('x' * 70) == 'x' * 60, 'one long word is cut at the limit'
+def test_a_purpose_sentence_longer_than_a_title_is_never_cut_and_a_short_one_is_kept_whole():
+    assert _purpose_title(S1) is None, 'not "Answer bakery customers\' questions", a sentence stopped half-way'
+    assert _purpose_title('Sales Totals Helper gives the internal sales team exact totals from the weekly CSV.') is None
+    assert _purpose_title('word ' * 20) is None
+    assert _purpose_title('x' * 70) is None
+    assert _purpose_title('word ' * 12) == ('word ' * 12).strip(), 'a first sentence of exactly the limit is a title'
     assert _purpose_title('Short purpose, kept whole.') == 'Short purpose, kept whole'
+    assert _purpose_title("Answer the shop's questions (hours, prices).") == "Answer the shop's questions (hours, prices)"
 
 
 def test_the_display_name_is_never_reported_as_an_untested_setting():

@@ -36,7 +36,12 @@ async def _mode_binding(services, units, principal, ws_id, session_id):
         if await owned_workspace(services, units, principal, session_id) is None:
             return None
     fresh = session_id not in (f"brain:{ws_id}", f"agent:{ws_id}")
-    initial = "chat" if agent else "work"
+    # A built agent's try-out starts in Work, the mode every live surface of the agent (its chat page and widget, its team chat,
+    # `/v1`, MCP) and its self-test run in, so the person tries what their users will get. It used to start in Chat, which drops
+    # code execution: an agent built to run code could then only ask for Work (`recommend_work`), Studio has no control to choose
+    # it, and when the model answered in words instead, the try-out could never run the agent's code. A selection someone saved
+    # is still read as saved.
+    initial = "work"
     if fresh:
         from agentogami.kernel.runtime.workspace_reads import fresh_brain_mode
         initial = await fresh_brain_mode(units, principal, ws_id, session_id)

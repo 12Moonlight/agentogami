@@ -62,6 +62,16 @@ test('a live quiet agent offers "Talk to your agent": the team chat, the public 
   assert.equal(nextStep({ ...base, ...quiet, talk: 'team', waiting: 2 }).row, 12, 'people waiting still come first');
 });
 
+test('a draft the designer has not had a turn on does not say a turn finished; after a turn it still does', () => {
+  const fresh = nextStep({ ...base, noTurn: true });
+  assert.deepEqual([fresh.row, fresh.state, fresh.happening, fresh.action], [14, 'draft', null, null]);
+  assert.deepEqual(fresh.exists.map(fact => fact.key), ['strip.fact.nothingBuilt']);
+  assert.equal(nextStep({ ...base, noTurn: false }).happening.key, 'strip.finished');
+  assert.equal(nextStep({ ...base }).happening.key, 'strip.finished', 'a read that does not say keeps the sentence it always had');
+  // a built version is a finished turn whatever the flag says
+  assert.equal(nextStep({ ...base, noTurn: true, built: built({ clicked: true, canGoLive: false }), live: serving({ status: 'stopped' }) }).happening?.key, 'strip.finishedBuilt');
+});
+
 test('the order: a waiting card wins over work in progress, and work in progress over a built version', () => {
   assert.equal(nextStep({ ...base, approval: 'build', working: { step: null, seconds: 1 }, built: built() }).row, 2);
   assert.equal(nextStep({ ...base, working: { step: null, seconds: 1 }, built: built() }).row, 6);

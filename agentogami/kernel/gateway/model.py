@@ -94,7 +94,11 @@ follows the list):
 6. Retry and fallback (02.52): the provider's error is typed (`errors.classify`). A `Fatal` or a
    context overflow (`LimitReached(CONTEXT)`) is raised at once: never retried, never failed over (P8), except
    out of credit (`Fatal(billing)`), which goes on at once to the next model of the chain on another provider account
-   (`retry.other_account`), admitted `fallback`, and is raised when no such model is left.
+   (`retry.other_account`), admitted `fallback`, and is raised when no such model is left. A refused account
+   (`Fatal(auth)`) on a model this request switched to after a `Transient` is not raised: the request ends with that
+   `Transient` (`_Attempt.switched_after`), so a fallback that cannot be used does not make a passing failure look permanent;
+   nothing more is sent, the refused attempt is recorded as any, and one WARNING names it. The workspace's own key refused
+   (`Fatal.own_key_unavailable`) is raised as it is, because the person can fix that in Models & Providers.
    A `Transient` is retried, or the role's chain `[main, *fallbacks]` switches to its next model, as
    `retry.next_step` says, each a new attempt from step 1 (section 7.2 L600) admitted `retry` or
    `fallback`, with a fresh attempt ID. A retry waits first (`retry.wait_before_retry`), unless the wait
@@ -822,16 +826,29 @@ class GovernedModel(WrapperModel):
             if index is not None:
                 self._positions[deps] = index
                 return failed._replace(index=index, purpose=ReservationPurpose.FALLBACK, failed_here=0, max_tokens=None)
+        if isinstance(typed, Fatal) and typed.kind == "auth" and not typed.own_key_unavailable and failed.switched_after is not None:
+            # A model this request switched to for a passing failure refused the account: that failure ended the request,
+            # not the refusal, so the run says "try again". Nothing more is sent (P8). The operator sees the refusal here.
+            # The workspace's own key refused (`own_key_unavailable`) is raised as it is: the person can fix that themselves.
+            cause = failed.switched_after
+            logger.warning(
+                "a fallback refused the request after a switch for a passing failure: position=%d of %d model=%s "
+                "error=Fatal(%s) status=%s; the request ends with that failure: Transient(%s) status=%s model=%s",
+                failed.index + 1, len(self._chain), typed.model_name, typed.kind, typed.status,
+                cause.kind, cause.status, cause.model_name,
+            )
+            raise cause
         if not isinstance(typed, Transient):
-            raise typed  # `Fatal` and the context overflow: never retried, never failed over (P8; billing: above)
+            raise typed  # `Fatal` and the context overflow: never retried, never failed over (P8; billing and auth: above)
         failed_here = failed.failed_here + 1
         step = next_step(typed.kind, failed_here, fallback_left=failed.index + 1 < len(self._chain),
-                         relayed_upstream=typed.relayed_upstream)  
+                         relayed_upstream=typed.relayed_upstream)
         if step is Step.SWITCH:
             index = failed.index + 1
             self._positions[deps] = index
             # A cut-off retry's boost was the failed model's: the fallback sends its own limit.
-            return failed._replace(index=index, purpose=ReservationPurpose.FALLBACK, failed_here=0, max_tokens=None)
+            return failed._replace(index=index, purpose=ReservationPurpose.FALLBACK, failed_here=0, max_tokens=None,
+                                   switched_after=typed)
         if step is Step.RETRY:
             wait = wait_before_retry(typed.retry_after, failed_here)
             # A wait that would reach the run's time left is not taken: the next admission would be refused
@@ -1509,7 +1526,9 @@ class _Attempt(NamedTuple):
     request's responses cut at their output limit inside a tool call, apart from `failed_here`, and
     `max_tokens` is the boosted limit the attempt sends after one (02.52b, `None`: the normal limit, and
     again after a switch, since a fallback sends its own). `part` is the attempt's place in a continued answer ((b); 1 for an
-    answer's first request): the settlement's log line names it."""
+    answer's first request): the settlement's log line names it. `switched_after` is the `Transient` that made this request
+    switch to a later model of the chain, the latest one, `None` while the request has not switched for one: a refused account
+    there ends the request with it (`_after`)."""
 
     index: int
     purpose: ReservationPurpose
@@ -1518,6 +1537,7 @@ class _Attempt(NamedTuple):
     cut_offs: int = 0
     max_tokens: int | None = None
     part: int = 1
+    switched_after: Transient | None = None
 
 
 class _Admitted(NamedTuple):

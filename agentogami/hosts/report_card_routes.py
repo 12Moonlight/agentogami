@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from starlette.exceptions import HTTPException
 
-from agentogami.capabilities.quality.models import QualityScope
+from agentogami.capabilities.quality.models import QualityScope, request_check
 from agentogami.capabilities.quality.store import _scope
 from agentogami.capabilities.quality.tables import evaluation_reports, versions, workspaces
 from agentogami.contracts import GuardViolation, NotFound, Principal, StateUnavailable
@@ -277,6 +277,13 @@ def _expected(raw):
     return kind, (*lines, *_check_lines(raw))
 
 
+def _report_expected(raw):
+    """`_expected` as a report's failure row shows it: the platform's request criterion without the client's words around it
+    (`request_check`; the card quotes the request, and the same paragraph would repeat under every case). The stored case is unchanged."""
+    kind, lines = _expected(raw)
+    return kind, (tuple(request_check(line) for line in lines) if kind == 'criteria' else lines)
+
+
 def _expected_main(raw):
     if not isinstance(raw, dict):
         return 'unknown', ()
@@ -400,7 +407,7 @@ async def read_quality(kernel, evaluation, actor, workspace_id):
     answers += [None] * (len(shown) - len(answers))
     failures = []
     for row, answer in zip(shown, answers):
-        kind, expected = _expected((stored.get(row['id']) or {}).get('expected'))
+        kind, expected = _report_expected((stored.get(row['id']) or {}).get('expected'))
         failures.append(QualityFailure(id=row['id'], name=row['name'], source=row['source'], tile=row['tile'],
             difficulty=row['difficulty'], result=row['result'], incomplete=row['incomplete'], mode=row['mode'],
             before=row['baseline'], why=tuple(row['evidence']), expected_kind=kind, expected=expected,

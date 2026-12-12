@@ -46,7 +46,7 @@ function PersonBadge({ person }: { person: TeamPerson }) {
   const t = useText();
   return person.state === 'member'
     ? <Badge tone="brand">{t(roleLabel[person.role ?? 'member'])}</Badge>
-    : <Badge tone="neutral">{t(person.role === 'builder' ? 'team.state.pendingBuilder' : 'team.state.pending')}</Badge>;
+    : <Badge tone="neutral">{t(person.role === 'builder' ? 'team.state.pendingBuilder' : 'team.state.pendingMember')}</Badge>;
 }
 
 /** A refusal code the payment dialog handles (api/paymentNeeded.ts): the note then offers its way out, as a 402 would. */
