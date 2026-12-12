@@ -1289,6 +1289,7 @@
   "review.built.title": "Your agent is built and you can use it now.",
   "review.built.titleTested": "Your agent is built and tested. You can use it now.",
   "review.built.testing": "It is being tested now. You can go live now or wait for the result.",
+  "review.built.finishing": "Your designer is finishing its turn. You can go live now.",
   "review.built.untested": "It has not been tested yet. Answer your designer if it asked you something, or ask it to test your agent.",
   "review.built.issues": "The test found things to improve: {passed} of {of} test questions passed. You can ask the designer to fix them, or go live as it is.",
   "review.built.issuesBare": "The test found things to improve. You can ask the designer to fix them, or go live as it is.",
