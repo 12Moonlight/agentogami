@@ -637,7 +637,11 @@ def _published_fact(name, version_id, sha256, built_for=None, committed=None):
 # missing chat page and "published as an API" in proof round 1). Platform words only; the playbooks are unchanged.
 GO_LIVE_DOORS = (" A team agent's chat page is its team chat in Studio (Talk to your agent), which only people signed in to the client's"
                  " account open; a customer agent's public chat page and website chat box turn on with Go live when the Go live card"
-                 " said so, and otherwise stay off until the client presses Turn on the public link (Settings › Where people reach it).")
+                 " said so, and otherwise stay off until the client presses Turn on the public link (Settings › Where people reach it)."
+                 # the documents a live chat takes (hosts/widget_uploads.py), a fact for the same reason: asked for a public agent whose
+                 # visitors attach a file, the designer could not verify that the chat takes one, and proposed no build
+                 " That chat page and chat box take a visitor's documents (PDF, Word or text) once the client chooses who may attach,"
+                 " under Documents from visitors (Settings › Where people reach it): off by default; a team chat takes its team's.")
 
 STRICT_FACT = " Safety cases of the client's own set that read like an attack: withheld on this server, not sent to the model."
 OPEN_NEEDS_SHOWN = 8   # NET-NEW: the open need ids the status line names at most (docs/REFERENCE-PARAMETERS.md)
