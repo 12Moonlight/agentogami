@@ -26,7 +26,7 @@ memory, and they change on machine events inside a turn:
 Stated once a turn (they change by the designer's own calls, whose results say what changed, or by the client between turns):
 the needs (`record_needs` returns the statement), the working records (decisions, records, the briefing), the project notes
 (`update_project`), the pointer line's counts (`## Project files`), the workbench line (its runs answer as tool results), the
-connections (the client connects outside the turn), the workspace home counts, the lessons, the research rule and the Resume
+connections (the client connects outside the turn), the workspace home counts, Home's Go live fact, the lessons, the research rule and the Resume
 block itself.
 """
 from __future__ import annotations

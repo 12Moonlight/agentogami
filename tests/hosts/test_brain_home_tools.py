@@ -190,6 +190,56 @@ def test_the_home_count_follows_drafts_created_between_two_turns_of_one_conversa
     run_async(scenario())
 
 
+def _texts(body) -> str:
+    """Every text the request sends the model (its system prompt and each message's text parts), joined, decoded from the JSON."""
+    sent = json.loads(body)
+    system = sent.get('system') or ''
+    parts = [system] if isinstance(system, str) else [block.get('text', '') for block in system if isinstance(block, dict)]
+    for message in sent['messages']:
+        content = message.get('content')
+        parts.extend([content] if isinstance(content, str) else
+                     [block.get('text', '') for block in content or [] if isinstance(block, dict)])
+    return '\n'.join(parts)
+
+
+SERVED = 'Go live on this server: chat page and API.'
+NOT_SERVED = 'Go live on this server: not available yet (agents are not served here).'
+
+
+@pytest.mark.parametrize('serves', [True, False], ids=['serves-agents', 'serves-none'])
+def test_the_home_brain_is_told_what_going_live_on_this_server_offers(brain_api_db, brain_client, tmp_path, monkeypatch, serves):
+    """Home's brain turned down a normal brief (a customer chat that reads the PDF a visitor uploads) because it could not verify the
+    chat takes a visitor's document: the designer's facts said so, Home's said nothing. Home is now told the same Go live fact the
+    designer reads, from the same text, as data: on a server that serves agents, the chat page and API and the documents a
+    visitor may attach; on one that does not, that going live is not available here. The fact is its own section, stated once in
+    the conversation: a later turn whose counts changed states the counts again, not the fact."""
+    from agentogami.hosts.golive import GOLIVE_VAR
+    from brain.phases import GO_LIVE_DOORS
+    if serves:
+        monkeypatch.setenv(GOLIVE_VAR, str(tmp_path / 'golive'))
+    else:
+        monkeypatch.delenv(GOLIVE_VAR, raising=False)
+
+    async def scenario():
+        async with home_api(brain_api_db, brain_client, tmp_path, [Text('Hello.'), Text('Now one.')]) as (
+                api, kernel, products, model, s):
+            await home_run(api, kernel, key='g-1', text='Can visitors of a customer chat upload a PDF?')
+            first = _texts(model.requests[-1].body)
+            if serves:
+                assert SERVED + GO_LIVE_DOORS in first
+                assert "take a visitor's documents (PDF, Word or text)" in first
+                assert NOT_SERVED not in first
+            else:
+                assert NOT_SERVED in first
+                assert SERVED not in first and "visitor's documents" not in first
+            products.create(person(s.client_id))   # the counts change between the two turns
+            await home_run(api, kernel, key='g-2', text='and now?')
+            second = _texts(model.requests[-1].body)
+            assert second.count('Agents: ') == 2, 'the counts are stated again'
+            assert second.count(SERVED if serves else NOT_SERVED) == 1, 'the Go live fact is stated once, not with the counts'
+    run_async(scenario())
+
+
 QUESTION = {'questions': [{'question': 'Which agent do you mean?', 'choices': None, 'multi_select': False}]}
 
 
