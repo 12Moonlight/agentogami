@@ -260,7 +260,9 @@ export function GoLiveCard({ workspaceId, onAskTest }: { workspaceId: string; on
       ? live.data.team_chat === 'off' ? <p className="talk-card-meta">{t('live.team.off')}</p>
         : <ul className="talk-card-list" aria-label={t('card.golive.gives')}><li>{t(teamOn ? 'card.golive.givesTeamWithTeam' : 'card.golive.givesTeam')}</li><li>{t('card.golive.givesTeamOnly')}</li></ul>
       : <ul className="talk-card-list" aria-label={t('card.golive.gives')}><li>{t('card.golive.givesChat')}</li><li>{t('card.golive.givesWidget')}</li>
-        <li data-notice={linkNotice ? 'public-link' : undefined}>{t(linkNotice ? 'card.golive.givesPublic' : 'card.golive.givesOff')}</li></ul>)}
+        <li data-notice={linkNotice ? 'public-link' : undefined}>{t(linkNotice ? 'card.golive.givesPublic' : 'card.golive.givesOff')}</li>
+        {/* the approved design says its visitors attach documents, and the person has not chosen otherwise: they can from the start */}
+        {live.data.uploads_by_design && <li data-notice="visitor-documents">{t('card.golive.givesDocuments')}</li>}</ul>)}
     {offServer && <p className="talk-card-meta">{t('review.goLiveOffBefore')}</p>}
     {managedNote}
     {refused ? <p role="status" dir="auto" className="bidi-auto">{t('live.route.refused')}</p>

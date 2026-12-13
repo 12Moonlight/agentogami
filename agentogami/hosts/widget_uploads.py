@@ -76,6 +76,10 @@ UPLOAD_WORDS = {
 # agent's own secret hold a session there (delivery_widget.WidgetGate.team_member). Its owner reads this sentence instead of a choice.
 TEAM_UPLOADS: Literal["signed_in"] = "signed_in"
 TEAM_UPLOAD_WORDS = "Your team can attach documents (PDF, Word, text, CSV) to their messages in the team chat."
+# A customer agent whose approved build says its visitors attach documents (the client's own words, on the build card) is served with
+# this when the client has not chosen themselves (hosts/golive.py `_resolve_uploads`): a public chat's visitors are mostly not signed
+# in, so `signed_in` would leave the design unusable on a website that signs nobody in.
+DESIGN_UPLOADS: Literal["anyone"] = "anyone"
 _TYPES = ("txt", "md", "csv", "json", "pdf", "docx")
 TOO_LARGE = f"Each file must be at most {VISITOR_FILE_BYTES // (1024 * 1024)} MB."
 SIGN_IN_FIRST = "Sign in to attach files."

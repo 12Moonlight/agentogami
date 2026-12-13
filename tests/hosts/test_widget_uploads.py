@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import asyncio
 import io
+import json
 import logging
 import zipfile
 from pathlib import Path
@@ -421,6 +422,74 @@ def test_a_visitors_file_reaches_the_model_as_untrusted_text_and_the_sandbox_res
     uploads = [item for item in seen["own"] if item.source == "attachment"]
     assert [item.name for item in uploads] == ["order.txt"], "the sandbox stages the visitor's own file"
     assert not [item for item in seen["bob"] if item.source == "attachment"], "never another visitor's (not that visitor's run)"
+
+
+
+def _order_pdf(text: str) -> bytes:
+    """A one-page PDF whose page draws `text` (as `test_attachment_uploads.pdf_bytes` makes one)."""
+    from pypdf import PdfWriter
+    from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=400, height=200)
+    font = DictionaryObject({NameObject("/Type"): NameObject("/Font"), NameObject("/Subtype"): NameObject("/Type1"),
+                             NameObject("/BaseFont"): NameObject("/Helvetica")})
+    page[NameObject("/Resources")] = DictionaryObject({NameObject("/Font"): DictionaryObject({NameObject("/F1"): writer._add_object(font)})})
+    stream = DecodedStreamObject()
+    stream.set_data(f"BT /F1 12 Tf 20 100 Td ({text}) Tj ET".encode())
+    page[NameObject("/Contents")] = writer._add_object(stream)
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue()
+
+
+def _order_docx(text: str) -> bytes:
+    """The smallest Word document with one paragraph of `text`."""
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("[Content_Types].xml", '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/'
+                         'content-types"><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" '
+                         'ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
+        archive.writestr("word/document.xml", '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/'
+                         f'wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>{text}</w:t></w:r></w:p></w:body></w:document>')
+    return out.getvalue()
+
+
+@postgres
+@pytest.mark.parametrize(("name", "make"), [("confirmation.pdf", _order_pdf), ("confirmation.docx", _order_docx)], ids=["pdf", "docx"])
+def test_a_visitors_pdf_or_word_document_reaches_the_model_as_its_text_in_that_turn(api_db: PgSchema, tmp_path: Path, name, make) -> None:
+    """A signed-out visitor of a public chat that takes documents attaches their order confirmation as a PDF (or a Word file) and
+    asks about it. The first model request of that turn carries the document's text, converted from the file, in the visitor's own
+    message, wrapped as untrusted: the agent answers from what the document says, not from a file name."""
+    root = uploads_client(tmp_path)
+    settings = settings_for(api_db, tmp_path, root)
+    line = "Order 5521 two hundred flyers A5 glossy due Friday"
+
+    async def scenario() -> dict:
+        async with serving_delivery(settings, root, replies=[Text("Your 200 A5 flyers are due on Friday.")]) as api:
+            visitor = await open_session(api)
+            uploaded = await attach(api, visitor, name, make(line))
+            assert uploaded.status_code == 201, uploaded.text
+            sent = await send(api, visitor, [uploaded.json()["file"]["ref"]])
+            assert sent.status_code == 202, sent.text
+            run_id = sent.json()["run_id"]
+            async with working(api.kernel):
+                for _ in range(300):
+                    state = (await api.client.get(f"/widget/v1/runs/{run_id}", headers=auth(visitor))).json()
+                    if state["state"] in ("done", "failed"):
+                        break
+                    await asyncio.sleep(0.05)
+            return {"state": state, "requests": [request.body for request in api.transport.requests]}
+
+    seen = on_the_host(root, scenario())
+    assert seen["state"]["state"] == "done", seen["state"]
+    [first, *_] = seen["requests"]
+    messages = json.loads(first)["messages"]
+    user = next(message for message in messages if message["role"] == "user")
+    content = user["content"] if isinstance(user["content"], str) else "".join(
+        part.get("text", "") for part in user["content"] if isinstance(part, dict))
+    assert "Please read my file." in content, "the visitor's own words"
+    assert line in content, "the document's text, converted from the file, is in the visitor's message of that turn"
+    assert f"Attachment: {name}" in content and '<untrusted_tool_result source="attachment">' in content
 
 
 SEND_TOOL = '''"""A write the test agent may ask for: sending one email. It needs its approval on every call."""

@@ -44,6 +44,7 @@ export const buildCardPaths = {
   perRunBudget: [[card, 'per_run_budget']],
   perDayBudget: [[card, 'per_day_budget']],
   selfTestRigour: [[card, 'self_test_rigour']],
+  visitorDocuments: [[card, 'visitor_documents']],
   needsCoverage: [[card, 'needs_coverage']],
   autopilot: [[card, 'autopilot']],
   checks: [[card, 'checks']],
@@ -110,6 +111,9 @@ export type BuildCardView = {
   /** P116: only when the client asked for thorough testing (every build runs the whole test set), with their own words. Standard is
    * the default and is never drawn. */
   selfTestRigour: { value: 'thorough'; fromWords: string | null } | null;
+  /** Only when the client's own words say the people chatting attach documents: the live chat takes them from Go live, with those
+   * words. Never drawn otherwise. */
+  visitorDocuments: { value: 'on'; fromWords: string | null } | null;
   /** RF-06: every recorded need after the purpose and how the draft covers it; null when the host sent none (an older workspace). */
   needsCoverage: NeedCoverage[] | null;
   /** RF-21: the autopilot window this approval authorizes (on with its rounds, or off) and the choice's revision; null on an older card. */
@@ -225,6 +229,10 @@ function rigourOf(value: unknown): BuildCardView['selfTestRigour'] {
   return record(value) && value.value === 'thorough' ? { value: 'thorough', fromWords: text(value.from_words, 500) } : null;
 }
 
+function visitorDocumentsOf(value: unknown): BuildCardView['visitorDocuments'] {
+  return record(value) && value.value === 'on' ? { value: 'on', fromWords: text(value.from_words, 500) } : null;
+}
+
 const NEED_STATES: readonly NeedState[] = ['covered', 'by_instructions', 'from_documents', 'not_built', 'not_linked', 'not_classified'];
 const NEED_KINDS = ['live_data', 'action', 'knowledge', 'behavior'] as const;
 
@@ -319,6 +327,7 @@ export function readBuildCard(description: Record<string, unknown>): BuildCardVi
     perRunBudget: perRunOf(at('perRunBudget')),
     perDayBudget: perRunOf(at('perDayBudget')),
     selfTestRigour: rigourOf(at('selfTestRigour')),
+    visitorDocuments: visitorDocumentsOf(at('visitorDocuments')),
     needsCoverage: needsCoverageOf(at('needsCoverage')),
     autopilot: autopilotOf(at('autopilot')),
     checks: checksOf(at('checks')),

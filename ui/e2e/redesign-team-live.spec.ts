@@ -117,6 +117,29 @@ test('a host that offers no public link notice gets a Go live click without cons
   expect(state.posts.find(post => post.path.endsWith('/designer/deliver'))!.body).not.toHaveProperty('public_link_notice');
 });
 
+for (const language of ['en', 'fa'] as const) {
+  test(`a design the client approved with visitors' documents: the Go live card says visitors can attach them from the start, and where to change it (${language})`, async ({ page }) => {
+    if (language === 'fa') await page.addInitScript(() => localStorage.setItem('agentogami_studio_language', 'fa'));
+    const state = await journeyHost(page, 'built');
+    await open(page, state, 'built', liveView({ audience: 'customer', public_link_notice: NOTICE, uploads_by_design: true }));
+    const line = goLive(page).locator('[data-notice="visitor-documents"]');
+    await expect(line).toHaveText(language === 'en'
+      ? 'Visitors can attach documents (PDF, Word or text) from the start, as the design you approved says. You can change this under Documents from visitors in Settings › Where people reach it.'
+      : 'بازدیدکنندگان از همان آغاز می‌توانند سند (PDF، Word یا متن) پیوست کنند، همان‌طور که طرحی که تأیید کردید می‌گوید. می‌توانید این را در «سندهای بازدیدکنندگان» در «تنظیمات › جایی که مردم به آن می‌رسند» تغییر دهید.');
+    await goLive(page).getByRole('button', { name: language === 'en' ? 'Approve and go live' : 'تأیید و فعال کردن' }).click();   // the one click; nothing about documents rides on it
+    await expect.poll(() => state.posts.filter(post => post.path.endsWith('/designer/deliver')).length).toBe(1);
+    expect(JSON.stringify(state.posts)).not.toContain('uploads');
+  });
+}
+
+test('a design without visitors\' documents (or a client who chose) says nothing about them on the Go live card', async ({ page }) => {
+  const state = await journeyHost(page, 'built');
+  await open(page, state, 'built', liveView({ audience: 'customer', public_link_notice: NOTICE }));
+  await expect(goLive(page)).toContainText('Both turn on when it goes live');
+  await expect(goLive(page).locator('[data-notice="visitor-documents"]')).toHaveCount(0);
+  await expect(goLive(page)).not.toContainText('attach documents');
+});
+
 test('review 3: a team agent served before its team chat offers the restart that gives it one, in Settings', async ({ page }) => {
   const state = await journeyHost(page, 'live');
   moveTo(state, 'live');

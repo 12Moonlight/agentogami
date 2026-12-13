@@ -303,6 +303,25 @@ def design_rigour(state) -> tuple[str, str] | None:
     return entry.value, entry.evidence
 
 
+# Documents from visitors: when the client's own words say the people chatting will attach documents (an order confirmation, a
+# form), record_setting `visitor_documents` on, with those words. It goes on the build card, whose one approval confirms it, and
+# the engine applies it at the client's Go live (hosts/golive.py): the agent's chat takes visitors' documents without a switch to
+# find. A choice the client makes in Settings always wins. Not an agent setting: no case tests it.
+VISITOR_DOCUMENTS_SETTING = 'visitor_documents'
+VISITOR_DOCUMENTS_VALUES = ('on', 'off')
+
+
+def design_visitor_documents(state) -> tuple[str, str] | None:
+    """('on', the client's words) when the latest `visitor_documents` entry that stands on the client's own words (evidence kind
+    client_words) says on, else None. An entry of any other kind is ignored, as for `design_rigour`: the brain can neither set nor
+    drop what only the client's words decide."""
+    entry = next((item for item in reversed(getattr(state, 'evidence', ()) or ())
+                  if item.setting == VISITOR_DOCUMENTS_SETTING and item.kind == 'client_words'), None)
+    if entry is None or entry.value != 'on':
+        return None
+    return entry.value, entry.evidence
+
+
 # The conditions and limits the brain put in the instructions that the client did not state, as
 # the build card's "I assumed" list. Recorded with record_setting `assumed`, one condition per line; the latest entry is the list and
 # an empty value clears it. The host puts it in the build manifest, so the client's one approval binds it: a changed list is
@@ -684,10 +703,11 @@ def coverage_inputs(state: DraftState) -> tuple[dict[str, str], dict[str, tuple[
     A case is associated with a setting only when the log says so explicitly: an entry of kind `test` whose evidence begins
     with `case:<sha256 of that case>` (the brain adds what failed after it). 04.96's `coverage_report` then counts it only
     if the case is APPROVED and sits on the setting's own tile, so a forged digest or a case on another tile covers nothing."""
-    # The display name, the audience, the self-test rigour, the assumed list and the knowledge choice are not behaviour: no case tests them, so they
-    # are never reported as untested settings.
+    # The display name, the audience, the self-test rigour, visitors' documents, the assumed list and the knowledge choice are not
+    # behaviour: no case tests them, so they are never reported as untested settings.
     settings = {entry.setting: entry.tile for entry in state.evidence
-                if entry.setting not in (NAME_SETTING, AUDIENCE_SETTING, RIGOUR_SETTING, ASSUMED_SETTING, KNOWLEDGE_SEARCH_SETTING)}
+                if entry.setting not in (NAME_SETTING, AUDIENCE_SETTING, RIGOUR_SETTING, VISITOR_DOCUMENTS_SETTING, ASSUMED_SETTING,
+                                         KNOWLEDGE_SEARCH_SETTING)}
     cases: dict[str, list[str]] = {}
     for entry in state.evidence:
         match = CASE_REF.match(entry.evidence) if entry.kind == 'test' else None

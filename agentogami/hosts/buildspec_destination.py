@@ -113,6 +113,9 @@ def build_card(manifest):
         # P116: thorough self-tests (every build runs the whole set) only on the client's own words; standard shows nothing new
         **({"self_test_rigour": {"value": "thorough", "from_words": manifest.get("self_test_rigour_words")}}
            if manifest.get("self_test_rigour") == "thorough" else {}),
+        # Visitors attach documents in the live chat, from the client's own words: taken from Go live; absent: as before
+        **({"visitor_documents": {"value": "on", "from_words": manifest.get("visitor_documents_words")}}
+           if manifest.get("visitor_documents") == "on" else {}),
         # The conditions the designer assumed (the client did not state them), one line each; absent when it listed none
         **({"assumed": list(manifest["assumed"])} if manifest.get("assumed") else {}),
         # Whether the documents are carried whole by default or searched, and why; absent for an explicit choice or none
@@ -990,6 +993,10 @@ class _KernelBuildDestination(BrainBuildDestination):
         rigour = design_rigour(draft)
         if rigour is not None:   # P116: thorough on the client's words, on the build card, bound by its approval
             manifest["self_test_rigour"], manifest["self_test_rigour_words"] = rigour
+        from brain.designer_ops import design_visitor_documents
+        documents = design_visitor_documents(draft)
+        if documents is not None:   # Visitors attach documents, on the client's words: on the card, bound by its approval; Go live applies it
+            manifest["visitor_documents"], manifest["visitor_documents_words"] = documents
         from brain.designer_ops import design_assumptions
         assumed = design_assumptions(draft)
         if assumed:              # What the brain assumed, on the build card, bound by its approval; absent: as before

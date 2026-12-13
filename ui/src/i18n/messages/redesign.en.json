@@ -215,6 +215,7 @@
   "card.golive.givesTeamOnly": "Nobody outside your account can use it",
   "card.golive.givesOff": "Both stay off until you turn on the public link: then anyone with the link can use it without signing in",
   "card.golive.givesPublic": "Both turn on when it goes live: anyone who has the link can use it without signing in, and their chats spend your budget. You can turn the link off at any time.",
+  "card.golive.givesDocuments": "Visitors can attach documents (PDF, Word or text) from the start, as the design you approved says. You can change this under Documents from visitors in Settings › Where people reach it.",
   "strip.do.talk": "Talk to your agent",
   "strip.do.publicLink": "Turn on the public link",
   "key.save": "Save the key",
