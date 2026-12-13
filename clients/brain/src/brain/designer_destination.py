@@ -1088,6 +1088,30 @@ class BrainDesignerDestination(BrainNoteDestination):
         return []
 
     @staticmethod
+    def _visitor_documents_findings(index, op, needs_text, user_texts):
+        """`visitor_documents` is the client's to say, as `self_test_rigour` is: only `on` or `off`, only on their own words
+        (evidence kind client_words), and `on` on words found in their own messages (never the needs file, which the brain wrote).
+        It opens the live chat to visitors' files at Go live, so the brain can neither set nor drop it. At most one finding."""
+        def finding(message, hint, where='value'):
+            return [{'op': index, 'kind': op.op, 'rule': 'visitor_documents', 'where': where, 'message': message, 'hint': hint}]
+        if op.value not in ops.VISITOR_DOCUMENTS_VALUES:
+            return finding("visitor_documents is either 'on' or 'off'; this value is neither.",
+                           "Record it only when the client says the people chatting will attach documents: then the value is exactly 'on'.")
+        if op.evidence.kind != 'client_words':
+            return finding('visitor_documents is set only from the client\'s own words (evidence kind client_words), never from a '
+                           'page or a test.', 'Leave it out unless the client said the people chatting will attach documents, and '
+                           'then quote their words exactly.', 'evidence.kind')
+        if op.value == 'on' and not ops.said_by_client_themselves(op.evidence.text, *user_texts):
+            return finding('Documents from visitors need the client\'s own words for them: these words are not in what the client '
+                           'wrote in this conversation.',
+                           'Quote, exactly, the client\'s words that say the people chatting will attach documents. If they have not '
+                           'said so, leave it out: the client can still turn it on in Settings.', 'evidence.text')
+        if op.value == 'off' and not ops.said_by_client(op.evidence.text, needs_text, *user_texts):
+            return finding('The words quoted as the client\'s do not appear in what they wrote or in the recorded needs.',
+                           'The quoted words must be the client\'s exact words.', 'evidence.text')
+        return []
+
+    @staticmethod
     def _evidence_findings(request, needs_text, user_texts):
         """'The client's words' must really be the client's: found in the recorded needs or in what they wrote.
 
@@ -1106,6 +1130,9 @@ class BrainDesignerDestination(BrainNoteDestination):
                 continue
             if isinstance(op, ops.RecordSetting) and op.setting == ops.RIGOUR_SETTING:
                 found.extend(BrainDesignerDestination._rigour_findings(index, op, needs_text, user_texts))
+                continue
+            if isinstance(op, ops.RecordSetting) and op.setting == ops.VISITOR_DOCUMENTS_SETTING:
+                found.extend(BrainDesignerDestination._visitor_documents_findings(index, op, needs_text, user_texts))
                 continue
             # P97b: the words that approve removing an earlier fix's line are the client's too
             for where, said in (('evidence.text', op.evidence), ('approved_by.text', getattr(op, 'approved_by', None))):

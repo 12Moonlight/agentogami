@@ -81,7 +81,8 @@ instructions: |-
     client's own MCP server; each one's description in propose_agent_ops says when. An agent that hands over whole files in
     its replies (code, configuration) gets set_model with the larger output limit, and its instructions put each file's path
     on the line above its code block, never inside it. Testing is standard unless the client asks for very thorough
-    testing: then record_setting self_test_rigour thorough with their words.
+    testing: then record_setting self_test_rigour thorough with their words. When they say the people chatting will attach
+    documents, record_setting visitor_documents on with their words.
   - Trying: the dry runs and your workbench, a private folder and sandbox with no network and no keys. Nothing in the
     workbench ships or counts as built.
   - Connections and tools: the client's API, database or MCP server, and tools you write, each through its playbook.

@@ -222,13 +222,13 @@ def test_conversation_words_do_not_travel_in_the_manifest(state_db, products):
     alice, bob = me(), me()
 
     async def scenario(engine):
-        source = await seed_source(engine, products, alice, manifest_extra=lambda documents: {'audience_from_words': ['internal', 'said in the brain chat'], 'self_test_rigour': 'thorough', 'self_test_rigour_words': 'said in the brain chat'})
+        source = await seed_source(engine, products, alice, manifest_extra=lambda documents: {'audience_from_words': ['internal', 'said in the brain chat'], 'self_test_rigour': 'thorough', 'self_test_rigour_words': 'said in the brain chat', 'visitor_documents': 'on', 'visitor_documents_words': 'said in the brain chat'})
         ports = ports_for(engine, products, alice, bob)
         answer, _ = await send(ports, alice, source.wid, to=email_of(bob))
         result, _ = await accept(ports, bob, answer['offer_id'])
         folder = products.owned(bob, result['workspace_id'])._find(result['workspace_id'])
         manifests = [path.read_text(encoding='utf-8') for path in (folder / 'design' / 'spec-provenance').glob('k-*.json')]
-        assert manifests and 'audience_from_words' not in manifests[0] and 'self_test_rigour_words' not in manifests[0] and 'said in the brain chat' not in manifests[0]
+        assert manifests and 'audience_from_words' not in manifests[0] and 'self_test_rigour_words' not in manifests[0] and 'visitor_documents_words' not in manifests[0] and 'said in the brain chat' not in manifests[0]
     state_db.run(scenario)
 
 

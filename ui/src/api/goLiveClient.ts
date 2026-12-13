@@ -56,6 +56,9 @@ export type LiveView = {
    * that predates it (off). `uploads_words`: the same in one plain sentence, for a customer agent. */
   uploads?: Uploads;
   uploads_words?: string | null;
+  /** a customer agent whose approved build says its visitors attach documents, while the person has not chosen who may attach:
+   * Go live lets anyone who uses the chat attach them, and the Go live card says so. Absent: a host that predates it (false). */
+  uploads_by_design?: boolean;
   signed_identity: boolean;
   identity_secret_file: string | null;
   staff_token_file: string | null;
@@ -120,6 +123,7 @@ export function validLive(value: unknown): value is LiveView {
     && (v.starters === undefined || (Array.isArray(v.starters) && v.starters.every(item => typeof item === 'string')))
     && (v.uploads === undefined || UPLOADS.includes(v.uploads as string))
     && (v.uploads_words === undefined || v.uploads_words === null || typeof v.uploads_words === 'string')
+    && (v.uploads_by_design === undefined || typeof v.uploads_by_design === 'boolean')
     && (v.can_refresh === undefined || typeof v.can_refresh === 'boolean')
     && (v.model_change_pending === undefined || typeof v.model_change_pending === 'boolean')
     && (v.refresh === undefined || v.refresh === null || v.refresh === 'running' || v.refresh === 'reverted' || v.refresh === 'mixed')

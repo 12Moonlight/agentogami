@@ -1506,7 +1506,8 @@ def _rewrite(preview: _Preview, row, target: Principal, mapping: dict, old_chunk
     target_spec_hash = compute_spec_hash(spec)
     ref = SpecRef(client_id=target.client_id, name=target_ws, version=new_draft_hash, spec_hash=target_spec_hash)
     binding = principal_binding(target)
-    manifest = {key: value for key, value in build.manifest.items() if key not in ("audience_from_words", "self_test_rigour_words")}   # the owner's chat words: conversations never travel (§1)
+    manifest = {key: value for key, value in build.manifest.items() if key not in ("audience_from_words", "self_test_rigour_words",
+                                                                              "visitor_documents_words")}   # the owner's chat words: conversations never travel (§1)
     manifest.update(source_hash=new_source, spec_ref=ref.model_dump(mode="json"), spec=spec.model_dump(mode="json"),
         metadata={**build.manifest["metadata"], "name": target_ws, "version": new_draft_hash})
     for key in ("build_profile", "build_audience", "build_autopilot"):
