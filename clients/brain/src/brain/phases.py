@@ -640,8 +640,11 @@ GO_LIVE_DOORS = (" A team agent's chat page is its team chat in Studio (Talk to 
                  " said so, and otherwise stay off until the client presses Turn on the public link (Settings › Where people reach it)."
                  # the documents a live chat takes (hosts/widget_uploads.py), a fact for the same reason: asked for a public agent whose
                  # visitors attach a file, the designer could not verify that the chat takes one, and proposed no build
-                 " That chat page and chat box take a visitor's documents (PDF, Word or text) once the client chooses who may attach,"
-                 " under Documents from visitors (Settings › Where people reach it): off by default; a team chat takes its team's.")
+                 # ...and on with Go live when the approved build says its visitors attach documents (hosts/golive.py `_resolve_uploads`)
+                 " That chat page and chat box take a visitor's documents (PDF, Word or text): on with Go live when the build the client"
+                 " approved says the people chatting attach documents, otherwise off until the client chooses who may attach, under"
+                 " Documents from visitors (Settings › Where people reach it), where the client's choice always wins; a team chat takes"
+                 " its team's.")
 
 
 def go_live_fact(serves_agents: bool) -> str:

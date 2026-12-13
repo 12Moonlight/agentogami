@@ -561,9 +561,10 @@ def test_d507_the_status_line_says_whether_go_live_is_available_on_this_server()
 
 
 def test_the_go_live_facts_say_that_a_chat_takes_documents_and_who_chooses_it():
-    """A brief that needs visitors' documents can be built: the designer reads, as a fact, that a customer agent's chat takes them once
-    the client chooses who may attach (under Studio's own title for that setting, off by default), and that a team chat takes
-    its team's. Without the fact the designer answered that it could not verify the public chat takes a file, and proposed no build."""
+    """A brief that needs visitors' documents can be built: the designer reads, as a fact, that a customer agent's chat takes them with
+    Go live when the build the client approved says its visitors attach documents, otherwise once the client chooses who may attach
+    (under Studio's own title for that setting), whose choice always wins, and that a team chat takes its team's. Without the fact
+    the designer answered that it could not verify the public chat takes a file, and proposed no build."""
     import json
     from pathlib import Path
 
@@ -571,7 +572,10 @@ def test_the_go_live_facts_say_that_a_chat_takes_documents_and_who_chooses_it():
     texts = json.loads((Path(__file__).resolve().parents[2] / 'ui/src/i18n/messages/agent.en.json').read_text(encoding='utf-8'))
     assert texts['live.uploads.title'] in GO_LIVE_DOORS, 'the setting, named as Studio shows it'
     fact = GO_LIVE_DOORS[GO_LIVE_DOORS.index("take a visitor's documents"):]
-    assert place('reach') in fact and 'off by default' in fact and "a team chat takes its team's" in fact
+    assert place('reach') in fact and "a team chat takes its team's" in fact
+    assert 'on with Go live when the build the client approved says the people chatting attach documents' in fact
+    assert 'otherwise off until the client chooses' in fact and "the client's choice always wins" in fact
+    assert 'off by default' not in fact, 'no longer true: the approved design turns it on with Go live'
     served = render_phase_block(evaluate(full(approved_hash=None, delivered_hash=None)), serves_agents=True)
     assert "take a visitor's documents" in served
     assert 'documents' not in render_phase_block(evaluate(full(approved_hash=None, delivered_hash=None)), serves_agents=False)

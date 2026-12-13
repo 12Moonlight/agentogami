@@ -1670,6 +1670,23 @@ test('P116 the build card shows thorough testing with the client\'s own words, a
   await expect(page.getByLabel('Approval request')).not.toContainText('Thorough');
 });
 
+for (const [lang, query] of [['English', ''], ['Persian', '&lang=fa']] as const) {
+  test(`the build card shows that visitors attach documents from Go live with the client's own words, and nothing without them (${lang})`, async ({ page }) => {
+    const words = 'customers attach their order confirmation PDF and ask about it';
+    const en = lang === 'English';
+    await openBuild(page, { visitor_documents: { value: 'on', from_words: words } }, query);
+    const card = page.getByLabel(en ? 'Approval request' : 'درخواست تأیید');
+    const part = card.getByLabel(en ? 'Documents from visitors' : 'سندهای بازدیدکنندگان', { exact: true });
+    await expect(part).toContainText(en ? 'Visitors can attach documents (PDF, Word or text) in the chat from Go live'
+      : 'بازدیدکنندگان از هنگام فعال شدن می‌توانند در گفتگو سند (PDF، Word یا متن) پیوست کنند');
+    await expect(part).toContainText(en ? `“${words}”` : `«${words}»`);
+    await openBuild(page, {}, query);
+    await expect(card.getByLabel(en ? 'Documents from visitors' : 'سندهای بازدیدکنندگان', { exact: true })).toHaveCount(0);
+    await openBuild(page, { visitor_documents: { value: 'yes', from_words: words } }, query);   // an unknown value is never drawn
+    await expect(card.getByLabel(en ? 'Documents from visitors' : 'سندهای بازدیدکنندگان', { exact: true })).toHaveCount(0);
+  });
+}
+
 const needsItems = [
   { id: 'S2', need: 'Look up a customer order by its number', kind: 'live_data', state: 'not_built', unmatched: ['lookup_order'] },
   { id: 'S3', need: 'Answer from the price list', kind: 'knowledge', state: 'from_documents', covered_by: ['prices.pdf'] },

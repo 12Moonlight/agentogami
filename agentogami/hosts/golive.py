@@ -48,7 +48,7 @@ from agentogami.hosts.golive_credentials import CredentialRefused
 from agentogami.hosts.golive_spool import (DEPLOYER_FILE, DONE, ByokServe, GroupNotHeld, MAX_ORIGINS, REQUESTS, STATE, ServeRequest, ServeState,
                                          atomic_write, deployer_alive, read_json, read_reply, request_id_for, utc_now)
 from agentogami.hosts.product_routes import ProductBody, read_body
-from agentogami.hosts.widget_uploads import TEAM_UPLOAD_WORDS, UPLOAD_WORDS
+from agentogami.hosts.widget_uploads import DESIGN_UPLOADS, TEAM_UPLOAD_WORDS, UPLOAD_WORDS
 from agentogami.hosts.spec_approval import (DELIVER_SUBJECT, PUBLIC_LINK_SUBJECT, SERVING_SUBJECT, public_link_ref, record_spec_decision,
                                            spec_approval_state)
 
@@ -151,6 +151,10 @@ class LiveView(_View):
     # (its team chat's members) once a Start served it with files, and `uploads_words` is TEAM_UPLOAD_WORDS; else `off` and none
     uploads: Literal['off', 'signed_in', 'anyone'] = 'off'
     uploads_words: str | None = None
+    # A customer agent whose committed build the client approved with "visitors attach documents" (from their own words, on the build
+    # card), while the client has not chosen who may attach themselves: Go live and Start serve it with `DESIGN_UPLOADS`, and the Go
+    # live card says so. False otherwise (the client's own choice always wins).
+    uploads_by_design: bool = False
     signed_identity: bool = False
     identity_secret_file: str | None = None
     staff_token_file: str | None = None
@@ -583,7 +587,10 @@ class GoLive:
             starters = await self._design_starters(actor, wid)
         starters = starters or None
         # A customer agent's owner's choice; a team chat's members always attach documents, which the deployer writes itself
-        uploads = await asyncio.to_thread(self._resolve_uploads, store, wid, event_id, note) if audience == 'customer' else 'off'
+        # When they never chose, the build the client approved says whether its visitors attach documents (from their own words)
+        uploads = (await asyncio.to_thread(self._resolve_uploads, store, wid, event_id, note,
+                                           by_design=await asyncio.to_thread(self._design_uploads, actor, wid, ref))
+                   if audience == 'customer' else 'off')
         if self.gateway is not None and audience in ('customer', 'internal'):
             # The agent's public chat page is served from the platform's own origin, so the widget must accept a session from it;
             # So is a team agent's team chat (Studio's own page), and an internal agent names no website of its own
@@ -735,9 +742,33 @@ class GoLive:
                 return tuple(kept['starters'])
         return None
 
-    def _resolve_uploads(self, store, wid, event_id, note) -> str:
-        """Who may attach documents, for this request: what this Start said, else what the newest earlier Start that said it and was
-        not refused said, else `off`. The same carrying rule as the starter questions (`_resolve_starters`)."""
+    def _resolve_uploads(self, store, wid, event_id, note, *, by_design: bool = False) -> str:
+        """Who may attach documents, for this request: what the client chose (`_chosen_uploads`), else `DESIGN_UPLOADS` when the
+        committed build they approved says its visitors attach documents (`by_design`), else `off`."""
+        chosen = self._chosen_uploads(store, wid, event_id, note)
+        return chosen if chosen is not None else DESIGN_UPLOADS if by_design else 'off'
+
+    def _design_uploads(self, actor, wid, ref) -> bool:
+        """Whether the committed build `ref` was approved with "visitors attach documents" (`visitor_documents` on in its manifest,
+        which the build card showed with the client's words and its approval's digest binds; a version switch carries it). Anything
+        unreadable is False: uploads then stay as the client left them."""
+        root = getattr(getattr(self.kernel, 'client', None), 'root', None)
+        if ref is None or root is None or self.products is None:
+            return False
+        from agentogami.hosts.committed_build import committed_manifest
+        try:
+            store = self.products.owned(actor, wid)
+            with store.writer(wid):
+                manifest = committed_manifest(store, wid, client_root=root)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as failed:
+            logger.warning('golive: the build of %s was not read for its visitors\' documents: %s', wid, type(failed).__name__)
+            return False
+        return (isinstance(manifest, dict) and manifest.get('visitor_documents') == 'on'
+                and manifest.get('spec_ref') == ref.model_dump(mode='json'))
+
+    def _chosen_uploads(self, store, wid, event_id, note) -> str | None:
+        """Who may attach documents as the client chose it: what this Start said, else what the newest earlier Start that said it and
+        was not refused said, else None (never chosen). The same carrying rule as the starter questions (`_resolve_starters`)."""
         if note.get('uploads') in ('off', 'signed_in', 'anyone'):
             return note['uploads']
         with store.writer(wid):
@@ -749,7 +780,7 @@ class GoLive:
             if (kept.get('uploads') in ('off', 'signed_in', 'anyone')
                     and self._refusal(request_id_for(wid, event.get('event_id'))) is None):
                 return kept['uploads']
-        return 'off'
+        return None
 
     def _receipt(self, actor, wid, ref, rid, state):
         """Record the 05.52 receipt when the deployer's state answers exactly this request."""
@@ -845,6 +876,9 @@ class GoLive:
         if (not delivered and ref is not None and audience == 'customer' and self.gateway is not None and self.kernel is not None
                 and await self._link_unchosen(actor, wid)):
             public['public_link_notice'] = PUBLIC_LINK_NOTICE_SHA256
+        if (ref is not None and audience == 'customer' and await asyncio.to_thread(self._design_uploads, actor, wid, ref)
+                and await asyncio.to_thread(self._chosen_uploads, store, wid, None, {}) is None):
+            public['uploads_by_design'] = True
         refusal_kept, refusal_code, refusal_cause = False, None, None
         if desired is None:
             status, step, reason = ('not_live', None, None)

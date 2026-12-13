@@ -224,7 +224,9 @@ class ProductRollback:
                 'deployment_spec_hash': spec_hash(deployment), 'kept_queries': list(kept),
                 'spec': compiled.model_dump(mode='json'), 'mapping': mapping,
                 'restore': {'request_id': request_id, 'subject_ref': subject, 'previous': previous, 'to': to},
-                **({'typed': True} if typed else {})})
+                **({'typed': True} if typed else {}),
+                # The version's approved choice that visitors attach documents goes with it (its card's words stay on that card)
+                **({'visitor_documents': 'on'} if original.get('visitor_documents') == 'on' else {})})
             return {'owner': principal_binding(actor), 'to': to, 'subject_ref': subject,
                     'previous': previous, 'manifest': manifest, 'original': original}
 
