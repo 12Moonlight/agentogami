@@ -119,7 +119,7 @@ export function AgentsDirectory() {
         placeholder={t('home.filter')} value={query} onChange={event => { setQuery(event.target.value); setLimit(PAGE_SIZE); }} />
     </div>}
 
-    {(agents.isLoading || (!reads.allowed && !reads.signedOut)) && <Loader label="Getting your agents" />}
+    {(agents.isLoading || (!reads.allowed && !reads.signedOut)) && <Loader label="Getting your agents" cards />}
     {(agents.isError || reads.signedOut) && (signedOut
       ? <SignInNeeded title={t('home.unavailable')} signedOut={t('home.signedOut')} />
       : <ErrorState title={t('home.unavailable')} description={t('home.unavailable.text')}>

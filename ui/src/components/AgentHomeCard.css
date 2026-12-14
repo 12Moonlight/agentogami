@@ -1,0 +1,16 @@
+/* An agent's card (Home and the Agents list): a hairline card whose name opens it. The pointer on it lifts the edge to indigo, with no
+   movement and no glow; the status is a small tinted pill; Rename and Copy stay as quiet text at the foot. Tokens only. These rules
+   name `.ui-card` as well, so they win over the older ones in screens/BrainHome.css whichever file loads last. */
+.ui-card.home-agent-card { gap: .5rem; padding: 1rem 1.125rem; transition: border-color var(--dur-base), box-shadow var(--dur-base); }
+.ui-card.home-agent-card:hover { transform: none; border-color: var(--primary-line); box-shadow: var(--elevation-card); }
+.ui-card.home-agent-card[data-status="needs_you"] { border-color: var(--warning-line); }
+.ui-card.home-agent-card:focus-within { border-color: var(--primary-line); }
+.home-agent-card .home-agent-heading { gap: .75rem; }
+.home-agent-card .home-agent-heading h3 { font-size: var(--text-md); line-height: var(--leading-tight); }
+.home-agent-card .home-agent-initial { width: 2rem; height: 2rem; border-color: transparent; border-radius: var(--radius-md); }
+.home-agent-card .home-agent-status { padding: .125rem .625rem .125rem .5rem; border-radius: 999px; background: var(--surface-3); font-size: var(--text-xs); }
+.home-agent-card .home-agent-status[data-status="live"] { background: var(--success-soft); }
+.home-agent-card .home-agent-status[data-status="building"] { background: var(--ai-soft); }
+.home-agent-card .home-agent-status[data-status="needs_you"] { background: var(--warning-soft); }
+.home-agent-card .home-agent-foot { margin-block-start: .25rem; padding-block-start: .5rem; border-block-start: 1px solid var(--border); }
+@media (prefers-reduced-motion: reduce) { .ui-card.home-agent-card:hover { transform: none; } }

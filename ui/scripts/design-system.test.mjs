@@ -250,7 +250,7 @@ test('design kit v2: the chat copies whole shared rules from index.css, braces b
   const { sharedRules } = await import('../src/chat/sharedRules.ts');
   const shared = sharedRules(indexCss);
   assert.equal([...shared].filter(c => c === '{').length, [...shared].filter(c => c === '}').length, 'balanced braces');
-  assert.match(shared, /\.ui-button \{[^}]*min-height: 2\.5rem;[^}]*\}/, 'the multi-line .ui-button rule is copied whole');
+  assert.match(shared, /\.ui-button \{[^}]*min-height: 2\.25rem;[^}]*\}/, 'the multi-line .ui-button rule is copied whole');
   assert.match(shared, /\.ui-button--primary:hover:not\(:disabled\)/);
   assert.match(shared, /\.ui-markdown a \{/);
   assert.doesNotMatch(shared, /\.shell-topbar|\.dev-ui/, 'only the shared rules');

@@ -67,11 +67,11 @@ export function EmptyState({ title, description, children, icon = Inbox }: {
 export function ErrorState({ title, description, children }: {
   title: string; description?: string; children?: ReactNode;
 }) { return <div role="alert" className="ui-error"><IconTile icon={CircleAlert} tone="danger" /><h2>{title}</h2>{description && <p>{description}</p>}{children}</div>; }
-export function Loader({ label }: { label?: string }) {
+export function Loader({ label, cards = false }: { label?: string; cards?: boolean }) {
   const t = useText(); // the default is Studio's own word, in the person's language; a caller's label is used as written
   // Codex@a956835d codex-rs/tui/src/motion.rs:ReducedMotionIndicator pattern:
   // reduced motion uses a static skeleton, never a moving shimmer.
-  return <div role="status" aria-label={label ?? t('ui.loading')} className="ui-loader" data-reduced-motion-fallback="static-skeleton"><span /><span /><span /></div>;
+  return <div role="status" aria-label={label ?? t('ui.loading')} className={cards ? 'ui-loader ui-loader--cards' : 'ui-loader'} data-reduced-motion-fallback="static-skeleton"><span /><span /><span />{cards && <><span /><span /><span /></>}</div>;
 }
 export function Tabs({ label, tabs, value, onChange }: {
   label: string; tabs: { value: string; label: string; content: ReactNode }[];

@@ -200,10 +200,11 @@ test('T05.24b named cards show recorded state and spend, persist rename, and hid
   await page.screenshot({ path: info.outputPath('home-dark-phone-cards.png'), fullPage: true, animations: 'disabled' });
 });
 
-// Design review v3: with reduced motion a card that can be opened (an agent card, a linked card) does not lift on hover; with motion it does.
+// Studio new look: a card that can be opened (an agent card, a linked card) never moves on hover, with motion or without; its edge turns to the
+// action colour instead, and it stays calm (no heavy shadow stack) when the pointer is elsewhere.
 for (const selector of ['.home-agent-card', 'a.ui-card', '.ui-card--link']) {
   for (const reduced of [true, false]) {
-    test(`${selector} ${reduced ? 'stays put' : 'lifts'} on hover (reduced motion ${reduced ? 'on' : 'off'})`, async ({ page }) => {
+    test(`${selector} keeps still and shows its edge on hover (reduced motion ${reduced ? 'on' : 'off'})`, async ({ page }) => {
       await chrome(page);
       await page.route('**/api/home', route => route.fulfill({ json: { agents: [{ workspace_id: wid, name: 'Support helper', status: 'draft', version: null, spend: null }] } }));
       await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
@@ -214,10 +215,12 @@ for (const selector of ['.home-agent-card', 'a.ui-card', '.ui-card--link']) {
         const link = document.createElement('a'); link.href = '#probe'; link.id = 'probe'; link.textContent = 'Probe card';
         link.className = selector === 'a.ui-card' ? 'ui-card' : 'ui-card ui-card--link'; document.querySelector('main')!.prepend(link); } }, selector);
       const card = page.locator(selector === '.home-agent-card' ? selector : '#probe').first();
+      const edge = () => card.evaluate(element => getComputedStyle(element).borderTopColor);
+      expect(await card.evaluate(element => getComputedStyle(element).boxShadow)).toBe('none');
+      const resting = await edge();
       await card.hover();
-      const lifted = 'matrix(1, 0, 0, 1, 0, -2)';
-      if (!reduced) await expect.poll(() => card.evaluate(element => getComputedStyle(element).transform), { timeout: 3000 }).toBe(lifted);
-      else { await page.waitForTimeout(400); expect(await card.evaluate(element => getComputedStyle(element).transform)).toBe('none'); }
+      await expect.poll(edge, { timeout: 3000 }).not.toBe(resting);
+      expect(await card.evaluate(element => getComputedStyle(element).transform)).toBe('none');
     });
   }
 }
