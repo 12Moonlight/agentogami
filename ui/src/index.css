@@ -623,7 +623,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
     --background: #ffffff; --bg-sunken: #f3f4f9; --code-bg: #eff0f7; --surface-1: #ffffff;
     --surface-2: #ffffff; --surface-3: #eef0fa; --foreground: #111327;
     --muted-foreground: #474b63; --subtle-foreground: #5f6480; --primary-text: #4338ca;
-    --ai-text: #a21caf; --success-text: #047857; --warning-text: #b45309;
+    --ai-text: #6d44c4; --success-text: #0f766e; --warning-text: #b45309;
     --destructive-text: #b91c1c; --border: #e4e6f0; --border-strong: #cfd3e3;
   }
   .shell-topbar, .shell-rail, .shell-phone-nav, .shell-breadcrumb, .agent-tabs-wrap { display: none; }

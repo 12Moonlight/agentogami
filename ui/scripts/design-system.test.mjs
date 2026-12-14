@@ -129,7 +129,7 @@ test('Phase A1 control edges, the focus ring and the placeholder are checked (de
     'a placeholder in a decor colour fails');
   assert.ok(plant('--muted-foreground: #474b63', '--muted-foreground: #c0c3d6').some(error => error.includes('muted-foreground/')),
     'muted text under 4.5:1 fails');
-  assert.ok(plant('--ai-text: #f0abfc', '--ai-text: #5a1062').some(error => error.includes('dark: ai-text/')),
+  assert.ok(plant('--ai-text: #cbbeff', '--ai-text: #3b2a6e').some(error => error.includes('dark: ai-text/')),
     'the brain\'s text colour is checked in dark mode too');
   const dark = readTokens(indexCss);
   assert.ok(contrast(dark.dark.input, dark.dark['surface-1']) >= 3, 'dark control edge');
@@ -142,14 +142,15 @@ test('Phase A1 aliases resolve as the cascade does (dark overrides the light blo
   assert.equal(tokens.dark['beam-head'], tokens.dark.primary);
   assert.notEqual(tokens.light.foreground, tokens.dark.foreground);
 });
-test('Indigo palette: the roles are indigo for action, magenta for the brain, green for live and passed', () => {
+test('Indigo palette: the roles are indigo for action, lavender for the brain, turquoise for live and passed', () => {
   const { light, dark } = readTokens(indexCss);
   assert.equal(light.primary, '#4f46e5'); assert.equal(light['primary-hover'], '#4338ca'); assert.equal(light['primary-text'], '#4338ca');
   assert.equal(light.background, '#f6f7fb'); assert.equal(light['surface-1'], '#ffffff'); assert.equal(light['surface-3'], '#eef0fa');
-  assert.equal(light.ai, '#c026d3'); assert.equal(light.success, '#047857'); assert.equal(light.destructive, '#c81e1e');
+  assert.equal(light.ai, '#6d44c4'); assert.equal(light.success, '#0d9488'); assert.equal(light['success-text'], '#0f766e'); assert.equal(light.destructive, '#c81e1e');
   assert.equal(dark.primary, '#5b54f0'); assert.equal(dark['primary-text'], '#a5a9ff'); assert.equal(dark.background, '#0c0d1c');
-  assert.equal(dark.ai, '#e879f9'); assert.equal(dark.success, '#34d399'); assert.equal(dark.destructive, '#f87171');
+  assert.equal(dark.ai, '#b6a2ff'); assert.equal(dark.success, '#04ccc8'); assert.equal(dark.destructive, '#f87171');
   assert.notEqual(light.primary, light.ai, 'the action colour and the brain colour differ');
+  assert.equal(light['brand-lavender'], '#b6a2ff'); assert.equal(light['brand-turquoise'], '#04ccc8'); assert.equal(dark['brand-lavender'], '#cbbeff');
 });
 test('Indigo type: Inter is the interface font, Mona Sans only the display font, no interface text under 13 px', () => {
   const { lightBlock } = readTokens(indexCss);

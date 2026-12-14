@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="6 2 46 56">
-  <style>.pl{fill:#C026D3}.pd{fill:#A21CAF}.al{fill:#E59A00}.a{fill:#C28400}@media (prefers-color-scheme:dark){.pl{fill:#F0ABFC}.pd{fill:#E879F9}.al{fill:#FFD166}.a{fill:#FCBA43}}</style>
+  <style>.pl{fill:#B6A2FF}.pd{fill:#6D44C4}.al{fill:#E59A00}.a{fill:#C28400}@media (prefers-color-scheme:dark){.pl{fill:#CBBEFF}.pd{fill:#8667DB}.al{fill:#FFD166}.a{fill:#FCBA43}}</style>
   <polygon class="pl" points="9,39 26,22 26,32 19,39"/><polygon class="pd" points="26,22 43,39 33,39 26,32"/>
   <polygon class="pl" points="43,39 26,56 26,46 33,39"/><polygon class="pd" points="26,56 9,39 19,39 26,46"/>
   <polygon class="pl" points="38.5,27.5 43,24.5 43,56 38.5,56"/><polygon class="pd" points="43,24.5 47.5,21.5 47.5,56 43,56"/>
