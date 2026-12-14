@@ -135,7 +135,9 @@ test.describe('P39 Persian', () => {
     // The page is mirrored: the agent's side is the right edge, and the sources start there too.
     const answer = await page.locator('.chat-turn--agent .chat-bubble').boundingBox();
     const sources = await page.locator('.chat-sources').boundingBox();
-    expect(sources!.x + sources!.width / 2).toBeGreaterThan(390 / 2);
+    // the sources are chips that wrap over the whole column, so the first one (the list's start) is what sits on the right
+    const first = await list.locator('.chat-source').first().boundingBox();
+    expect(first!.x + first!.width / 2).toBeGreaterThan(390 / 2);
     expect(Math.abs((sources!.x + sources!.width) - (answer!.x + answer!.width)) < 120, 'the list sits under the answer').toBe(true);
     const directions = await list.locator('.chat-source bdi').evaluateAll(nodes => nodes.map(node => getComputedStyle(node).direction));
     expect(directions).toEqual(['ltr', 'rtl']);

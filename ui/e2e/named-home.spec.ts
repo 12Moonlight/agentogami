@@ -200,10 +200,11 @@ test('T05.24b named cards show recorded state and spend, persist rename, and hid
   await page.screenshot({ path: info.outputPath('home-dark-phone-cards.png'), fullPage: true, animations: 'disabled' });
 });
 
-// Design review v3: with reduced motion a card that can be opened (an agent card, a linked card) does not lift on hover; with motion it does.
+// Studio new look: a card that can be opened (an agent card, a linked card) never moves on hover, with motion or without; its edge turns to the
+// action colour instead, and it stays calm (no heavy shadow stack) when the pointer is elsewhere.
 for (const selector of ['.home-agent-card', 'a.ui-card', '.ui-card--link']) {
   for (const reduced of [true, false]) {
-    test(`${selector} ${reduced ? 'stays put' : 'lifts'} on hover (reduced motion ${reduced ? 'on' : 'off'})`, async ({ page }) => {
+    test(`${selector} keeps still and shows its edge on hover (reduced motion ${reduced ? 'on' : 'off'})`, async ({ page }) => {
       await chrome(page);
       await page.route('**/api/home', route => route.fulfill({ json: { agents: [{ workspace_id: wid, name: 'Support helper', status: 'draft', version: null, spend: null }] } }));
       await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
@@ -214,10 +215,12 @@ for (const selector of ['.home-agent-card', 'a.ui-card', '.ui-card--link']) {
         const link = document.createElement('a'); link.href = '#probe'; link.id = 'probe'; link.textContent = 'Probe card';
         link.className = selector === 'a.ui-card' ? 'ui-card' : 'ui-card ui-card--link'; document.querySelector('main')!.prepend(link); } }, selector);
       const card = page.locator(selector === '.home-agent-card' ? selector : '#probe').first();
+      const edge = () => card.evaluate(element => getComputedStyle(element).borderTopColor);
+      expect(await card.evaluate(element => getComputedStyle(element).boxShadow)).toBe('none');
+      const resting = await edge();
       await card.hover();
-      const lifted = 'matrix(1, 0, 0, 1, 0, -2)';
-      if (!reduced) await expect.poll(() => card.evaluate(element => getComputedStyle(element).transform), { timeout: 3000 }).toBe(lifted);
-      else { await page.waitForTimeout(400); expect(await card.evaluate(element => getComputedStyle(element).transform)).toBe('none'); }
+      await expect.poll(edge, { timeout: 3000 }).not.toBe(resting);
+      expect(await card.evaluate(element => getComputedStyle(element).transform)).toBe('none');
     });
   }
 }
@@ -269,8 +272,8 @@ test('the Home box has no resize handle and grows with its text, up to a limit',
   expect(await height(), 'stops growing at its limit').toBeLessThanOrEqual(20 * 16 + 1);
 });
 
-// Design review v3: Persian text in Studio is set in Vazirmatn (Mona Sans has no Arabic-script glyphs), and Latin text stays in Mona Sans.
-test('Persian text loads Vazirmatn and Latin text keeps Mona Sans', async ({ browser }) => {
+// Design review v3: Persian text in Studio is set in Vazirmatn (Inter has no Arabic-script glyphs), and Latin text stays in Inter.
+test('Persian text loads Vazirmatn and Latin text keeps Inter', async ({ browser }) => {
   const context = await browser.newContext({ locale: 'fa-IR' });
   const page = await context.newPage();
   await chrome(page);
@@ -280,11 +283,11 @@ test('Persian text loads Vazirmatn and Latin text keeps Mona Sans', async ({ bro
   const fonts = await page.evaluate(async () => {
     const family = getComputedStyle(document.body).fontFamily;
     const persian = await document.fonts.load('16px "Vazirmatn Variable"', 'دستیار');
-    const latin = await document.fonts.load('16px "Mona Sans Variable"', 'Agent');
+    const latin = await document.fonts.load('16px "Inter Variable"', 'Agent');
     return { family, persian: persian.map(face => face.status), latin: latin.map(face => face.status) };
   });
-  expect(fonts.family.indexOf('Mona Sans Variable')).toBeGreaterThanOrEqual(0);
-  expect(fonts.family.indexOf('Vazirmatn Variable')).toBeGreaterThan(fonts.family.indexOf('Mona Sans Variable'));
+  expect(fonts.family.indexOf('Inter Variable')).toBeGreaterThanOrEqual(0);
+  expect(fonts.family.indexOf('Vazirmatn Variable')).toBeGreaterThan(fonts.family.indexOf('Inter Variable'));
   expect(fonts.persian).toEqual(['loaded']);
   expect(fonts.latin).toEqual(['loaded']);
   await context.close();

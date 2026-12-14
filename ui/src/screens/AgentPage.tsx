@@ -11,16 +11,20 @@ import { Button, ErrorState, Loader } from '../components/ui/primitives';
 import { ConversationsTab } from '../components/ConversationsTab';
 import { AgentTabs } from '../components/AgentTabs';
 import { StatusStrip } from '../components/StatusStrip';
+import { GoLiveMenu } from '../components/GoLiveMenu';
+import { GoLiveInHeader } from '../components/cards/useGoLive';
 import { AgentModelPill } from '../components/AgentModel';
 import { destinationOf, movedSearch, TAB_WORDS, TABS } from '../components/agentDestinations';
 import { TrySampleData } from '../components/TrySampleData';
 import { readStarters } from '../api/qualityClient';
+import { readPurpose } from '../api/purposeClient';
 import { RunConsole } from './RunConsole';
 import { useBreakpoint } from '../hooks/useBreakpoint';
 import { shownAgentName } from '../hooks/agentName';
 import { useScopeAttributes, useText, type MessageKey } from '../i18n';
 import { Studio } from './Studio';
 import { AgentSettings } from './AgentSettings';
+import { UseYourAgent } from '../components/UseYourAgent';
 import { AgentAdvanced } from './AgentAdvanced';
 import './AgentPage.css';
 import '../chat/bidi.css';
@@ -32,6 +36,22 @@ import '../chat/bidi.css';
 /** A bar where the agent's name will be, while the Agents list is being read (a status for a screen reader, no words on screen). */
 function PendingName({ label }: { label?: string }) {
   return label ? <span role="status" aria-label={label} className="agent-page-name-pending" /> : <span aria-hidden="true" className="agent-page-name-pending" />;
+}
+
+/** The agent's tile: the first letter of its name on the action colour's soft tint (a picture, not a word: the name is the title beside it). */
+function AgentTile({ name }: { name: string | null }) {
+  const letter = name ? Array.from(name.trim())[0]?.toLocaleUpperCase() ?? '' : '';
+  return <span className="agent-page-tile" aria-hidden="true" dir="auto">{letter}</span>;
+}
+
+/** What the agent does, in one line: the designer's recorded understanding of its purpose (the same read as the purpose question, so
+ * the cache is shared). Shown only when there is one; a read that fails or is not allowed shows nothing (it is a description, not a state). */
+function AgentPurpose({ workspaceId }: { workspaceId: string }) {
+  const revision = useApiAuthRevision();
+  const purpose = useQuery({ queryKey: ['purpose', revision, workspaceId], retry: false, queryFn: ({ signal }) => readPurpose(workspaceId, signal) });
+  const text = purpose.data?.understanding?.trim();
+  if (!text) return null;
+  return <p className="agent-page-purpose bidi-auto" dir="auto" translate="no" title={text}>{text}</p>;
 }
 
 /** 05.25 / ,. Hermes DESIGN.md:46-62: durable destinations,
@@ -162,6 +182,8 @@ function AgentWorkspace({ workspaceId }: { workspaceId: string }) {
   // An older address opens where its content went, its query and its place on the page kept (a bare `run` keeps its meaning: the Try's own
   // run, else the designer's).
   if (destination.kind === 'redirect') return <Navigate replace to={`${root}${destination.to}${movedSearch(tab, location.search)}${location.hash}`} state={location.state} />;
+  // The side sheet's old "Use your agent" tab (`?sheet=connect`): its content is the Use your agent tab, and Go live is the header's
+  if (tab === 'design' && new URLSearchParams(location.search).get('sheet') === 'connect') return <Navigate replace to={`${root}use`} state={location.state} />;
   // The try page reads a bare `run` itself (RunConsole): a redirect here would remount the console and drop a pending send (T05.32).
   const search = location.search;
   const shown = TABS.map(key => ({ key: key as string, label: t(TAB_WORDS[key] as MessageKey), advanced: false, more: false }));
@@ -169,7 +191,7 @@ function AgentWorkspace({ workspaceId }: { workspaceId: string }) {
     ? { key: 'advanced', label: `${t('settings.advanced')} · ${t(`advanced.${destination.section}` as MessageKey)}`, advanced: false, more: false }
     : destination.kind === 'try' ? { key: 'try', label: t('tab.try'), advanced: false, more: false }
     : shown.find(item => item.key === tab)!;
-  const askButton = <Button ref={asker} variant="ai" className="bm-hover" aria-expanded={brainShown} aria-controls="agent-brain-pane" onClick={toggle}><BrandMark size={16} mono state={"static"} aria-hidden="true" />{t('agent.askBrain')}</Button>;
+  const askButton = <Button ref={asker} variant="ai" className="bm-hover" aria-expanded={brainShown} aria-controls="agent-brain-pane" onClick={toggle}><BrandMark size={16} mono state={"static"} aria-hidden="true" /><span className="agent-ask-label">{t('agent.askBrain')}</span></Button>;
   // the try console's own page (not a tab; the try card in Talk opens it). Its heading, sample data, hint and "Ask the brain" are the
   // top of its scroll area (RunConsole puts them there); the feedback switch is Advanced › Feedback settings now.
   const tryIntro = <div className="agent-try-intro">
@@ -178,22 +200,35 @@ function AgentWorkspace({ workspaceId }: { workspaceId: string }) {
     <TrySampleData workspaceId={workspaceId} onAsk={askBrain} />
     <p>{t('try.hint')}</p>
   </div>;
-  return <section className="agent-page" aria-label="Agent page" {...scope}>
+  return <GoLiveInHeader.Provider value={true}><section className="agent-page" aria-label="Agent page" {...scope}>
     <nav aria-label="Breadcrumb" className="shell-breadcrumb"><ol>
       <li><Link to="/">{t('agent.breadcrumb.agents')}</Link></li>
       <li><Link to={`${root}design${search}`} dir="auto" className="bidi-auto">{name ?? <PendingName />}</Link></li>
       <li><span aria-current="page">{current.label}</span></li>
     </ol></nav>
-    <header className="agent-page-heading"><div className="agent-page-title"><h1 dir="auto" className="bidi-auto" aria-busy={name === null}>{name ?? <PendingName label={t('agent.finding')} />}</h1>
-      <AgentModelPill workspaceId={workspaceId} /></div>
-      {/* Studio redesign slice 2: the true state and the one thing the person can do now, in place of the version badges. */}
-      <StatusStrip workspaceId={workspaceId} onFill={fillComposer} /></header>
+    {/* New look: one identity row (the agent's tile, its name with the model it answers with, what it does in one line, and the page's
+        own action at the end), then the true state and the one thing to do now as a quiet line under it, not a box. */}
+    <header className="agent-page-heading">
+      <div className="agent-page-identity">
+        <AgentTile name={name} />
+        <div className="agent-page-names">
+          <div className="agent-page-title"><h1 dir="auto" className="bidi-auto" aria-busy={name === null}>{name ?? <PendingName label={t('agent.finding')} />}</h1>
+            <AgentModelPill workspaceId={workspaceId} /></div>
+          <AgentPurpose workspaceId={workspaceId} />
+        </div>
+        {/* the page's own actions: Ask the brain (off Talk, where the brain is the page) and the one Go live, on every tab */}
+        <div className="agent-page-actions">{tab !== 'design' && tab !== 'try' && askButton}<GoLiveMenu workspaceId={workspaceId} /></div>
+      </div>
+      {/* Studio redesign slice 2: the true state, in place of the version badges; the header's Go live holds the go-live click. */}
+      <StatusStrip workspaceId={workspaceId} onFill={fillComposer} goLiveInHeader /></header>
     <AgentTabs current={destination.kind === 'try' ? 'design' : tab} items={shown.map(item => ({ ...item, href: `${root}${item.key}${search}` }))} />
     <div className="agent-page-content" data-placement={placement} data-tab={tab}>
       <div className="agent-main" hidden={tab === 'design'}>
-        <div className="agent-tab-content" hidden={tab === 'design' || tab === 'try'}>
+        <div className="agent-tab-content" data-wide={tab === 'use' || undefined} hidden={tab === 'design' || tab === 'try'}>
           {/* 05.58 / , the live agent's conversations, the inbox. */}
           {tab === 'conversations' && <><h2>{current.label}</h2><ConversationsTab key={location.search} workspaceId={workspaceId} onAsk={askBrain} /></>}
+          {/* `?how=` opens one way's how-to (the header's Go live menu links here): a new one opens it again */}
+          {tab === 'use' && <UseYourAgent key={new URLSearchParams(search).get('how') ?? ''} workspaceId={workspaceId} onAsk={askBrain} />}
           {/* slice 5: where people reach it, what it knows, versions, run it yourself, Delete, and the one Advanced link */}
           {tab === 'settings' && <AgentSettings workspaceId={workspaceId} onAsk={askBrain} onDeleted={() => {
             void cache.invalidateQueries({ queryKey: ['agent-home'] });
@@ -202,7 +237,6 @@ function AgentWorkspace({ workspaceId }: { workspaceId: string }) {
           {destination.kind === 'advanced' && <AgentAdvanced workspaceId={workspaceId} section={destination.section} onAsk={askBrain} />}
         </div>
         {destination.kind === 'try' && <div className="agent-try-pane"><RunConsole embedded starters={starters.data?.questions} intro={tryIntro} /></div>}
-        {tab !== 'design' && tab !== 'try' && askButton}
       </div>
       {overlayOpen && <div className="agent-brain-scrim" aria-hidden="true" onClick={toggle} />}
       <div id="agent-brain-pane" className="agent-brain-pane" data-placement={placement} hidden={!brainShown}
@@ -212,7 +246,7 @@ function AgentWorkspace({ workspaceId }: { workspaceId: string }) {
         {visited.current.brain && <Studio agentPage proposalVisible={tab === 'design'} tryCard={destination.kind !== 'try'} />}
       </div>
     </div>
-  </section>;
+  </section></GoLiveInHeader.Provider>;
 }
 
 /** The oldest addresses (/workspaces/<id>, /studio, /try, /operate/<tab>): the same table as the agent page's own (agentDestinations.ts). */

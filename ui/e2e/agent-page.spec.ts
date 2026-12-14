@@ -3,9 +3,9 @@ import { extraWorkspaceJson, isPageChoice, NO_SITE_MAP } from './api-fixtures';
 import { openAgentTab } from './agent-tabs';
 
 const wid = 'ws_123456789abc';
-// Studio redesign slice 5: the row holds Talk (the conversation's address, /agent/design), Conversations and Settings; everything
+// Studio redesign slice 5: the row holds Talk (the conversation's address, /agent/design), Conversations, Use your agent and Settings; everything
 // technical is an Advanced section. The inline try card (slice 4) is the Try: it opens on Talk with the "Try it here" button.
-const tabs = [['design', 'Talk to Brain'], ['conversations', 'User Chats'], ['settings', 'Settings']] as const;
+const tabs = [['design', 'Talk to Brain'], ['use', 'Use your agent'], ['conversations', 'User Chats'], ['settings', 'Settings']] as const;
 /** Opens the try card on Talk when it is folded (it opens by itself when a try is on screen). */
 async function openTry(page: Page) {
   const box = page.getByRole('textbox', { name: 'Message your agent' });
@@ -481,9 +481,9 @@ test('T05.25b Ask the brain shares the Design draft and uncertain retry, remembe
   expect(posts).toHaveLength(2);
 });
 
-// Design review v3: the agent's title, the first tab's label and the page content start on one left edge; the Try column is as wide as
-// the other tabs' content (64 rem), so switching tabs does not move the column.
-test('the agent title and the first tab label share one start edge, and the Try page is as wide as the other tabs', async ({ page }) => {
+// Design review v3, new look: the agent's header (its tile, then the title) and the first tab's label start on one left edge; the Try
+// column is as wide as the other tabs' content (64 rem), so switching tabs does not move the column.
+test('the agent header and the first tab label share one start edge, and the Try page is as wide as the other tabs', async ({ page }) => {
   await fixture(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/workspaces/${wid}/agent/conversations`);
@@ -494,7 +494,7 @@ test('the agent title and the first tab label share one start edge, and the Try 
     const firstTab = document.querySelector('.agent-tabs a')!;
     const textLeft = Array.from(firstTab.childNodes).map(child => { const range = document.createRange(); range.selectNodeContents(child); return range.getBoundingClientRect().left; })
       .filter(value => value > 0)[0] ?? left(firstTab);
-    return { title: left(document.querySelector('.agent-page-heading h1')), tabText: textLeft };
+    return { title: left(document.querySelector('.agent-page-identity')), tabText: textLeft };
   });
   expect(Math.abs(edges.title - edges.tabText), JSON.stringify(edges)).toBeLessThanOrEqual(1);
   await page.goto(`/workspaces/${wid}/agent/try`);

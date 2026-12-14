@@ -14,13 +14,13 @@ const strip = (page: Page) => page.getByRole('region', { name: 'Where things sta
 /** Slice 3: decisions are cards in the conversation; the review panel is Advanced's, as information. */
 const goLiveCard = (page: Page) => page.getByRole('region', { name: 'Go live', exact: true });
 
-test('slice 5: the row has Talk, Conversations and Settings; every older address opens where its content went (Numbers opens Conversations)', async ({ page }) => {
+test('slice 5: the row has Talk, Use your agent, Conversations and Settings; every older address opens where its content went (Numbers opens Conversations)', async ({ page }) => {
   await host(page);
   await page.goto(`/workspaces/${wid}/agent/design`);
-  await expect(row(page).getByRole('link')).toHaveText(['Talk to Brain', 'User Chats', 'Settings']);
+  await expect(row(page).getByRole('link')).toHaveText(['Talk to Brain', 'Use your agent', 'User Chats', 'Settings']);
   await expect(more(page)).toHaveCount(0);
   await expect(page.getByRole('textbox', { name: 'Message your designer' })).toBeVisible();            // /agent/design is Talk to Brain
-  for (const [key, heading, now] of [['conversations', 'User Chats', 'conversations'], ['quality', 'Tests', 'advanced/tests'], ['live', 'Settings', 'settings'],
+  for (const [key, heading, now] of [['conversations', 'User Chats', 'conversations'], ['quality', 'Tests', 'advanced/tests'], ['live', 'Use your agent', 'use'],
     ['knowledge', 'Settings', 'settings'], ['tools', 'Tools', 'advanced/tools'], ['versions', 'Settings', 'settings']] as const) {
     await page.goto(`/workspaces/${wid}/agent/${key}`);
     await expect(page.getByRole('heading', { name: heading, level: 2 }).first(), `/agent/${key} opens ${heading}`).toBeVisible();
@@ -59,22 +59,26 @@ test('slice 5: Files, Checks and Activity are Advanced sections for everyone, in
   }
 });
 
-test('Where it works: the live state is here as channel cards; an agent not live yet links to the review, where Go live stays the one confirmation', async ({ page }) => {
+test('Use your agent: the live state is here as four cards; an agent not live yet links to the review, where Go live stays the one confirmation', async ({ page }) => {
   const posts = await host(page, { review: review({ approval: { approved: true, rejected: false, event_id: 'ev' },
     deliver: { clicked: false, event_id: null, available: true, reasons: [] } }), live: live(), current: { resolved: null, version: 3 } });
   const bodies: Array<Record<string, unknown>> = [];
   await page.route('**/api/workspaces/*/designer/deliver', route => { bodies.push(route.request().postDataJSON()); return route.fulfill({ json: review({ approval: { approved: true, rejected: false, event_id: 'ev' },
     deliver: { clicked: true, event_id: 'ed', available: false, reasons: [] } }) }); });
-  await page.goto(`/workspaces/${wid}/agent/live`);
-  const panel = page.getByRole('region', { name: 'Your live agent' });
-  const chat = panel.getByRole('article', { name: 'Chat page' });
+  await page.goto(`/workspaces/${wid}/agent/live`);                                       // the old address opens the tab
+  await expect(page).toHaveURL(/\/agent\/use$/);
+  const cards = page.getByRole('group', { name: 'Ways to use this agent' });
+  const chat = cards.getByRole('article', { name: 'Chat page', exact: true });
   await expect(chat).toContainText('Not live yet');
   await expect(chat).toContainText('Version 3');
-  await expect(panel.getByRole('article', { name: 'Website widget' })).toContainText('Not set up yet');
-  await expect(panel.getByRole('article', { name: 'API' })).toHaveCount(0);   // the API is the Connect panel under these cards
-  await expect(panel.getByRole('article', { name: 'Instagram' })).toHaveCount(0);
-  // Ratchet (Opus review of ui/agent-page, important 1): no second Go live button here; the confirmation is bound to the exact version on the review card.
-  await expect(page.getByRole('button', { name: 'Go live', exact: true })).toHaveCount(0);
+  await expect(cards.getByRole('article', { name: 'Website widget', exact: true })).toContainText('Not set up yet');
+  await expect(cards.getByRole('article')).toHaveCount(4);                                // the chat page, the widget, the API and MCP; no Instagram
+  await expect(cards.getByRole('article', { name: 'Instagram' })).toHaveCount(0);
+  // Ratchet (Opus review of ui/agent-page, important 1): no second Go live button in the tab; the confirmation is bound to the exact version on
+  // the review card, and the page header's one Go live (a menu) is that card's own action.
+  await expect(page.locator('.agent-tab-content').getByRole('button', { name: 'Go live', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Go live', exact: true })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Go live', exact: true })).toHaveAttribute('aria-haspopup', 'dialog');
   await expect(chat.getByRole('link', { name: 'Review and go live' })).toHaveAttribute('href', `/workspaces/${wid}/agent/design`);
   await chat.getByRole('link', { name: 'Review and go live' }).click();
   await expect(page).toHaveURL(/\/agent\/design$/);
@@ -82,30 +86,32 @@ test('Where it works: the live state is here as channel cards; an agent not live
   await goLiveCard(page).getByRole('button', { name: 'Go live', exact: true }).click();
   await expect.poll(() => bodies.length).toBe(1);
   expect(bodies[0].spec_hash).toBe(HASH);
-  // "Ask the brain to set it up" fills the brain's composer; nothing is sent.
-  await page.goto(`/workspaces/${wid}/agent/live`);
-  await panel.getByRole('button', { name: 'Ask the brain to set it up' }).click();
+  // "Ask the brain to set it up" (in the widget tab) fills the brain's composer; nothing is sent.
+  await page.goto(`/workspaces/${wid}/agent/use`);
+  await page.getByRole('tab', { name: 'Website widget', exact: true }).click();
+  await page.getByRole('button', { name: 'Ask the brain to set it up' }).click();
   await expect(page.getByRole('textbox', { name: 'Message your designer' })).toHaveValue(/website widget/);
   expect(posts.filter(path => path.endsWith('/runs'))).toEqual([]);
 });
 
-test('Where it works for a live agent: the chat link with Copy link, the website snippet, Stop; and the Agent tab keeps a summary that links here', async ({ page }) => {
+test('Use your agent for a live agent: the chat link with Copy link, the website snippet, Stop; and the Agent tab keeps a summary that links here', async ({ page }) => {
   await viewAs(page, 'advanced');   // the review panel is Advanced's since slice 3
   await host(page, { review: review({ approval: { approved: true, rejected: false, event_id: 'ev' }, deliver: { clicked: true, event_id: 'ed', available: false, reasons: [] } }),
     live: liveNow({ snippet: `<script src="http://127.0.0.1:18470/widget.js" data-key="${KEY}" async></script>`, allowed_origins: ['http://127.0.0.1:18470'] }),
     current: { resolved: null, version: 2 } });
-  await page.goto(`/workspaces/${wid}/agent/live`);
-  const panel = page.getByRole('region', { name: 'Your live agent' });
-  await expect(panel.getByRole('link', { name: 'http://127.0.0.1:18470/chat' })).toBeVisible();
-  await expect(panel.getByRole('button', { name: 'Copy link' })).toBeVisible();
-  await expect(panel.getByRole('group', { name: 'Embed snippet' })).toContainText(`data-key="${KEY}"`);
-  await expect(panel.getByRole('button', { name: 'Stop' })).toBeVisible();
+  await page.goto(`/workspaces/${wid}/agent/use`);
+  const chat = page.getByRole('group', { name: 'Ways to use this agent' }).getByRole('article', { name: 'Chat page', exact: true });
+  await expect(chat.getByRole('link', { name: 'Open chat page' })).toHaveAttribute('href', 'http://127.0.0.1:18470/chat');
+  await expect(chat.getByRole('button', { name: 'Copy link' })).toBeVisible();
+  await expect(chat.getByRole('button', { name: 'Stop' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Website widget', exact: true }).click();
+  await expect(page.getByRole('group', { name: 'Embed snippet' })).toContainText(`data-key="${KEY}"`);
   await page.goto(`/workspaces/${wid}/agent/design`);
   const summary = page.getByRole('region', { name: 'Review your agent' }).getByRole('region', { name: 'Where it works' });
   await expect(summary).toContainText('Chat page (version 2)');
   await expect(summary).toContainText('Website: set up');
   await summary.getByRole('link', { name: 'Manage' }).click();
-  await expect(page).toHaveURL(/\/agent\/settings$/);   // slice 5: Where it works is Settings › Where people reach it
+  await expect(page).toHaveURL(/\/agent\/use$/);   // the chat page, the widget, the API and MCP are the Use your agent tab
 });
 
 test('the strip says which version is live and that a newer one is ready (owner, 2026-11-27; plan 2.2 row 11)', async ({ page }) => {

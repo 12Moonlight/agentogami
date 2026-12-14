@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 export type Theme = 'light' | 'warm' | 'dark' | 'system';
 const key = 'agentogami_theme';
 const changed = 'agentogami-theme-change';
-/** Design kit v2 (Lagoon): light paper is Studio's default (matching agentogami.com); a stored choice (light, warm, dark or system) wins.
+/** Indigo: light is Studio's default (matching agentogami.com); a stored choice (light, warm, dark or system) wins.
  * public/theme-init.js applies the same rule before the first paint. */
 function readTheme(fallback: Theme): Theme {
   try {

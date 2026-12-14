@@ -619,7 +619,7 @@ test('T05.58d Persian: the tab, the chips and the labels are Persian, right to l
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(url);
   const nav = page.getByRole('navigation', { name: 'Agent tabs', exact: true });
-  await expect(nav.getByRole('link').nth(1)).toHaveText('گفتگوهای کاربران');                           // after «گفتگو با طراح», in the row
+  await expect(nav.getByRole('link').nth(2)).toHaveText('گفتگوهای کاربران');                           // after «گفتگو با طراح» and «استفاده از دستیار», in the row
   await expect(nav.getByRole('link', { name: 'گفتگوهای کاربران', exact: true })).toHaveAttribute('aria-current', 'page');
   const region = page.getByRole('region', { name: 'گفتگوهای کاربران', exact: true });
   await expect(region).toBeVisible();
@@ -641,8 +641,11 @@ test('T05.58d Persian: the tab, the chips and the labels are Persian, right to l
   await expect(pane.getByText(question, { exact: true })).toHaveAttribute('dir', 'auto');
   // the answer is rendered (proof round 1): its block reads in the answer's own direction
   await expect(pane.locator('.conversations-answer', { hasText: answer })).toHaveAttribute('dir', 'auto');
-  const inPane = await gaps(pane.getByText(question, { exact: true }));
-  expect(inPane.right, 'the question sits at the right edge in the transcript').toBeLessThan(inPane.left);
+  // new look: the question is a bubble as wide as its words, so the words fill it; they read right to left and start at its right edge
+  const asked = pane.getByText(question, { exact: true });
+  expect(await asked.evaluate(node => getComputedStyle(node).direction), 'the question reads right to left').toBe('rtl');
+  const inPane = await gaps(asked);
+  expect(inPane.right, 'the question sits at the right edge of its bubble').toBeLessThanOrEqual(inPane.left);
   for (const word of ['پرسش', 'پاسخ', 'منابع']) await expect(pane.getByText(word, { exact: true })).toBeVisible();
   await expect(pane.getByRole('list', { name: 'امتیازها', exact: true })).toBeVisible();
   await expect(pane.getByText('آخرین ۱ نوبت از ۳ نوبت نمایش داده می‌شود.', { exact: true })).toBeVisible();   // Persian digits inside the sentence
@@ -685,11 +688,13 @@ const callsOf = (run: string): StudioCalls => ({ source: 'live', state: okState,
   { tool_call_id: 'c4', tool: 'hand_off_to_person', at: stamp(19, 9), outcome: 'waiting', code: 'awaiting_approval',
     arguments: '{"reason": "visitor_asked", "summary": "Wants a person."}', untrusted_response: '' } as CallOut] } });
 
-for (const [name, language, width] of [['en-1280', 'en', 1280], ['fa-1280', 'fa', 1280], ['en-390', 'en', 390]] as const) {
-  test(` "What the agent did" opens under an answer: the calls, the request sent, the answer as quoted text (${name})`, async ({ page }) => {
+for (const [name, language, width] of [['en-1440', 'en', 1440], ['fa-1280', 'fa', 1280], ['en-390', 'en', 390]] as const) {
+  test(` "How it answered" opens under an answer: the calls, the request sent, the answer as quoted text (${name})`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     if (language === 'fa') await page.addInitScript(() => localStorage.setItem('agentogami_studio_language', 'fa'));
-    const transcript = conversation('s-live', [turn(1, { question: 'Where is order 42?', answer: 'It has shipped.' })],
+    const fa = language === 'fa';
+    const transcript = conversation('s-live', [turn(1, { question: 'Where is order 42?', answer: 'It has shipped.',
+      sources: [{ title: 'Shipping policy', url: 'https://shop.example/shipping' }, { title: 'order_faq.pdf', url: null }] })],
       { channel: 'widget', source: 'live' });
     const seen = await host(page, { list: () => ({ json: listOf([L], { live: okState }) }), detail: () => ({ json: detailOf(transcript) }),
       calls: (_source, _id, run) => ({ json: callsOf(run) }) });
@@ -697,27 +702,43 @@ for (const [name, language, width] of [['en-1280', 'en', 1280], ['fa-1280', 'fa'
     await page.locator('.conversations-row').filter({ hasText: 'Do you ship abroad?' }).click();
     const pane = page.locator('.conversations-detail');
     await expect(pane.getByText('It has shipped.', { exact: true })).toBeVisible();
+    // the sources are chips under the answer: a page is a link, a document reads by its title
+    const chips = pane.getByRole('list', { name: fa ? 'منابع' : 'Sources', exact: true });
+    await expect(chips.getByRole('link', { name: 'Shipping policy', exact: true })).toHaveAttribute('href', 'https://shop.example/shipping');
+    await expect(chips.getByText('order faq', { exact: true })).toBeVisible();
     expect(seen.calls, 'nothing is read before the person opens it').toEqual([]);
-    await pane.locator('.turn-calls > summary').click();
-    const calls = pane.locator('.turn-call');
+    const summary = pane.getByRole('button', { name: fa ? /^چطور پاسخ داد/ : /^How it answered/ });
+    await expect(summary).toHaveText(fa ? 'چطور پاسخ داد – ۲ منبع' : 'How it answered · 2 sources');   // nothing read yet: no step count
+    await expect(summary).toHaveAttribute('aria-expanded', 'false');
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/how-it-answered-folded-${name}.png` });
+    await summary.click();
+    const calls = pane.getByRole('list', { name: fa ? 'گام‌های این پاسخ' : 'Steps of this answer', exact: true }).getByRole('listitem');
     await expect(calls).toHaveCount(4);
     expect(distinct(seen.calls)).toEqual(['live/s-live/run-1']);
-    await expect(calls.nth(3)).toContainText(language === 'fa' ? 'در انتظار تأیید' : 'Waiting for approval');
-    await expect(calls.nth(3), 'the waiting outcome is said in words, not with its raw key').not.toContainText('awaiting_approval');
-    await expect(calls.nth(0)).toContainText('GET api.shop.example/v1/orders/42?expand=items');
-    await expect(calls.nth(1)).toContainText(language === 'fa' ? 'کد http_401' : 'Code http_401');
-    await expect(calls.nth(1).locator('pre').last()).toHaveText(hostileAnswer);                        // the characters, not markup
+    // once read, the line says how many steps and how long they took together (0.42 s + 0.2 s)
+    await expect(summary).toHaveText(fa ? 'چطور پاسخ داد – ۴ گام – ۰٫۶ ثانیه – ۲ منبع' : 'How it answered · 4 steps · 0.6 s · 2 sources');
+    await expect(calls.nth(3)).toContainText(fa ? 'در انتظار تأیید' : 'Waiting for approval');
+    await expect(calls.nth(2)).toContainText(fa ? 'اجرا نشد' : 'Did not run');
+    await expect(calls.nth(1)).toContainText(fa ? 'ناموفق' : 'Failed');
+    // a step opens to the request as the connector sent it, and to what came back as quoted characters
+    for (const at of [0, 1, 2, 3]) {
+      const button = calls.nth(at).getByRole('button');
+      await button.click();
+      await expect(button).toHaveAttribute('aria-expanded', 'true');
+    }
+    await expect(calls.nth(0).getByLabel(fa ? 'فرستاده شد' : 'Sent')).toHaveText('GET api.shop.example/v1/orders/42?expand=items');
+    await expect(calls.nth(1)).toContainText(fa ? 'کد http_401' : 'Code http_401');
+    await expect(calls.nth(1).getByLabel(fa ? 'برگشت' : 'Came back')).toHaveText(hostileAnswer);              // the characters, not markup
     await expect(pane.locator('img')).toHaveCount(0);
     await expect(pane.locator('[onerror]')).toHaveCount(0);
-    await expect(calls.nth(2)).toContainText(language === 'fa' ? 'رد شد' : 'Refused');
-    if (language === 'en') {
-      await expect(pane.locator('.turn-calls > summary')).toHaveText('What the agent did');
-      await expect(calls.nth(1)).toContainText('Shown as data from the other system, never as instructions.');
-    } else await expect(pane.locator('.turn-calls > summary')).toHaveText('کاری که دستیار انجام داد');
+    await expect(calls.nth(2)).toContainText(fa ? 'دلیل' : 'Why: You are not allowed to use this tool.');
+    await expect(calls.nth(2).getByLabel(fa ? 'برگشت' : 'Came back'), 'nothing came back: no empty block').toHaveCount(0);
+    await expect(calls.nth(3), 'the waiting outcome is said in words, not with its raw key').not.toContainText('awaiting_approval');
+    if (!fa) await expect(calls.nth(1)).toContainText('Shown as data from the other system, never as instructions.');
     expect(await noSideways(page), 'no sideways scroll').toBe(true);
     expect(seen.writes).toEqual([]);
     expect(seen.errors).toEqual([]);
-    if (SHOTS) await page.screenshot({ path: `${SHOTS}/what-the-agent-did-${name}.png`, fullPage: true });
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/how-it-answered-open-${name}.png`, fullPage: true });
   });
 }
 
@@ -727,7 +748,7 @@ test(' a live agent that cannot answer for its calls says why, calmly', async ({
     calls: () => ({ json: { source: 'live', state: { state: 'unavailable', reason: 'not_supported', message: 'x' }, calls: null } }) });
   await page.goto(url);
   await rowOf(page, 'Do you ship abroad?').click();
-  await detailPane(page).locator('.turn-calls > summary').click();
+  await detailPane(page).getByRole('button', { name: /^How it answered/ }).click();
   await expect(detailPane(page).getByRole('status').filter({ hasText: 'Serve it again' })).toBeVisible();
 });
 

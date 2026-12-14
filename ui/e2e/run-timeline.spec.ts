@@ -56,6 +56,15 @@ const origin = 'http://127.0.0.1:5233';
 const line = (page: Page) => page.getByLabel('Run activity');
 const timeline = (page: Page) => page.getByLabel('Tool activity');
 const row = (page: Page, text: string) => timeline(page).getByRole('listitem').filter({ hasText: text }).first();
+/** A finished run's "How it answered" line under the answer (AnswerTrace), and its open list of steps. */
+const trace = (page: Page) => page.getByRole('button', { name: /^(How it answered|چطور پاسخ داد)/ });
+const traceSteps = (page: Page) => page.getByRole('list', { name: /^(Steps of this answer|گام‌های این پاسخ)$/ });
+/** True when `target` comes after the text `text` in the page (the trace under the answer, not above it). */
+async function below(page: Page, text: string, target: Locator) {
+  const handle = await target.elementHandle();
+  return page.getByText(text, { exact: true }).evaluate((answer, element) =>
+    Boolean(answer.compareDocumentPosition(element!) & Node.DOCUMENT_POSITION_FOLLOWING), handle);
+}
 
 /** Screenshots for the owner go to TIMELINE_SHOTS when it is set, else to the test's own output folder. */
 async function shot(page: Page, info: TestInfo, name: string, target?: Locator) {
@@ -68,11 +77,19 @@ async function shot(page: Page, info: TestInfo, name: string, target?: Locator) 
   await card.screenshot({ path, animations: 'disabled' });
 }
 
+/** The whole window, for the owner's look at "How it answered" in place (TIMELINE_SHOTS, else the test's own output folder). */
+async function pageShot(page: Page, info: TestInfo, name: string) {
+  const folder = process.env.TIMELINE_SHOTS;
+  if (folder) mkdirSync(folder, { recursive: true });
+  await page.screenshot({ path: folder ? join(folder, `${name}.png`) : info.outputPath(`${name}.png`), animations: 'disabled' });
+}
+
 async function advanced(page: Page) {
   await switchView(page, 'advanced');
 }
 
-test('a run streams in as a live timeline: the current step spins, finished steps get a check, the gap shows as thinking, and it folds when the run ends', async ({ page }) => {
+test('a run streams in as a live timeline: the current step spins, finished steps get a check, the gap shows as thinking, and it folds when the run ends', async ({ page }, info) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   const state = await host(page);
   const events = await stream(page, origin);
   try {
@@ -101,17 +118,35 @@ test('a run streams in as a live timeline: the current step spins, finished step
     events.done('t2', 'run_code', 2);
     state.status = 'completed'; state.output = 'Your agent is ready.';
     events.emit('run.completed', {}, 1);
-    await expect(line(page)).toContainText('Finished');
-    // A finished run folds to its one summary line; the steps are a click away.
-    await expect(timeline(page)).toBeHidden();
-    const summary = page.locator('.run-activity-details summary');
-    await expect(summary).toContainText('2 steps');
-    // Folded, the summary says what happened, in the past tense ("Read", never "Reading" once it is over).
-    await expect(page.locator('.run-activity-summary')).toHaveText('Read your website · Ran a script in the sandbox');
+    // A finished run is "How it answered" under the answer: one folded line, the steps a click away.
+    const summary = trace(page);
+    await expect(summary).toHaveText(/^How it answered · 2 steps · \d+(\.\d)? s$/);
+    await expect(summary).toHaveAttribute('aria-expanded', 'false');
+    await expect(line(page)).toHaveCount(0);      // the live line has gone; the card's own status says the turn finished
+    await expect(timeline(page)).toHaveCount(0);
+    await expect(traceSteps(page)).toHaveCount(0);
+    expect(await below(page, 'Your agent is ready.', summary), 'the trace sits under the answer').toBe(true);
+    await pageShot(page, info, 'trace-try-folded-1440');
     await summary.click();
-    await expect(page.locator('.run-activity-summary')).toHaveCount(0);
-    await expect(row(page, 'Ran a script in the sandbox')).toHaveAttribute('data-state', 'done');
-    await expect(row(page, 'Thinking')).toHaveCount(0);
+    await expect(summary).toHaveAttribute('aria-expanded', 'true');
+    // Opened: the steps in order, in the past tense ("Read", never "Reading" once it is over), the pause between them as a thought.
+    const steps = traceSteps(page).getByRole('listitem');
+    await expect(steps).toHaveCount(3);
+    await expect(steps.nth(0)).toContainText('Read your website');
+    await expect(steps.nth(0)).toContainText('Done');
+    await expect(steps.nth(0)).toContainText('3 s');
+    await expect(steps.nth(1)).toContainText(/Thought for [78] s/);
+    await expect(steps.nth(2)).toContainText('Ran a script in the sandbox');
+    await expect(steps.nth(2)).toHaveAttribute('data-state', 'done');
+    await expect(traceSteps(page)).not.toContainText('Thinking');
+    // A step opens to what it sent and what came back, as text.
+    const read = steps.nth(0).getByRole('button');
+    await expect(read).toHaveAttribute('aria-expanded', 'false');
+    await read.click();
+    await expect(read).toHaveAttribute('aria-expanded', 'true');
+    await expect(steps.nth(0).getByLabel('Sent')).toHaveText('https://bakery.example');
+    await expect(steps.nth(0).getByLabel('Came back')).toHaveText('ok');
+    await pageShot(page, info, 'trace-try-open-1440');
   } finally { await events.close(); }
 });
 
@@ -284,9 +319,14 @@ test('Persian mirrors the timeline and a phone shows it without sideways scrolli
     await expect(page.locator('.run-activity')).not.toContainText('·');
     state.status = 'completed'; state.output = 'تمام شد.';
     events.emit('run.completed', {}, 2);
-    await expect(line(page)).toContainText('پایان یافت');
-    await expect(page.locator('.run-activity-summary')).toBeVisible();     // folded: the summary joins its labels
-    await expect(page.locator('.run-activity')).not.toContainText('·');
+    // finished: "How it answered" in Persian, its parts joined by the message files' separator, never "·"
+    await expect(trace(page)).toContainText('چطور پاسخ داد');
+    await expect(trace(page)).toContainText('۳ گام');
+    await expect(trace(page)).not.toContainText('·');
+    await expect(trace(page)).toHaveAttribute('aria-expanded', 'true');   // a refused or cut-off step is never folded away
+    await expect(traceSteps(page).getByRole('listitem').nth(1)).toContainText('اجرا نشد');
+    await expect(traceSteps(page)).not.toContainText(/Did not run|Done|In progress/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll').toBe(true);
   } finally { await events.close(); }
 });
 
@@ -397,10 +437,16 @@ test('a run where every step was refused still has a summary line', async ({ pag
     events.emit('tool.denied', { run_id: 'native-run', tool_call_id: 'd1', tool: 'write_file', reason: 'denied' }, 1);
     state.status = 'completed'; state.output = 'Done without it.';
     events.emit('run.completed', {}, 2);
-    await expect(line(page)).toContainText('Finished');
-    await expect(timeline(page)).toBeHidden();
-    await expect(page.locator('.run-activity-summary')).toHaveText('Did not run');
-    await expect(page.locator('.run-activity-details summary')).toContainText('1 step');
+    await expect(trace(page)).toHaveText(/^How it answered · 1 step/);
+    await expect(trace(page)).toHaveAttribute('aria-expanded', 'true');   // a refused step is never folded away: it starts open
+    const refused = traceSteps(page).getByRole('listitem');
+    await expect(refused).toHaveCount(1);
+    await expect(refused).toHaveAttribute('data-state', 'skipped');
+    await expect(refused).toContainText('Updating a file');
+    await expect(refused).toContainText('Did not run');
+    await refused.getByRole('button').click();
+    await expect(refused).toContainText('Blocked, so it did not run. Nothing was changed.');
+    await expect(refused).not.toContainText(/write_file|denied/);   // Simple view: no tool name, no policy reason
   } finally { await events.close(); }
 });
 

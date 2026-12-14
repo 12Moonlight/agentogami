@@ -1,36 +1,39 @@
-/* Design tokens: design kit v2 (Lagoon), from packages/brand/tokens.css (the owner's kit; docs/design-kit-README.md).
-   Navy surfaces lit by living signals: teal (primary) = you can act, mint (success) = alive and healthy, iris (ai) = the brain,
-   and the iris-to-teal aura = the brain at work (one element per screen). Every colour is OKLCH; the hex in a comment is the sRGB value.
-   How the kit is applied here (docs/design-audit.md §2):
-   - The kit's `.dark` class is `:root[data-theme="dark"]`: the theme hook (ui/src/components/ui/theme.ts), the chat widget (ui/src/chat/styles.ts reads
-     the first `:root` block and the dark block by these selectors) and the contrast checker (ui/scripts/check-design-system.mjs) use it.
-     Dark is the default; a stored choice (light, dark, system) wins (ui/public/theme-init.js sets it before the first paint).
-   - Components use the kit's semantic names directly; shadcn's alias names (--muted as a fill, --accent, --secondary) are left out,
+/* Design tokens: the Indigo palette, from packages/brand/tokens.css (one source for Studio, the served chat page and the widget).
+   A quiet grey-white page, white panels and ONE strong action colour: indigo (primary) = you can act, magenta (ai) = the brain,
+   green (success) = alive and passed. The magenta-to-indigo aura = the brain at work (one element per screen).
+   Colours are sRGB hex (#rrggbb, or #rrggbbaa for a tint of a role colour), so the values read the same in the design file, the
+   contrast checker (ui/scripts/check-design-system.mjs) and the browser.
+   How the tokens are applied here:
+   - Dark is the theme hook `:root[data-theme="dark"]` (ui/src/components/ui/theme.ts); the chat widget (ui/src/chat/styles.ts reads
+     the first `:root` block and the dark block by these selectors) and the contrast checker use it too. Light is the default; a stored
+     choice (light, warm, dark, system) wins (ui/public/theme-init.js sets it before the first paint).
+   - Components use the semantic names directly; shadcn's alias names (--muted as a fill, --accent, --secondary) are left out,
      because --muted was this Studio's muted TEXT and a fill under the same name would be a trap.
-   - Five type sizes (the subset of the kit's scale the app uses; there is no marketing page) and the kit's weights 400/550/600/650.
-     Body text stays 16 px (REVIEW.md A2; the kit says 15): a field under 16 px makes a phone zoom, and the served chat and widget
-     read only the first :root block, so the size cannot depend on a media query there.
-   - The kit's raw brand scales and marketing utilities (display-hero, glow-hero, grain, bg-dots) are not needed and not included.
-   FONT: Mona Sans (wide titles via its width axis) and JetBrains Mono for IDs and logs, both OFL-1.1, self-hosted by @fontsource-variable
-   (ui/src/main.tsx). Mona Sans has no Arabic script: Persian falls through to the system stack after it. */
+   - Five type sizes: xs 13 px (hints, badges, IDs), sm 14 px (the body, labels, buttons, tables), md 16 px (the chat's message box and a
+     field on a phone, which must be 16 px so the page does not zoom), lg 18 px (section titles) and xl 24 px (page titles and big
+     figures); weights 400/550/600/650. No interface text is under 13 px.
+   FONT: Inter Variable for the interface; Mona Sans (wide titles via its width axis) only for big display titles through
+   --font-display; JetBrains Mono for IDs and logs. All OFL-1.1, self-hosted by @fontsource-variable (ui/src/main.tsx).
+   Vazirmatn carries Persian: neither Inter nor Mona Sans has Arabic script. */
 
 :root {
   color-scheme: light;
-  --font-sans: "Mona Sans Variable", "Vazirmatn Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Arabic", Tahoma, sans-serif;
+  --font-sans: "Inter Variable", "Vazirmatn Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Arabic", Tahoma, sans-serif;
+  --font-display: "Mona Sans Variable", "Inter Variable", "Vazirmatn Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Arabic", Tahoma, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", "Cascadia Code", Consolas, "Liberation Mono", monospace;
-  --text-xs: 0.75rem;
-  --text-sm: 0.8125rem;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
   --text-md: 1rem;
   --text-lg: 1.125rem;
-  --text-xl: 1.75rem;
+  --text-xl: 1.5rem;
   --leading-tight: 1.3;
-  --leading-body: 1.6;
+  --leading-body: 1.55;
   --leading-fa: 1.8;
   --weight-regular: 400;
   --weight-medium: 550;
   --weight-strong: 600;
   --weight-title: 650;
-  --title-stretch: 108%;
+  --title-stretch: 100%;
   --s-1: 0.25rem;
   --s-2: 0.5rem;
   --s-3: 0.75rem;
@@ -45,131 +48,142 @@
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out-cubic: cubic-bezier(0.65, 0, 0.35, 1);
-  --highlight: oklch(1 0 0 / 0.7);
-  --background: oklch(0.976 0.006 245); /* #f4f8fb */
-  --bg-sunken: oklch(0.960 0.007 245); /* #eef2f6 */
-  --code-bg: oklch(0.956 0.007 245); /* #ecf1f5 */
-  --surface-1: oklch(0.997 0.002 245); /* #fdfeff */
-  --surface-2: oklch(1.000 0.000 245); /* #ffffff */
-  --surface-3: oklch(0.946 0.008 245); /* #e9eef2 */
-  --foreground: oklch(0.220 0.050 262); /* #0d1a32 */
-  --muted-foreground: oklch(0.410 0.040 262); /* #3f4b60 */
-  --subtle-foreground: oklch(0.510 0.035 262); /* #5b667b */
-  --primary: oklch(0.500 0.086 192); /* #007270 */
-  --primary-hover: oklch(0.440 0.075 192); /* #005f5d */
-  --primary-foreground: oklch(1.000 0.000 0); /* #ffffff */
-  --primary-text: oklch(0.470 0.080 195); /* #006869 */
-  --primary-soft: oklch(0.500 0.086 192 / 0.1);
-  --primary-line: oklch(0.500 0.086 192 / 0.3);
-  --ai: oklch(0.600 0.170 293); /* #8667db */
-  --ai-solid: oklch(0.505 0.189 293); /* #6d44c4 */
-  --ai-solid-foreground: oklch(1.000 0.000 0); /* #ffffff */
-  --ai-text: oklch(0.480 0.190 293); /* #663cbc */
-  --ai-soft: oklch(0.505 0.189 293 / 0.08);
-  --ai-line: oklch(0.600 0.170 293 / 0.3);
-  --ai-glow: oklch(0.600 0.170 293 / 0.22);
-  --success: oklch(0.550 0.129 158); /* #008754 */
-  --success-text: oklch(0.450 0.105 158); /* #00663e */
-  --success-soft: oklch(0.550 0.129 158 / 0.1);
-  --success-line: oklch(0.550 0.129 158 / 0.25);
-  --warning: oklch(0.760 0.160 75); /* #eba002 */
-  --warning-text: oklch(0.500 0.110 65); /* #8d5406 */
-  --warning-soft: oklch(0.760 0.160 75 / 0.16);
-  --warning-line: oklch(0.760 0.160 75 / 0.4);
-  --destructive: oklch(0.600 0.200 25); /* #de3b3d */
-  --destructive-text: oklch(0.500 0.170 25); /* #b02a2d */
-  --destructive-soft: oklch(0.600 0.200 25 / 0.1);
-  --destructive-line: oklch(0.600 0.200 25 / 0.3);
-  --destructive-hover: oklch(0.600 0.200 25 / 0.18);
-  --border: oklch(0.250 0.030 245 / 0.12);
-  --border-strong: oklch(0.250 0.030 245 / 0.2);
-  --input: oklch(0.620 0.025 245); /* #7a8895 */
-  --ring: oklch(0.470 0.080 195); /* #006869 */
-  --syn-keyword: oklch(0.480 0.190 293);
-  --syn-string: oklch(0.450 0.105 158);
-  --syn-function: oklch(0.470 0.080 195);
-  --syn-number: oklch(0.520 0.117 65);
-  --syn-comment: oklch(0.530 0.030 255);
+  --highlight: #ffffffb3;
+  --background: #f6f7fb;
+  --bg-sunken: #f3f4f9;
+  --code-bg: #eff0f7;
+  --surface-1: #ffffff;
+  --surface-2: #ffffff;
+  --surface-3: #eef0fa;
+  --foreground: #111327;
+  --muted-foreground: #474b63;
+  --subtle-foreground: #5f6480;
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --primary-foreground: #ffffff;
+  --primary-text: #4338ca;
+  --primary-soft: #4f46e51a;
+  --primary-line: #4f46e54d;
+  --ai: #6d44c4;
+  --ai-solid: #6d44c4;
+  --ai-solid-foreground: #ffffff;
+  --ai-text: #6d44c4;
+  --ai-soft: #8667db1a;
+  --ai-line: #8667db4d;
+  --ai-glow: #8667db38;
+  --success: #0d9488;
+  --success-text: #0f766e;
+  --success-soft: #04ccc81f;
+  --success-line: #0d948840;
+  --warning: #f59e0b;
+  --warning-text: #b45309;
+  --warning-soft: #f59e0b1f;
+  --warning-line: #f59e0b66;
+  --destructive: #c81e1e;
+  --destructive-text: #b91c1c;
+  --destructive-soft: #c81e1e1a;
+  --destructive-line: #c81e1e4d;
+  --destructive-hover: #c81e1e2e;
+  --violet: #7c3aed;
+  /* The logo's own colours (lavender paper, turquoise agent). The brain glow uses them too. */
+  --brand-lavender: #b6a2ff;
+  --brand-lavender-deep: #6d44c4;
+  --brand-turquoise: #04ccc8;
+  --brand-turquoise-deep: #007270;
+  --border: #e4e6f0;
+  --border-strong: #cfd3e3;
+  --input: #80859f;
+  --ring: #4f46e5;
+  --syn-keyword: #6d44c4;
+  --syn-string: #0f766e;
+  --syn-function: #4338ca;
+  --syn-number: #b45309;
+  --syn-comment: #5f6480;
   --chart-1: var(--primary);
   --chart-2: var(--ai);
   --chart-3: var(--success);
   --chart-4: var(--warning);
   --chart-5: var(--input);
-  --elevation-card: inset 0 1px 0 0 var(--highlight), 0 1px 2px 0 oklch(0.2 0.02 260 / 0.06), 0 1px 1px 0 oklch(0.2 0.02 260 / 0.04);
-  --elevation-pop: 0 12px 32px -10px oklch(0.2 0.02 260 / 0.22), 0 2px 6px -2px oklch(0.2 0.02 260 / 0.12);
-  --elevation-modal: 0 24px 64px -16px oklch(0.2 0.02 260 / 0.3);
-  --scrim: oklch(0.2 0.02 260 / 0.38);
-  --glow-primary: 0 0 0 1px color-mix(in oklch, var(--primary) 40%, transparent), 0 6px 24px -6px color-mix(in oklch, var(--primary) 45%, transparent);
+  --elevation-card: 0 1px 2px 0 #1113270f;
+  --elevation-pop: 0 8px 24px -8px #11132733, 0 1px 3px 0 #1113271a;
+  --elevation-modal: 0 20px 48px -12px #1113273d;
+  --scrim: #11132761;
+  --glow-primary: 0 0 0 1px color-mix(in oklch, var(--primary) 40%, transparent), 0 4px 16px -6px color-mix(in oklch, var(--primary) 45%, transparent);
   --glow-ai: 0 0 0 1px color-mix(in oklch, var(--ai) 40%, transparent), 0 6px 24px -6px var(--ai-glow);
-  --gradient-surface: linear-gradient(180deg, color-mix(in oklch, var(--foreground) 2%, transparent), transparent 40%);
-  --gradient-signal: linear-gradient(135deg in oklch, var(--primary-text), var(--success-text));
-  --gradient-aura: linear-gradient(135deg in oklch, var(--ai), var(--primary));
+  --gradient-surface: none;
+  --gradient-signal: linear-gradient(135deg in oklch, var(--primary), var(--violet));
+  --gradient-aura: linear-gradient(135deg in oklch, var(--brand-turquoise), var(--brand-lavender), var(--primary));
   --chat-bg: var(--bg-sunken);
   --beam-rest: var(--input);
-  --beam-tail: var(--ai);
+  --beam-tail: var(--brand-lavender);
   --beam-head: var(--primary);
-  --beam-spark: var(--primary-text);
+  --beam-spark: var(--brand-turquoise);
   --burst: color-mix(in oklch, var(--primary) 45%, transparent);
-  --sheen: oklch(1 0 0 / 0.35);
+  --sheen: #ffffff59;
   --lift-edge: color-mix(in oklch, var(--primary) 45%, transparent);
   --chevron-down: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>");
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --highlight: oklch(1 0 0 / 0.06);
-  --background: oklch(0.168 0.040 262); /* #060e20 */
-  --bg-sunken: oklch(0.140 0.034 262); /* #030917 */
-  --code-bg: oklch(0.150 0.038 262); /* #040a1b */
-  --surface-1: oklch(0.205 0.044 262); /* #0c172b */
-  --surface-2: oklch(0.240 0.046 262); /* #131f35 */
-  --surface-3: oklch(0.278 0.048 262); /* #1b2840 */
-  --foreground: oklch(0.968 0.008 250); /* #f0f5fa */
-  --muted-foreground: oklch(0.800 0.022 255); /* #b5bfcc */
-  --subtle-foreground: oklch(0.680 0.030 258); /* #8d99ab */
-  --primary: oklch(0.765 0.131 192); /* #04ccc8 */
-  --primary-hover: oklch(0.835 0.108 192); /* #67dfdb */
-  --primary-foreground: oklch(0.168 0.040 262); /* #060e20 */
-  --primary-text: oklch(0.835 0.108 192); /* #67dfdb */
-  --primary-soft: oklch(0.765 0.131 192 / 0.12);
-  --primary-line: oklch(0.765 0.131 192 / 0.3);
-  --ai: oklch(0.765 0.132 293); /* #b6a2ff */
-  --ai-solid: oklch(0.505 0.189 293); /* #6d44c4 */
-  --ai-solid-foreground: oklch(1.000 0.000 0); /* #ffffff */
-  --ai-text: oklch(0.835 0.090 293); /* #cbbeff */
-  --ai-soft: oklch(0.765 0.132 293 / 0.12);
-  --ai-line: oklch(0.765 0.132 293 / 0.3);
-  --ai-glow: oklch(0.765 0.132 293 / 0.35);
-  --success: oklch(0.765 0.166 158); /* #31d189 */
-  --success-text: oklch(0.835 0.130 158); /* #78e3a8 */
-  --success-soft: oklch(0.765 0.166 158 / 0.12);
-  --success-line: oklch(0.765 0.166 158 / 0.25);
-  --warning: oklch(0.830 0.150 78); /* #fcba43 */
-  --warning-text: oklch(0.860 0.130 82); /* #fbc865 */
-  --warning-soft: oklch(0.830 0.150 78 / 0.12);
-  --warning-line: oklch(0.830 0.150 78 / 0.3);
-  --destructive: oklch(0.700 0.185 22); /* #fc6568 */
-  --destructive-text: oklch(0.800 0.114 24); /* #ffa09a */
-  --destructive-soft: oklch(0.700 0.185 22 / 0.12);
-  --destructive-line: oklch(0.700 0.185 22 / 0.3);
-  --destructive-hover: oklch(0.700 0.185 22 / 0.2);
-  --border: oklch(1.000 0.000 0 / 0.08);
-  --border-strong: oklch(1.000 0.000 0 / 0.14);
-  --input: oklch(0.505 0.052 262); /* #546583 */
-  --ring: oklch(0.765 0.131 192); /* #04ccc8 */
-  --syn-keyword: oklch(0.765 0.132 293);
-  --syn-string: oklch(0.835 0.130 158);
-  --syn-function: oklch(0.835 0.108 192);
-  --syn-number: oklch(0.830 0.150 78);
-  --syn-comment: oklch(0.660 0.030 262);
-  --elevation-card: inset 0 1px 0 0 var(--highlight), 0 1px 2px 0 oklch(0 0 0 / 0.3);
-  --elevation-pop: inset 0 1px 0 0 var(--highlight), 0 12px 32px -8px oklch(0 0 0 / 0.6), 0 2px 6px -2px oklch(0 0 0 / 0.4);
-  --elevation-modal: inset 0 1px 0 0 var(--highlight), 0 24px 64px -12px oklch(0 0 0 / 0.7);
+  --highlight: #ffffff0f;
+  --background: #0c0d1c;
+  --bg-sunken: #0a0b18;
+  --code-bg: #090a15;
+  --surface-1: #15172c;
+  --surface-2: #1b1e36;
+  --surface-3: #23264a;
+  --foreground: #f2f3fb;
+  --muted-foreground: #bfc2d8;
+  --subtle-foreground: #959ab5;
+  --primary: #5b54f0;
+  --primary-hover: #6962f5;
+  --primary-foreground: #ffffff;
+  --primary-text: #a5a9ff;
+  --primary-soft: #5b54f01a;
+  --primary-line: #7c78f54d;
+  --ai: #b6a2ff;
+  --ai-solid: #6d44c4;
+  --ai-solid-foreground: #ffffff;
+  --ai-text: #cbbeff;
+  --ai-soft: #8667db29;
+  --ai-line: #b6a2ff4d;
+  --ai-glow: #8667db66;
+  --success: #04ccc8;
+  --success-text: #67dfdb;
+  --success-soft: #04ccc81f;
+  --success-line: #04ccc840;
+  --warning: #fbbf24;
+  --warning-text: #fcd34d;
+  --warning-soft: #fbbf241f;
+  --warning-line: #fbbf244d;
+  --destructive: #f87171;
+  --destructive-text: #fca5a5;
+  --destructive-soft: #f871711f;
+  --destructive-line: #f871714d;
+  --destructive-hover: #f8717133;
+  --violet: #a78bfa;
+  --brand-lavender: #cbbeff;
+  --brand-lavender-deep: #8667db;
+  --brand-turquoise: #67dfdb;
+  --brand-turquoise-deep: #04ccc8;
+  --border: #272a48;
+  --border-strong: #383c62;
+  --input: #646a94;
+  --ring: #8c90ff;
+  --syn-keyword: #cbbeff;
+  --syn-string: #67dfdb;
+  --syn-function: #a5a9ff;
+  --syn-number: #fcd34d;
+  --syn-comment: #959ab5;
+  --elevation-card: 0 1px 2px 0 #00000052;
+  --elevation-pop: 0 8px 24px -8px #0000008c, 0 1px 3px 0 #00000066;
+  --elevation-modal: 0 20px 48px -12px #000000b3;
   --scrim: color-mix(in oklch, var(--background) 72%, transparent);
-  --glow-primary: 0 0 0 1px color-mix(in oklch, var(--primary) 35%, transparent), 0 6px 24px -6px color-mix(in oklch, var(--primary) 45%, transparent);
+  --glow-primary: 0 0 0 1px color-mix(in oklch, var(--primary) 35%, transparent), 0 4px 16px -6px color-mix(in oklch, var(--primary) 45%, transparent);
   --glow-ai: 0 0 0 1px color-mix(in oklch, var(--ai) 35%, transparent), 0 6px 24px -6px var(--ai-glow);
-  --gradient-surface: linear-gradient(180deg, oklch(1 0 0 / 0.035), oklch(1 0 0 / 0) 40%);
-  --beam-spark: oklch(0.895 0.068 192);
+  --gradient-surface: linear-gradient(180deg, #ffffff09, #ffffff00 40%);
+  --beam-spark: var(--brand-turquoise);
   --burst: color-mix(in oklch, var(--primary) 55%, transparent);
 }
 /* Persian letters join and carry marks above and below the line: small text a step larger, and more room between lines. */
-:root[dir="rtl"], [dir="rtl"] { --text-sm: 0.875rem; }
+:root[dir="rtl"], [dir="rtl"] { --text-xs: 0.875rem; --text-sm: 0.9375rem; }

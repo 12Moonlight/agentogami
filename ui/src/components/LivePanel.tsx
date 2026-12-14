@@ -1,5 +1,5 @@
 import { BellOff, ExternalLink, Globe, MessageSquare } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { paymentNeededEvent, type PaymentNeeded, type PaymentNeededCode } from '../api/paymentNeeded';
@@ -30,6 +30,11 @@ function NoticesOffLine({ workspaceId }: { workspaceId: string }) {
   if (!read.data || read.data.on) return null;
   return <p className="live-notices-off" role="note"><BellOff aria-hidden="true" strokeWidth={1.75} />{' '}
     {t('live.noticesOff')} <Link to="/inbox">{t('live.noticesOffLink')}</Link></p>;
+}
+
+/** One channel of the panel: a named article, or, inside the Use your agent tab (whose cards are the articles), a plain block. */
+function Channel({ bare, label, children }: { bare: boolean; label: string; children: ReactNode }) {
+  return bare ? <div className="live-channel">{children}</div> : <article className="live-channel" aria-label={label}>{children}</article>;
 }
 
 const MOVING = new Set(['starting', 'waiting', 'stopping']);
@@ -104,7 +109,10 @@ const TONE: Record<string, 'success' | 'danger' | 'warning' | 'neutral'> = {
  * state, link, Stop / Start again / Download), the Website widget (snippet, allowed websites, or "Not set up yet" with a button
  * that drafts a request to the brain), and Instagram as "Coming soon". The API is the Connect panel, drawn under these cards on the same tab. `goLive` is the Go live control for an agent that is
  * not live yet this panel links to the review card on the Agent tab, where Go live is, bound to the exact version (spec Q3 / * the one confirmation stays on the one screen; this panel adds no action and no second Go live button). */
-export function LivePanel({ workspaceId, onAsk }: { workspaceId: string; onAsk?: (text: string) => void }) {
+export function LivePanel({ workspaceId, onAsk, part }: { workspaceId: string; onAsk?: (text: string) => void;
+  /** `chat` or `widget`: only that channel's details, for the Use your agent tab, whose cards already show the chat link, its state, the public-link
+   * switch, Stop and Start. Without it, both channels as one block. */
+  part?: 'chat' | 'widget' }) {
   const t = useText();
   const num = useNumber();
   const host = useHostText();   // a host refusal (the export's) reads in the person's language
@@ -178,16 +186,19 @@ export function LivePanel({ workspaceId, onAsk }: { workspaceId: string; onAsk?:
     && ((live && view.snippet && !unpublished) || (view.status === 'failed' && view.can_start)));
   const [before, after] = t('live.sessionNote', { header: '\uE000' }).split('\uE000');   // the header name is one unbroken left-to-right word
   const header = <bdi dir="ltr" className="live-nowrap">X-Agentogami-Session</bdi>;
+  // In a part, the card above it on the Use your agent tab shows what the details would repeat.
+  const bare = part !== undefined;
+  const cardShows = part === 'chat';
   return <section className="live-panel live-channels" aria-label="Your live agent" aria-busy={busy !== '' || (view ? MOVING.has(view.status) : false)}>
-    <h3>{t('live.title')}</h3>
-    <p className="live-channels-intro">{t('agent.where.intro')}</p>
-    <div className="live-channel-grid">
-      <article className="live-channel" aria-label={t('agent.where.chat')}>
-        <h4><MessageSquare aria-hidden="true" strokeWidth={1.75} />{t('agent.where.chat')}</h4>
+    {!bare && <h3>{t('live.title')}</h3>}
+    {!bare && <p className="live-channels-intro">{t('agent.where.intro')}</p>}
+    <div className="live-channel-grid" data-part={part}>
+      {part !== 'widget' && <Channel bare={bare} label={t('agent.where.chat')}>
+        {!bare && <h4><MessageSquare aria-hidden="true" strokeWidth={1.75} />{t('agent.where.chat')}</h4>}
         {view && served ? <>
-          <p role="status"><Badge mark tone={linkOff ? 'neutral' : TONE[view.status] ?? 'neutral'}>{status}</Badge>
+          {!cardShows && <p role="status"><Badge mark tone={linkOff ? 'neutral' : TONE[view.status] ?? 'neutral'}>{status}</Badge>
             {view.step && view.status === 'starting' ? <> <span dir="auto" className="bidi-auto">{view.step}</span></> : null}
-            {view.version ? <> · {view.current ? t('live.thisVersion') : t('live.earlierVersion')}</> : null}</p>
+            {view.version ? <> · {view.current ? t('live.thisVersion') : t('live.earlierVersion')}</> : null}</p>}
           {/*  (B): the first chat failed because the AI provider refused the agent's account or key: said in the person's language */}
           {view.status === 'failed' && view.failure_reason === 'provider_auth' && <p role="alert">{t('live.failed.providerAuth')}</p>}
           {view.status === 'failed' && (view.failure_reason === 'byok_key_unavailable' || view.failure_reason === 'model_settings_refused')
@@ -206,7 +217,7 @@ export function LivePanel({ workspaceId, onAsk }: { workspaceId: string; onAsk?:
             {t('live.route.exception', { label: view.route.exception.label, card: view.route.exception.card, reason: view.route.exception.reason })}</p>}
           {!answering && view.route?.refused && <p role="status" dir="auto" className="bidi-auto">{t('live.route.refused')}</p>}
           {!answering && view.route?.managed && !view.route.refused && <p dir="auto" className="bidi-auto">{t('live.route.managedNote')}</p>}
-          {answering && view.chat_url && <><p>{t('live.chat')} <a href={view.chat_url} target="_blank" rel="noopener noreferrer" dir="ltr">{view.chat_url}</a></p>
+          {!cardShows && answering && view.chat_url && <><p>{t('live.chat')} <a href={view.chat_url} target="_blank" rel="noopener noreferrer" dir="ltr">{view.chat_url}</a></p>
             <div className="spec-review-actions">
               <a className="ui-button ui-button--secondary" href={view.chat_url} target="_blank" rel="noopener noreferrer">
                 <ExternalLink aria-hidden="true" strokeWidth={1.75} />{t('agent.where.openChat')}</a>
@@ -214,9 +225,9 @@ export function LivePanel({ workspaceId, onAsk }: { workspaceId: string; onAsk?:
                 {linkCopied ? t('agent.where.linkCopied') : t('agent.where.copyLink')}</Button></div></>}
           {/* the team agent's sentence is said once, by its team chat block below */}
           {unpublished && !(view.public_chat === 'internal' && view.audience === 'internal' && view.team_chat) && <p>{unpublished}</p>}
-          {answering && view.audience === 'internal' && <TeamChatAccess workspaceId={workspaceId} view={view} />}
-          {answering && view.audience === 'customer' && <PublicLinkSwitch workspaceId={workspaceId} view={view} />}
-          {answering && !view.chat_url && view.api_url && <p>{t('live.api')} <code dir="ltr">{view.api_url}</code></p>}
+          {!cardShows && answering && view.audience === 'internal' && <TeamChatAccess workspaceId={workspaceId} view={view} />}
+          {!cardShows && answering && view.audience === 'customer' && <PublicLinkSwitch workspaceId={workspaceId} view={view} />}
+          {!cardShows && answering && !view.chat_url && view.api_url && <p>{t('live.api')} <code dir="ltr">{view.api_url}</code></p>}
           {live && view.knowledge_chunks !== null && <p>{t('live.knowledge', { n: view.knowledge_chunks })}</p>}
           {live && <NoticesOffLine workspaceId={workspaceId} />}
           {view.refresh === 'running' && <p role="status" dir="auto" className="bidi-auto">{t('live.refresh.running')}</p>}
@@ -230,18 +241,18 @@ export function LivePanel({ workspaceId, onAsk }: { workspaceId: string; onAsk?:
           {answering && advanced && view.staff_token_file && <p>{t('live.staff')} <code dir="ltr">{view.staff_token_file}</code></p>}
           {/* Round-3 review: the host sends the paths only to the operator, so a client sees who to ask in either view. */}
           {answering && !(advanced && (view.identity_secret_file || view.staff_token_file)) && <p className="live-advanced-note">{t('live.advancedNote')}</p>}
-          {!live && view.status === 'not_live' && <p>{build.number !== null ? t('agent.where.chatNotVersion', { n: num(build.number) }) : t('agent.where.chatNot')}</p>}
-          {!live && view.status === 'not_live' && <p><Link to={`/workspaces/${encodeURIComponent(workspaceId)}/agent/design`}>{t('agent.where.review')}</Link></p>}
+          {!cardShows && !live && view.status === 'not_live' && <p>{build.number !== null ? t('agent.where.chatNotVersion', { n: num(build.number) }) : t('agent.where.chatNot')}</p>}
+          {!cardShows && !live && view.status === 'not_live' && <p><Link to={`/workspaces/${encodeURIComponent(workspaceId)}/agent/design`}>{t('agent.where.review')}</Link></p>}
           <div className="spec-review-actions">
-            {view.can_stop && <Button disabled={busy !== ''} onClick={() => void act('stop', () => stopLive(workspaceId))}>{t('live.stop')}</Button>}
+            {!cardShows && view.can_stop && <Button disabled={busy !== ''} onClick={() => void act('stop', () => stopLive(workspaceId))}>{t('live.stop')}</Button>}
             {(view.can_refresh || ((view.refresh === 'reverted' || view.refresh === 'mixed') && view.can_start)) && <Button variant="primary" disabled={busy !== ''}
               onClick={() => { setRefreshed(false); setAskRefresh(true); }}>{t(view.can_refresh ? 'live.refresh' : 'live.refresh.again')}</Button>}
-            {view.can_start && view.refresh !== 'reverted' && view.refresh !== 'mixed' && <Button variant="primary" disabled={busy !== ''} onClick={() => void act('start', () => startLive(workspaceId, view.allowed_origins))}>{t('live.start')}</Button>}
+            {!cardShows && view.can_start && view.refresh !== 'reverted' && view.refresh !== 'mixed' && <Button variant="primary" disabled={busy !== ''} onClick={() => void act('start', () => startLive(workspaceId, view.allowed_origins))}>{t('live.start')}</Button>}
           </div></>
-          : <><p role="status"><Badge>{t('live.status.off')}</Badge></p><p>{t('agent.where.unavailable')}</p></>}
-      </article>
-      <article className="live-channel" aria-label={t('agent.where.widget')}>
-        <h4><Globe aria-hidden="true" strokeWidth={1.75} />{t('agent.where.widget')}</h4>
+          : <>{!cardShows && <p role="status"><Badge>{t('live.status.off')}</Badge></p>}<p>{t('agent.where.unavailable')}</p></>}
+      </Channel>}
+      {part !== 'chat' && <Channel bare={bare} label={t('agent.where.widget')}>
+        {!bare && <h4><Globe aria-hidden="true" strokeWidth={1.75} />{t('agent.where.widget')}</h4>}
         {view && answering && view.snippet ? <>
           <div role="group" aria-label="Embed snippet">
             <p>{t('live.snippet')}</p>
@@ -265,7 +276,7 @@ export function LivePanel({ workspaceId, onAsk }: { workspaceId: string; onAsk?:
           onSave={items => act('starters', () => startLive(workspaceId, view!.allowed_origins, { starters: items }))} />}
         {startersOpen && view?.uploads !== undefined && <UploadsForm saved={view.uploads} signedIdentity={view.signed_identity} busy={busy !== ''}
           onSave={choice => act('uploads', () => startLive(workspaceId, view.allowed_origins, { uploads: choice }))} />}
-      </article>
+      </Channel>}
     </div>
     {live && advanced && <p className="live-session-note">{before}{header}{after}</p>}
     {error && <p role="alert" dir="auto" className="bidi-auto">{host.phrase(error)}</p>}

@@ -527,7 +527,7 @@ function Home({ revision }: { revision: number }) {
               )}
             </div>
             <div className="home-peek-head-actions">
-              <Link className="ui-button ui-button--quiet" to={`${talkPath(chosenMcpAgent.workspace_id)}?sheet=connect`}>
+              <Link className="ui-button ui-button--quiet" to={`/workspaces/${encodeURIComponent(chosenMcpAgent.workspace_id)}/agent/use`}>
                 <span>{t('home.peek.openConnect')}</span>
                 <ArrowUpRight aria-hidden="true" />
               </Link>

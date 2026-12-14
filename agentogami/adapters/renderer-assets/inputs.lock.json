@@ -4394,7 +4394,7 @@
   },
   "schema": 1,
   "sources": {
-    "THIRD_PARTY_NOTICES.md": "e9648472b1f00e01b6057198fe37c04e991ec513564176ae1414c380c29df8e6",
+    "THIRD_PARTY_NOTICES.md": "dbb872635b9e2f570c73a0399cde96c5ea42e6bf3923392e1b6e23d7ee64452e",
     "agentogami/adapters/egress_broker.py": "0ade7d395a5e13f620c0735eafd683acf848ee4319bff3f9076ba85eac746189",
     "agentogami/adapters/renderer-assets/Dockerfile": "779eda6be7a4605e93279b78a06731bc9a480cdc28a3dc3acae3b3705615ea6b",
     "agentogami/adapters/renderer-assets/Dockerfile.broker": "950585c9510fcd32b3bd8433de9e0a0bb28c253e1ad9edd3b82c0c1f02b546e4",

@@ -1,18 +1,18 @@
 /* The conversation's cards (Studio redesign slices 3 and 4). Tokens only. Open: a raised surface with a teal edge where the person can
    act; done: one quiet line with a tick. */
-.talk-card { display: grid; gap: .75rem; padding: 1rem 1.125rem; border: 1px solid var(--border); border-radius: var(--radius-sm);
-  background: var(--surface-1); box-shadow: var(--elevation-card); }
+.talk-card { display: grid; gap: .75rem; padding: 1rem 1.25rem; border: 1px solid var(--border); border-radius: var(--radius-lg);
+  background: var(--surface-1); }
 .talk-card > header { display: flex; align-items: center; gap: .75rem; }
-.talk-card > header h3 { font-size: var(--text-md); font-weight: var(--weight-strong); }
+.talk-card > header h3 { font-size: var(--text-sm); font-weight: var(--weight-strong); }
 .talk-card h4 { font-size: var(--text-sm); font-weight: var(--weight-strong); margin-bottom: .25rem; }
 .talk-card--open { border-color: var(--primary-line); }
-.talk-card--done { padding: .5rem .75rem; box-shadow: none; background: transparent; }
+.talk-card--done { padding: .5rem 0; border-color: transparent; background: transparent; }
 .talk-card-line { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; color: var(--muted-foreground); }
 .talk-card-line strong { color: var(--foreground); }
 .talk-card-line svg { width: 1rem; height: 1rem; }
 .talk-card-meta { color: var(--subtle-foreground); font-size: var(--text-sm); }
 .talk-card-big { display: flex; align-items: baseline; gap: .375rem; }
-.talk-card-big strong { font-size: var(--text-xl); font-weight: var(--weight-title); font-stretch: var(--title-stretch); line-height: 1; }
+.talk-card-big strong { font-size: var(--text-xl); font-weight: var(--weight-strong); font-stretch: var(--title-stretch); line-height: 1; }
 .talk-card-big span { color: var(--muted-foreground); }
 .talk-card-list { display: grid; gap: .25rem; padding-inline-start: 1.25rem; list-style: disc; color: var(--muted-foreground); font-size: var(--text-sm); }
 .talk-card-rows { display: grid; gap: .375rem; }

@@ -13,6 +13,7 @@ import { CopyAgentDialog } from './CopyAgentDialog';
 import { money } from './money';
 import { useViewMode } from '../store/viewMode';
 import '../chat/bidi.css';
+import './AgentHomeCard.css';
 
 function cost(value: Cost) { return money(value.amount, value.currency); }
 

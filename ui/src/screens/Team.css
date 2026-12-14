@@ -21,7 +21,7 @@
 .team-count { color: var(--subtle-foreground); font-size: var(--text-sm); }
 .nums { font-variant-numeric: tabular-nums; }
 .team-people { display: grid; list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-lg);
-  background: var(--surface-1); box-shadow: var(--elevation-card); }
+  background: var(--surface-1); }
 .team-person { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .75rem 1rem; min-width: 0; }
 .team-person + .team-person { border-top: 1px solid var(--border); }
 .team-person-who { display: grid; gap: .125rem; flex: 1 1 14rem; min-width: 0; }
@@ -29,7 +29,9 @@
 .team-person-who span { color: var(--subtle-foreground); font-size: var(--text-sm); }
 .team-agents { display: grid; gap: .75rem; list-style: none; margin: 0; padding: 0; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
 .team-agent { display: flex; align-items: center; gap: .75rem; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius-lg);
-  background: var(--surface-1); box-shadow: var(--elevation-card); color: var(--foreground); font-weight: var(--weight-strong); text-decoration: none; min-width: 0; }
+  background: var(--surface-1); color: var(--foreground); font-weight: var(--weight-strong); text-decoration: none; min-width: 0;
+  transition: border-color var(--dur-base), box-shadow var(--dur-base); }
+.team-agent:hover { border-color: var(--primary-line); box-shadow: var(--elevation-card); }
 .team-agent span { overflow-wrap: anywhere; }
 .team-agent:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .team-actions { display: flex; flex-wrap: wrap; gap: .75rem; }

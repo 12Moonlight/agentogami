@@ -330,7 +330,7 @@ export function SpecReviewCard({ workspaceId, onAsk, attached = [], decisions = 
           ? t(build.number !== null && live.data.current ? 'agent.live.summaryLive' : 'agent.live.summaryLiveBare',
             { n: num(build.number ?? 0), site: live.data.snippet ? t('agent.live.siteYes') : t('agent.live.siteNo') })
           : t('agent.live.summaryNot')}</p>
-        <Link to={`/workspaces/${encodeURIComponent(workspaceId)}/agent/live`}>{t('agent.live.manage')}</Link>
+        <Link to={`/workspaces/${encodeURIComponent(workspaceId)}/agent/use`}>{t('agent.live.manage')}</Link>
       </section>}
 
       <TechnicalDetails open={techOpen ?? (advanced || rawRecord)} onToggle={setTechOpen} title={t('agent.tech.title')} hint={t('agent.tech.hint')}>
@@ -371,7 +371,7 @@ function GoLiveState({ workspaceId, view, busy, onStart }: { workspaceId: string
       : view.reason && <LiveReason view={view} role={failed ? 'alert' : undefined} />}
     <div className="spec-review-actions">
       {view.can_start && <Button variant="primary" disabled={busy} onClick={onStart}>{t('live.start')}</Button>}
-      <Link className="ui-button ui-button--secondary" to={`/workspaces/${encodeURIComponent(workspaceId)}/agent/live`}>{t('review.goLiveWhere')}</Link>
+      <Link className="ui-button ui-button--secondary" to={`/workspaces/${encodeURIComponent(workspaceId)}/agent/use`}>{t('review.goLiveWhere')}</Link>
     </div>
   </div>;
 }

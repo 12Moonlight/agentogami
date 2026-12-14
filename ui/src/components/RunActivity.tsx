@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
+import { createPortal } from 'react-dom';
 import type { LiveTool } from '../hooks/useKernelRun';
 import { useViewMode } from '../store/viewMode';
 import { runOutcome } from '../runOutcome';
@@ -7,6 +8,8 @@ import { AgentAvatar, useTextLevel } from '@agentogami/brand';
 import { KIND_ICONS, toolKind } from './toolKinds';
 import { hasMessage, translate, useLanguage, useText, type MessageKey } from '../i18n';
 import { useNumber } from './hostPhrases';
+import { AnswerTrace } from './AnswerTrace';
+import { traceFromTools } from './traceRows';
 import './RunActivity.css';
 
 // Ported from codex@a956835d codex-rs/tui/src/status_indicator_widget.rs:76
@@ -120,17 +123,22 @@ export function Mark({ state, tool }: { state: LiveTool['state'] | 'thought' | '
  * Server-redacted previews and raw tool names show only in Advanced: the one switch in the user menu (05.27).
  * `waiting` is true while an approval card is open for this run: the saved status can lag a moment behind the card (M1, e2e lane B),
  * so the line follows the card as well as the status, and the timer stops with it. */
-export function RunActivity({ tools, status, connected, checking, waiting = false, headStartMs = 0, brain = false, readTotal, fold }: {
+export function RunActivity({ tools, status, connected, checking, waiting = false, headStartMs = 0, brain = false, readTotal, fold, traceSlot, sourceCount }: {
   tools: LiveTool[]; status: string; connected: boolean; checking: boolean; waiting?: boolean;
   /** How many documents this run was asked to read (the brain chat knows: it sent them). With it the working line says "Reading 3 of 8". */
   readTotal?: number;
-  /** A completed run folds to one small line under the reply ("2 steps · 3s · Saved") that opens to its steps, instead of a "Finished" line of its own.
-   * `saved` is the "Saved" badge (the caller shows it only for a status read from the saved record, never from the stream), or null. */
+  /** The caller folded a completed turn under its reply: its trace line ("How it answered · 2 steps · 3 s · Saved") carries `saved`, the
+   * "Saved" badge (the caller shows it only for a status read from the saved record, never from the stream), or null. */
   fold?: { saved: ReactNode };
   /** Design kit v2: the brain's own run (the designer) is drawn as the brain activity card, in iris; an agent's run stays neutral. */
   brain?: boolean;
   /** How old the run already was when this page first saw it (ms), so a reload does not restart the clock. */
   headStartMs?: number;
+  /** Where the finished run's "How it answered" goes: under the answer (Try it). Left out, it stays here; null, the place is not ready yet.
+   * One RunActivity either way, so its clock and its marks are not lost when the turn ends. */
+  traceSlot?: HTMLElement | null;
+  /** How many sources the finished answer cited, for its trace line. */
+  sourceCount?: number;
 }) {
   const { advanced } = useViewMode();
   const { language } = useLanguage();
@@ -221,9 +229,7 @@ export function RunActivity({ tools, status, connected, checking, waiting = fals
     return () => window.clearTimeout(timer);
   }, [brain, working, status]);
   const avatarState = celebrating ? 'done' : working ? (streaming ? 'speaking' : 'thinking') : 'idle';
-  // a completed turn that may fold shows its closed steps as "outcome not shown" (never done) (the one rule is `foldableSteps`, shared with Studio).
-  const folding = Boolean(fold) && status === 'completed' && mode === 'ended' && foldableSteps(tools, status);   // a failed, refused or cut-off step is never folded away
-  const rows = timeline(folding ? foldedSteps(tools) : tools, marks.current, activeMs, working, tool => label(tool, false));
+  const rows = timeline(tools, marks.current, activeMs, working, tool => label(tool, false));
   // The count names steps, not the "Thought for" rows between them; when only thoughts would be hidden nothing is cut.
   const hiddenSteps = rows.slice(0, Math.max(0, rows.length - LIVE_ROWS)).filter(item => item.kind !== 'thought').length;
   const limited = live && !showAll && hiddenSteps > 0;
@@ -284,23 +290,21 @@ export function RunActivity({ tools, status, connected, checking, waiting = fals
       </div>
     </li>;
   };
-  if (fold && folding) {
-    // One quiet line, not a bubble: "2 steps · 3s · Saved". The word "Done" is kept for a screen reader (the outcome table's label); the badge says Saved.
-    // A time the page never saw (a turn opened after it ended) is left out rather than shown as "0s".
+  if (mode === 'ended') {
+    // A finished turn is "How it answered" (AnswerTrace), the same trace as Try it and User chats: one line that opens to its numbered
+    // steps. A completed turn's closed steps read "outcome not shown" (never done); a turn that ended otherwise keeps "Run ended".
+    // A failed, refused or cut-off step is never folded away: such a trace starts open (the one rule is `foldableSteps`, shared with Studio).
+    // The time is the working time this page saw; a time it never saw (a turn opened after it ended) is left out rather than shown as 0.
     const ms = activeMs + headStartMs;
-    const parts: ReactNode[] = [];
-    if (tools.length > 0) parts.push(t(tools.length === 1 ? 'run.timeline.step' : 'run.timeline.steps', { n: number(tools.length) }));
-    if (ms >= 1000) parts.push(elapsed(ms / 1000, language));
-    if (fold.saved) parts.push(fold.saved);
-    const line = <>
-      <span className="run-visually-hidden">{t('run.status.completed')}. </span>
-      {parts.map((part, index) => <Fragment key={index}>{index > 0 && <span aria-hidden="true">{t('run.sep').trim()}</span>}<span>{part}</span></Fragment>)}</>;
-    return <div className="run-activity run-activity--folded" data-mode="ended" data-brain={brain || undefined} role="group" aria-label="Run summary">
-      {tools.length > 0 ? <details className="run-activity-details" open={open} onToggle={onToggle}>
-        <summary className="run-summary-line">{line}</summary>
-        <ol aria-label="Tool activity" className="run-timeline">{shown.map(row)}</ol>
-      </details> : <p className="run-summary-line">{line}</p>}
-    </div>;
+    const trace = <AnswerTrace steps={traceFromTools(status === 'completed' ? foldedSteps(tools) : tools, { marks: marks.current, endMs: activeMs, answered: status === 'completed' })}
+      seconds={ms >= 1000 ? ms / 1000 : undefined} sources={sourceCount} advanced={advanced} extra={fold?.saved ?? undefined}
+      defaultOpen={!foldableSteps(tools, status)} />;
+    const done = brain && celebrating
+      ? <p className="run-activity-now"><span className="run-avatar" aria-hidden="true"><AgentAvatar size={32} label="" state="done" levelRef={levelRef} /></span>
+        <span>{t('run.activity.finished')}</span></p> : null;
+    const body = <div className={`run-activity run-activity--trace${fold ? ' run-activity--folded' : ''}`} data-mode="ended" data-brain={brain || undefined} role="group" aria-label="Run summary">{done}{trace}</div>;
+    if (traceSlot === undefined) return body;
+    return traceSlot ? createPortal(body, traceSlot) : null;
   }
   return <div className="run-activity" data-mode={mode} data-brain={brain || undefined}>
     {/* The one live region: a screen reader hears the step change, not the timer's tick (aria-hidden). */}

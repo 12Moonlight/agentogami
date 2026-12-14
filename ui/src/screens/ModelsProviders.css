@@ -1,21 +1,33 @@
 /* Models & Providers (/settings/models), the provider test steps and the setup card. Tokens only. */
-.models-page { display: grid; align-content: start; gap: 2rem; width: 100%; max-width: 64rem; margin-inline: auto; padding: 2rem 1.5rem 3rem; min-width: 0; }
+.models-page { display: grid; align-content: start; gap: 2rem; width: 100%; max-width: 72rem; margin-inline: auto; padding: 2rem 1.5rem 3rem; min-width: 0; }
 .models-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 .models-head h1 { margin: 0; font-size: var(--text-xl); font-weight: var(--weight-title); font-stretch: var(--title-stretch); line-height: var(--leading-tight); }
 .models-head p { margin: .25rem 0 0; color: var(--muted-foreground); font-size: var(--text-sm); max-width: 65ch; }
 
 .models-section { display: grid; gap: 1rem; min-width: 0; }
-.models-section + .models-section { padding-top: 2rem; border-top: 1px solid var(--border); }
+/* the page: the providers on the left, who uses which model on the right (stacked on a narrow screen) */
+.models-layout { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: 2rem; align-items: start; }
+.models-main { display: grid; gap: 2rem; min-width: 0; }
+.models-aside { position: sticky; top: 1rem; min-width: 0; }
+.models-defaults-card { display: grid; gap: 1rem; padding: 1.25rem; border: 1px solid var(--border); border-radius: var(--radius-lg);
+  background: var(--surface-1); box-shadow: var(--elevation-card); min-width: 0; }
+.models-defaults-card h2 { margin: 0; font-size: var(--text-md); font-weight: var(--weight-strong); }
+.models-defaults-note { margin: -.5rem 0 0; color: var(--subtle-foreground); font-size: var(--text-sm); }
+.models-detail-list { display: grid; gap: .625rem; margin: 0; }
+.models-detail-list dt { color: var(--subtle-foreground); font-size: var(--text-xs); }
+.models-detail-list dd { display: flex; flex-wrap: wrap; gap: .125rem .75rem; margin: 0; color: var(--foreground); overflow-wrap: anywhere; }
+.models-detail-list dd span:not(.mono) { color: var(--muted-foreground); }
 .models-section-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .75rem 1rem; }
-.models-section-head h2 { margin: 0; font-size: var(--text-lg); font-weight: var(--weight-strong); }
+.models-section { scroll-margin-top: 1rem; }
+.models-section-head h2 { margin: 0; font-size: var(--text-md); font-weight: var(--weight-strong); }
 .models-section-head p { margin: .25rem 0 0; color: var(--subtle-foreground); font-size: var(--text-sm); max-width: 65ch; }
-.models-section .ui-tabs [role="tabpanel"] { padding-top: 1rem; }
-.models-section .ui-tabs [role="tabpanel"]:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; border-radius: var(--radius-md); }
 
 .models-panel { display: grid; gap: 1rem; min-width: 0; }
 .models-feature { display: flex; flex-wrap: wrap; align-items: center; gap: .875rem; padding: 1rem 1.25rem; border: 1px solid var(--border);
   border-radius: var(--radius-lg); background: var(--surface-1); box-shadow: var(--elevation-card); }
 .models-feature > div { flex: 1 1 16rem; min-width: 0; }
+.models-uses { display: flex; flex-wrap: wrap; gap: .375rem; margin: .5rem 0 0 !important; }
+.models-use { padding: .0625rem .5rem; border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--muted-foreground); font-size: var(--text-xs); }
 .models-feature h3 { margin: 0; font-size: var(--text-md); font-weight: var(--weight-strong); }
 .models-feature p { margin: .25rem 0 0; color: var(--muted-foreground); font-size: var(--text-sm); }
 
@@ -37,9 +49,13 @@
 .models-provider { display: grid; align-content: start; gap: .625rem; padding: 1rem 1.125rem; border: 1px solid var(--border); border-radius: var(--radius-lg);
   background: var(--surface-1); box-shadow: var(--elevation-card); min-width: 0; }
 .models-provider[data-connected] { border-color: var(--success-line); }
-.models-provider-top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.models-provider-top { display: flex; align-items: center; gap: .625rem; }
+.models-provider-top h3 { flex: 1 1 auto; }
+.models-provider-top .ui-icon-tile, .models-provider-top .ui-badge { flex: none; }
+.models-provider-top .ui-badge { white-space: nowrap; }
 .models-provider h3 { margin: 0; font-size: var(--text-md); font-weight: var(--weight-strong); min-width: 0; overflow-wrap: anywhere; }
-.models-slots { margin: 0; color: var(--subtle-foreground); font-size: var(--text-xs); }
+.models-slots { margin: 0; color: var(--muted-foreground); font-size: var(--text-sm); }
+.models-slots span { color: var(--subtle-foreground); }
 .models-provider-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-top: auto; padding-top: .25rem; }
 .models-provider-meta { display: flex; flex-wrap: wrap; gap: .25rem .75rem; color: var(--subtle-foreground); font-size: var(--text-xs); min-width: 0; }
 .models-provider-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
@@ -54,7 +70,7 @@
 .models-dialog-actions { margin-top: .25rem; }
 .models-dialog-actions .models-remove { margin-inline-end: auto; }
 
-.models-defaults { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.25rem; }
+.models-defaults { display: grid; gap: 1rem; }
 .models-save { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .625rem; }
 
 .models-reindex { display: grid; gap: .5rem; padding: 1rem 1.125rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); }
@@ -86,8 +102,11 @@
 .models-setup-actions svg { width: 1rem; height: 1rem; }
 .models-setup-close { flex: none; min-height: 2.5rem; min-width: 2.5rem; padding: 0; }
 
+@media (max-width: 63.99rem) {
+  .models-layout { grid-template-columns: minmax(0, 1fr); }
+  .models-aside { position: static; }
+}
 @media (max-width: 47.99rem) {
-  .models-defaults { grid-template-columns: 1fr; }
   .models-grid, .models-grid--wide { grid-template-columns: 1fr; }
 }
 @media (max-width: 37.49rem) {

@@ -1,24 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Check, Copy, ExternalLink, GitCompareArrows, Rocket } from 'lucide-react';
-import { ApiFixError, getApiAuthRevision, subscribe } from '../../api/client';
-import { clickDeliver, decideSpec, readReview, testOf, type ReviewCard } from '../../api/designerFlowClient';
-import { startLive, type LiveView } from '../../api/goLiveClient';
+import { testOf } from '../../api/designerFlowClient';
+import type { LiveView } from '../../api/goLiveClient';
 import { readImprovementHistory } from '../../api/improvementClient';
-import { useApiAuthRevision } from '../../hooks/useApiAuthRevision';
 import { useAuth } from '../../hooks/useAuth';
-import { useAfterBuildDecision } from '../../hooks/afterBuildDecision';
 import { useText, type MessageKey } from '../../i18n';
 import { builtState } from '../builtState';
 import { builtTestWords, notRunLine } from '../gradedCounts';
 import { useHostText, useNumber } from '../hostPhrases';
-import { liveRefusal, LiveRefusalNote, routeLine, routeRefusedStart, useLiveView } from '../LivePanel';
-import { keptNote, liveErrorLine } from '../liveErrorLine';
+import { liveRefusal, LiveRefusalNote, routeLine, routeRefusedStart } from '../LivePanel';
+import { keptNote } from '../liveErrorLine';
 import { LiveReason } from '../LiveReason';
 import { PublicLinkSwitch, TeamChatAccess } from '../LiveAccess';
-import { reviewInterval, useDesignerWorking } from '../StatusStrip';
+import { useDesignerWorking } from '../StatusStrip';
 import { useCurrentBuild } from '../versionName';
-import { useTurnStore } from '../../store/turnFacts';
+import { useGoLive, useGoLiveInHeader } from './useGoLive';
 import { Badge, Button, IconTile } from '../ui/primitives';
 import { useAgentLimits } from '../../hooks/useAgentLimits';
 import './cards.css';
@@ -37,32 +34,17 @@ import '../../chat/bidi.css';
  * the card says what to do in words only. */
 export function GoLiveCard({ workspaceId, onAskTest }: { workspaceId: string; onAskTest?: (request: string) => void }) {
   const t = useText();
-  const teamOn = useAuth().team;   // the team chat is for the people the owner invites, too
   const num = useNumber();
   const host = useHostText();
-  const revision = useApiAuthRevision();
-  const cache = useQueryClient();
-  const queryKey = ['designer-review', revision, workspaceId] as const;
-  const review = useQuery({ queryKey, retry: false, queryFn: ({ signal }) => readReview(workspaceId, signal),
-    refetchInterval: current => reviewInterval(current.state.data) });
-  // The review moves on when the host says so (a report saved, the design changed, a build approved): read it again at once.
-  useEffect(() => subscribe(`/api/workspaces/${encodeURIComponent(workspaceId)}/events`,
-    ['agent_built', 'eval_report', 'spec_current_changed', 'status_changed', 'gate_update'], () => { void cache.invalidateQueries({ queryKey }); }), [cache, workspaceId, revision]);
-  useAfterBuildDecision(() => { void cache.invalidateQueries({ queryKey }); });
-  const card = review.data;
-  const spec = card?.spec ?? null;
-  const live = useLiveView(workspaceId, spec !== null);
+  // the one click and Start again: the same action the agent page header's Go live menu uses (useGoLive)
+  const action = useGoLive(workspaceId, { follow: true });
+  const { card, spec, live, serving, improved, linkNotice, busy, error } = action;
+  // in the agent page the header holds the one primary go-live control; this card's button is the same action, as a secondary
+  const primary = useGoLiveInHeader() ? 'secondary' : 'primary';
   const build = useCurrentBuild(workspaceId);
   const limits = useAgentLimits(workspaceId);
-  const serving = live.data?.status === 'live' && !live.data.local;
-  const improved = Boolean(card && spec && serving && live.data?.current === false && !card.deliver.clicked && (card.deliver.available || card.can_approve));
   const history = useQuery({ queryKey: ['improvement-history', workspaceId], retry: false, enabled: improved,
     queryFn: ({ signal }) => readImprovementHistory(workspaceId, signal) });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const inFlight = useRef(false);
-  const alive = useRef(true);
-  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const designerWorking = useDesignerWorking(workspaceId);   // a hook: before any early return
   // "Keep version N": the person folds the offer for this exact version (this browser only; a newer version asks again).
   const keepKey = spec ? `agentogami:keep-version:${workspaceId}:${spec.spec_hash}` : '';
@@ -77,52 +59,12 @@ export function GoLiveCard({ workspaceId, onAskTest }: { workspaceId: string; on
     else if (liveNow && wasGoing.current) { wasGoing.current = false; setRevealed(true); }
   }, [card?.deliver.clicked, liveNow]);
   const [copied, setCopied] = useState(false);
-  const publishTurn = useTurnStore(state => state.publish);
 
   if (!card || !spec) return null;
-  const shownHash = spec.spec_hash;
   const n = build.number;
   const servedNumber = Number(live.data?.version?.version.match(/^v?(\d+)$/)?.[1] ?? NaN);
   const base = improved && Number.isFinite(servedNumber) ? servedNumber : null;
 
-  /** The person's one click: their approval of exactly this version when it is not approved yet, then their Go live on the same hash.
-   * `linkNotice`: the digest of the public link notice this card showed, sent with the click as the person's consent (the host then
-   * turns the public link on); only the card that shows the sentence passes it. */
-  async function goLive(current: ReviewCard, linkNotice: string | null = null) {
-    if (inFlight.current) return;
-    const started = getApiAuthRevision();
-    inFlight.current = true; setBusy(true); setError('');
-    try {
-      let next = current;
-      if (!next.approval.approved) {
-        next = await decideSpec(workspaceId, shownHash, 'confirm');
-        if (alive.current && started === getApiAuthRevision()) cache.setQueryData(queryKey, next);
-        if (next.spec?.spec_hash !== shownHash) { setError(t('card.golive.changed')); return; }
-      }
-      if (!next.deliver.available) { setError(next.deliver.reasons.map(host.phrase).join(' ') || t('card.golive.notReady')); return; }
-      next = await clickDeliver(workspaceId, shownHash, linkNotice);
-      if (alive.current && started === getApiAuthRevision()) cache.setQueryData(queryKey, next);
-      if (next.deliver.clicked) publishTurn(workspaceId, { deliveredAt: Date.now() });
-      void cache.invalidateQueries({ queryKey: ['golive', revision, workspaceId] });
-    } catch (reason) {
-      if (!alive.current || started !== getApiAuthRevision()) return;
-      setError(reason instanceof ApiFixError && reason.status === 409 ? t('card.golive.changed') : liveErrorLine(reason, t('review.error.confirm')));
-      void cache.invalidateQueries({ queryKey });
-    } finally { inFlight.current = false; if (alive.current) setBusy(false); }
-  }
-  async function restart(view: LiveView) {
-    if (inFlight.current) return;
-    const started = getApiAuthRevision();
-    inFlight.current = true; setBusy(true); setError('');
-    try {
-      const next = await startLive(workspaceId, view.allowed_origins);
-      if (alive.current && started === getApiAuthRevision()) cache.setQueryData(['golive', revision, workspaceId], next);
-    } catch (reason) {
-      if (!alive.current || started !== getApiAuthRevision()) return;
-      setError(liveErrorLine(reason, t('live.error')));
-      void cache.invalidateQueries({ queryKey: ['golive', revision, workspaceId] });
-    } finally { inFlight.current = false; if (alive.current) setBusy(false); }
-  }
   function keep(value: boolean) {
     setKept(value);
     try { if (value) localStorage.setItem(keepKey, '1'); else localStorage.removeItem(keepKey); } catch { /* storage is optional */ }
@@ -193,7 +135,7 @@ export function GoLiveCard({ workspaceId, onAskTest }: { workspaceId: string; on
       <header><IconTile icon={Rocket} /><div><h3>{version('card.golive.stoppedN', 'card.golive.stoppedBare', n)}</h3>
         <p role="status" className="talk-card-meta">{t('card.golive.stoppedLine')}</p></div></header>
       {view.reason && <LiveReason view={view} />}
-      {startable && <div className="talk-card-actions"><Button variant="primary" disabled={busy} onClick={() => void restart(view)}>{t('live.start')}</Button></div>}
+      {startable && <div className="talk-card-actions"><Button variant={primary} disabled={busy} onClick={() => void action.restart(view)}>{t('live.start')}</Button></div>}
       {askUntested}
       {errorLine}
     </section>;
@@ -206,7 +148,7 @@ export function GoLiveCard({ workspaceId, onAskTest }: { workspaceId: string; on
       {coded && view ? <LiveRefusalNote workspaceId={workspaceId} view={view} />
         : refusedStart ? <p role="status" dir="auto" className="bidi-auto">{t('live.route.refused')}</p>
         : view?.reason && <LiveReason view={view} role={failed ? 'alert' : undefined} />}
-      {startable && view && <div className="talk-card-actions"><Button variant="primary" disabled={busy} onClick={() => void restart(view)}>{t('live.start')}</Button></div>}
+      {startable && view && <div className="talk-card-actions"><Button variant={primary} disabled={busy} onClick={() => void action.restart(view)}>{t('live.start')}</Button></div>}
       {askUntested}
       {errorLine}
     </section>;
@@ -242,34 +184,40 @@ export function GoLiveCard({ workspaceId, onAskTest }: { workspaceId: string; on
       {managedNote}
       {refused ? <p role="status" dir="auto" className="bidi-auto">{t('live.route.refused')}</p>
         : <div className="talk-card-actions">
-          <Button variant="primary" disabled={busy} onClick={() => void goLive(card)}><Rocket aria-hidden="true" strokeWidth={1.75} />
+          <Button variant={primary} disabled={busy} onClick={() => void action.goLive(card)}><Rocket aria-hidden="true" strokeWidth={1.75} />
             {n !== null ? t(approved ? 'card.version.switchN' : 'card.version.approveSwitchN', { n: num(n) }) : t(approved ? 'card.version.switch' : 'card.version.approveSwitch')}</Button>
           <Button variant="quiet" disabled={busy} onClick={() => keep(true)}>{base !== null ? t('card.version.keepN', { n: num(base) }) : t('card.version.keep')}</Button></div>}
       {errorLine}
     </section>;
   }
-  // a customer agent whose link the person has not switched yet: the card says the link turns on with Go live, and the click is the consent
-  const linkNotice = live.data?.configured && live.data.audience !== 'internal' ? live.data.public_link_notice ?? null : null;
   return <section className="talk-card talk-card--open" aria-label="Go live" data-card="golive" aria-busy={busy}>
     <header><IconTile icon={Rocket} /><div><h3>{version('card.golive.readyN', 'card.golive.readyBare', n)}</h3>
       {testLine && <p className="talk-card-meta" dir="auto">{testLine}</p>}</div></header>
     {askTest}
-    {/* what going live gives, per audience: a team agent's team chat; a public agent's page and chat box, on with Go live when the
-        host offers the notice, else off until turned on */}
-    {live.data?.configured && (live.data.audience === 'internal'
-      ? live.data.team_chat === 'off' ? <p className="talk-card-meta">{t('live.team.off')}</p>
-        : <ul className="talk-card-list" aria-label={t('card.golive.gives')}><li>{t(teamOn ? 'card.golive.givesTeamWithTeam' : 'card.golive.givesTeam')}</li><li>{t('card.golive.givesTeamOnly')}</li></ul>
-      : <ul className="talk-card-list" aria-label={t('card.golive.gives')}><li>{t('card.golive.givesChat')}</li><li>{t('card.golive.givesWidget')}</li>
-        <li data-notice={linkNotice ? 'public-link' : undefined}>{t(linkNotice ? 'card.golive.givesPublic' : 'card.golive.givesOff')}</li>
-        {/* the approved design says its visitors attach documents, and the person has not chosen otherwise: they can from the start */}
-        {live.data.uploads_by_design && <li data-notice="visitor-documents">{t('card.golive.givesDocuments')}</li>}</ul>)}
+    <GoLiveGives view={live.data} linkNotice={linkNotice} />
     {offServer && <p className="talk-card-meta">{t('review.goLiveOffBefore')}</p>}
     {managedNote}
     {refused ? <p role="status" dir="auto" className="bidi-auto">{t('live.route.refused')}</p>
       : <div className="talk-card-actions">
-        <Button variant="primary" disabled={busy} onClick={() => void goLive(card, linkNotice)}><Rocket aria-hidden="true" strokeWidth={1.75} />
+        <Button variant={primary} disabled={busy} onClick={() => void action.goLive(card)}><Rocket aria-hidden="true" strokeWidth={1.75} />
           {t(approved ? 'review.goLive' : 'card.golive.approveAndGo')}</Button>
         {!offServer && <span className="talk-card-meta">{t('card.golive.usually')}</span>}</div>}
     {errorLine}
   </section>;
+}
+
+/** What going live gives, per audience: a team agent's team chat; a public agent's page and chat box, on with Go live when the host
+ * offers the notice (`linkNotice`: the click then carries it as the person's consent), else off until turned on. The Go live card and the
+ * header's Go live menu show the same sentences before the same click. */
+export function GoLiveGives({ view, linkNotice }: { view: LiveView | undefined; linkNotice: string | null }) {
+  const t = useText();
+  const teamOn = useAuth().team;   // the team chat is for the people the owner invites, too
+  if (!view?.configured) return null;
+  return view.audience === 'internal'
+    ? view.team_chat === 'off' ? <p className="talk-card-meta">{t('live.team.off')}</p>
+      : <ul className="talk-card-list" aria-label={t('card.golive.gives')}><li>{t(teamOn ? 'card.golive.givesTeamWithTeam' : 'card.golive.givesTeam')}</li><li>{t('card.golive.givesTeamOnly')}</li></ul>
+    : <ul className="talk-card-list" aria-label={t('card.golive.gives')}><li>{t('card.golive.givesChat')}</li><li>{t('card.golive.givesWidget')}</li>
+      <li data-notice={linkNotice ? 'public-link' : undefined}>{t(linkNotice ? 'card.golive.givesPublic' : 'card.golive.givesOff')}</li>
+      {/* the approved design says its visitors attach documents, and the person has not chosen otherwise: they can from the start */}
+      {view.uploads_by_design && <li data-notice="visitor-documents">{t('card.golive.givesDocuments')}</li>}</ul>;
 }

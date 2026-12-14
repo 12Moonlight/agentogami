@@ -17,8 +17,8 @@ import { isAuthFailure } from './SignInNeeded';
 import { useTurnFacts } from '../store/turnFacts';
 import { useLanguage, useText, type MessageKey } from '../i18n';
 import { elapsed } from './RunActivity';
-import { jumpToCard } from './cardJump';
-import { keptForAgent, nextStep, openCards, type StripFacts, type Target, type Words } from './nextStep';
+import { cardShown, jumpToCard } from './cardJump';
+import { besideHeader, keptForAgent, nextStep, openCards, type StripFacts, type Target, type Words } from './nextStep';
 import { KEEP_ON_PHONE } from './testWords';
 import { Badge, Button } from './ui/primitives';
 import './StatusStrip.css';
@@ -211,15 +211,35 @@ export function useStripFacts(workspaceId: string, { follow = false }: { follow?
   });
 }
 
+/** Whether the card `target` is on screen, followed as the page changes (a sheet tab opens, the sheet folds). */
+function useCardShown(target: Target | null): boolean {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (!target) { setShown(false); return; }
+    let frame = 0;
+    const check = () => { frame = 0; setShown(cardShown(target)); };
+    check();
+    const observer = new MutationObserver(() => { if (!frame) frame = requestAnimationFrame(check); });
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'class', 'data-state'] });
+    window.addEventListener('resize', check);
+    return () => { observer.disconnect(); window.removeEventListener('resize', check); if (frame) cancelAnimationFrame(frame); };
+  }, [target]);
+  return shown;
+}
+
 /** The one line under the agent's name: what is happening, what exists, and the one thing the person can do now (plan section 2.2). It
  * shows the true state; it is not a pipeline and asks nothing of the designer. Every action navigates: a jump to the card that decides, a
  * link, or words put in the message box for the person to send. Nothing here posts. */
-export function StatusStrip({ workspaceId, onFill }: { workspaceId: string; onFill: (text: string) => void }) {
+/** `goLiveInHeader`: the page's header holds the one go-live control (GoLiveMenu), so the strip says the state only and offers no second
+ * way to that click. */
+export function StatusStrip({ workspaceId, onFill, goLiveInHeader = false }: { workspaceId: string; onFill: (text: string) => void; goLiveInHeader?: boolean }) {
   const t = useText();
   const { language } = useLanguage();
   const facts = useStripFacts(workspaceId, { follow: true });
   const read = useAgentNext(workspaceId).data !== undefined;
-  const step = nextStep(facts);
+  const step = goLiveInHeader ? besideHeader(nextStep(facts)) : nextStep(facts);
+  // The card that decides is already on screen: its button is the page's one primary, and the strip's jump steps back to a pointer.
+  const cardOnScreen = useCardShown(step.action?.kind === 'jump' ? step.action.target : null);
   const navigate = useNavigate();
   const location = useLocation();
   const say = (words: Words) => t(words.key as MessageKey, words.vars);
@@ -269,11 +289,11 @@ export function StatusStrip({ workspaceId, onFill }: { workspaceId: string; onFi
       : action.kind === 'link'
       ? <Link className={`ui-button ${step.tone === 'you' ? 'ui-button--primary' : 'ui-button--secondary'} status-strip-action`}
         to={action.to === 'signin' ? '/' : action.to === 'billing' ? '/settings/billing' : action.to === 'inbox' ? '/inbox'
-          : action.to === 'team-chat' ? teamChatPath(workspaceId) : action.to === 'public-link' ? `${root}settings#public-link`
+          : action.to === 'team-chat' ? teamChatPath(workspaceId) : action.to === 'public-link' ? `${root}use#public-link`
           : `${root}conversations?outcome=unhappy`}>
         {label}<ArrowRight aria-hidden="true" strokeWidth={1.75} className="status-strip-arrow" /></Link>
       // A jump is navigation, so it is a link to the card (it never shares a button's name with the card that decides).
-      : action.kind === 'jump' ? <a href={`#card-${action.target}`} className={`ui-button ${step.tone === 'trouble' ? 'ui-button--secondary' : 'ui-button--primary'} status-strip-action`}
+      : action.kind === 'jump' ? <a href={`#card-${action.target}`} className={`ui-button ${step.tone === 'trouble' || cardOnScreen ? 'ui-button--secondary' : 'ui-button--primary'} status-strip-action`}
         onClick={event => { event.preventDefault(); jump(action.target); }}>{label}<ArrowRight aria-hidden="true" strokeWidth={1.75} className="status-strip-arrow" /></a>
       : <Button className="status-strip-action" variant="secondary" onClick={() => onFill(say(action.text))}>{label}</Button>)}
     {dock.length > 1 && <p className="status-strip-more">{t('strip.alsoWaiting', { n: dock.length - 1 })}</p>}

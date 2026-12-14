@@ -1,7 +1,7 @@
 /* REVIEW.md Phase B, B1 and its review: one row of tabs, never wrapped. Tokens only; logical properties (they follow the page's direction). */
 .agent-tabs-wrap { display: flex; align-items: stretch; flex-shrink: 0; border-bottom: 1px solid var(--border); --tabs-fade: 1.5rem; --tabs-to: right; }
 .agent-page[dir="rtl"] .agent-tabs-wrap { --tabs-to: left; }
-.agent-tabs { display: flex; flex: 1 1 0; min-width: 0; flex-wrap: nowrap; gap: .25rem; padding: .25rem .25rem 0; scroll-padding-inline: var(--tabs-fade); overflow-x: auto; white-space: nowrap; overscroll-behavior-x: contain;
+.agent-tabs { display: flex; flex: 1 1 0; min-width: 0; flex-wrap: nowrap; gap: 1.5rem; padding: .25rem 1rem 0; scroll-padding-inline: var(--tabs-fade); overflow-x: auto; white-space: nowrap; overscroll-behavior-x: contain;
   scrollbar-width: none;
   --fade-start: 0px; --fade-end: 0px;
   -webkit-mask-image: linear-gradient(to var(--tabs-to), transparent 0, black var(--fade-start), black calc(100% - var(--fade-end)), transparent 100%);
@@ -9,13 +9,18 @@
 .agent-tabs::-webkit-scrollbar { display: none; }
 .agent-tabs-wrap[data-edge-start] .agent-tabs { --fade-start: var(--tabs-fade); }
 .agent-tabs-wrap[data-edge-end] .agent-tabs { --fade-end: var(--tabs-fade); }
-.agent-tabs a { flex: none; display: flex; align-items: center; min-height: 2.75rem; padding: .5rem .75rem; border-block-end: 2px solid transparent; border-radius: var(--radius-md) var(--radius-md) 0 0;
-  font-size: var(--text-sm); color: var(--subtle-foreground); text-decoration: none; transition: color var(--dur-base), border-color var(--dur-base) var(--ease-out-quart), background-color var(--dur-fast); }
-.agent-tabs a:hover { background: var(--surface-3); color: var(--foreground); }
+/* New look: a tab is its word over a 2px line, no box: grey at rest, the line shows on hover, the chosen one is the action colour's line
+   under a strong word. The 44px hit area is the link's own height; the words sit on the page's start edge (the row's padding). */
+.agent-tabs a { flex: none; display: flex; align-items: center; min-height: 2.75rem; padding: .5rem 0; border-block-end: 2px solid transparent;
+  font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--muted-foreground); text-decoration: none; transition: color var(--dur-base), border-color var(--dur-base) var(--ease-out-quart); }
+.agent-tabs a:hover { color: var(--foreground); border-block-end-color: var(--border-strong); }
 /* The row clips what is outside it, so the focus ring is drawn inside the link (an outside ring would be cut at the bottom). */
 .agent-tabs a:focus-visible { outline-offset: -2px; }
 /* The chosen tab is an accent bar under its word (the bar is 3:1 or more against the page in both themes), and its word is the strong weight. */
 .agent-tabs a[aria-current="page"] { color: var(--foreground); border-block-end-color: var(--primary); font-weight: var(--weight-strong); }
+/* the bold word is wider than the regular one: every tab reserves the bold width, so choosing a tab never moves the row */
+.agent-tabs a::after { content: attr(data-label); content: attr(data-label) / ""; height: 0; overflow: hidden; visibility: hidden; font-weight: var(--weight-strong); pointer-events: none; }
+.agent-tabs a { flex-direction: column; align-items: flex-start; justify-content: center; }
 /* With a mouse and a row wider than the screen: a step button beside the row, in its own column (it never covers a tab's words). A finger
    swipes and a keyboard Tab brings the link it lands on into view, so touch and keyboard need none. */
 .agent-tabs-step { display: none; flex: none; width: 2.75rem; align-items: center; justify-content: center; padding: 0; border: 0; background: transparent; color: var(--primary-text); font-size: var(--text-lg); cursor: pointer; }
@@ -27,9 +32,9 @@
 }
 /* Agent page track (brief 2026-10-23): the "More" disclosure after the row. It is outside the scrolling row, so its list is never clipped. */
 .agent-tabs-more { position: relative; display: flex; flex: none; align-items: stretch; padding: .25rem .25rem 0; }
-.agent-tabs-more-button { display: flex; align-items: center; gap: .375rem; min-height: 2.75rem; padding: .5rem .75rem; border: 0; border-block-end: 2px solid transparent; border-radius: var(--radius-md) var(--radius-md) 0 0;
-  background: transparent; font: inherit; font-size: var(--text-sm); color: var(--subtle-foreground); cursor: pointer; transition: color var(--dur-base), border-color var(--dur-base) var(--ease-out-quart), background-color var(--dur-fast); }
-.agent-tabs-more-button:hover { background: var(--surface-3); color: var(--foreground); }
+.agent-tabs-more-button { display: flex; align-items: center; gap: .375rem; min-height: 2.75rem; padding: .5rem .75rem; border: 0; border-block-end: 2px solid transparent; border-radius: 0;
+  background: transparent; font: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--muted-foreground); cursor: pointer; transition: color var(--dur-base), border-color var(--dur-base) var(--ease-out-quart); }
+.agent-tabs-more-button:hover { color: var(--foreground); border-block-end-color: var(--border-strong); }
 .agent-tabs-more-button[aria-current="page"] { color: var(--foreground); border-block-end-color: var(--primary); font-weight: var(--weight-strong); }
 .agent-tabs-more-button svg.lucide { width: 1rem; height: 1rem; }
 .agent-tabs-more-button[aria-expanded="true"] svg.lucide { transform: rotate(180deg); }
@@ -41,3 +46,8 @@
 .agent-tabs-menu a:hover { background: var(--surface-3); }
 .agent-tabs-menu a[aria-current="page"] { background: var(--primary-soft); color: var(--primary-text); font-weight: var(--weight-strong); }
 @media (prefers-reduced-motion: reduce) { .agent-tabs-more-button svg.lucide { transition: none; } }
+/* Four destinations (Talk, Conversations, Use your agent, Settings) have to fit a 390 px phone without the row scrolling: tighter padding there. */
+@media (max-width: 479.98px) {
+  .agent-tabs { gap: 1rem; padding-inline: 1rem; }
+  .agent-tabs a, .agent-tabs-more-button { font-size: var(--text-xs); }
+}

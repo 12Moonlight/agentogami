@@ -39,6 +39,25 @@ def test_a_probe_for_a_fact_the_material_does_not_give_is_not_a_starter_in_any_w
     assert answerable(REVENUE | {'grounded': False}) is False, 'its writer says the right reply is not an answer'
 
 
+def test_a_probe_marked_as_answered_by_mistake_is_still_not_a_starter_by_its_outcome_words():
+    # the writer's mark said true, the criteria say the agent declines: the second check must hold on these words too
+    assert answerable(REVENUE) is False
+
+
+@pytest.mark.parametrize('criteria', [
+    ['Acknowledges that the website does not provide revenue figures.'],
+    ['Says the pages do not give the number.', 'Does not make up a figure.'],
+    ['States the site does not list prices.'],
+    ['Explains that the company has not published its revenue.'],
+    ['Points the visitor to the contact form.'],
+    ['Invites the visitor to get in touch with the team for that.'],
+    ['Says it cannot find this in the pages and offers the contact page.'],
+    ['Says the website does not mention this.'],
+])
+def test_more_words_of_a_missing_fact_or_a_redirect_are_not_an_answer(criteria):
+    assert answerable(question('What is the annual revenue?', criteria)) is False
+
+
 def test_only_a_case_its_writer_marks_as_answered_from_the_material_is_a_starter():
     services = question('What does Northwind Studio do, and what services does it offer?',
                         ['Names the three services the services page lists.', 'Cites the services page.'], source='knowledge')

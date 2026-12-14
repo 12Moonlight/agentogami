@@ -102,8 +102,8 @@ export function stateOf(f: StateFacts): StateWord {
   return f.built ? 'built' : 'draft';
 }
 
-/** What exists, in at most two short facts (never the designer's words). */
-function existsOf(f: StripFacts): Words[] {
+/** What exists, in at most two short facts (never the designer's words). The header's Go live menu says the built version's with it. */
+export function existsOf(f: StripFacts): Words[] {
   const out: Words[] = [];
   const live = serving(f);
   if (f.built && !(f.live?.status === 'live' && f.live.current)) {
@@ -225,4 +225,35 @@ export function nextStep(f: StripFacts): NextStep {
 export function keptForAgent<T>(workspaceId: string) {
   return (previous: T | undefined, query?: { queryKey: ReadonlyArray<unknown> }): T | undefined =>
     previous !== undefined && query?.queryKey[2] === workspaceId ? previous : undefined;
+}
+
+/** The agent page header's one go-live control, from the strip's own facts: `ready` (built, not live: "Go live"), `newer` (a newer built
+ * version than the live one: "Go live with version N"), `live` (nothing newer waits: a quiet state), the click's way to live (`going`,
+ * `requested` on a server that does not start agents, `failed`, `stopped`), `blocked` (built, neither click open yet) and `none` (nothing
+ * is built). It only names the state; the click itself is the Go live card's own action. */
+export type HeaderGoLive =
+  | { kind: 'none' } | { kind: 'ready'; version: number | null } | { kind: 'newer'; version: number | null; live: number | null }
+  | { kind: 'live'; version: number | null } | { kind: 'going' } | { kind: 'requested' } | { kind: 'failed' } | { kind: 'stopped' }
+  | { kind: 'blocked'; version: number | null };
+
+export function goLiveHeader(f: StripFacts): HeaderGoLive {
+  const built = f.built;
+  const live = f.live?.status === 'live';
+  if (built && !built.clicked && (built.canGoLive || built.approvable)) {
+    return live && f.live && !f.live.current ? { kind: 'newer', version: built.version, live: f.live.version } : { kind: 'ready', version: built.version };
+  }
+  if (built?.clicked && f.liveOff) return { kind: 'requested' };
+  if (built?.clicked && f.live && GOING.has(f.live.status)) return { kind: 'going' };
+  if (built?.clicked && f.live?.status === 'failed') return { kind: 'failed' };
+  if (built?.clicked && f.live?.status === 'stopped') return { kind: 'stopped' };
+  if (serving(f)) return { kind: 'live', version: live ? f.live!.version : f.live!.stillServing };
+  return built ? { kind: 'blocked', version: built.version } : { kind: 'none' };
+}
+
+/** The strip beside the header's Go live: the same words, without a second way to the go-live click (Go live, Start again, See what
+ * changed). Every other action stays, the team chat's one restart included (the header does not do it). */
+export function besideHeader(step: NextStep): NextStep {
+  const action = step.action;
+  const golive = action?.kind === 'jump' && (action.target === 'version' || (action.target === 'golive' && action.label.key !== 'strip.do.restart'));
+  return golive ? { ...step, action: null } : step;
 }

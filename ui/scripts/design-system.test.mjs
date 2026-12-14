@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { tmpdir } from 'node:os';
 import { cpSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
-import { checkDesignSystem, checkTokens, contrast, legacyFiles, readTokens, studioCss } from './check-design-system.mjs';
+import { checkDesignSystem, checkTokens, contrast, legacyFiles, parseColour, readTokens, studioCss } from './check-design-system.mjs';
 import { visibleTextProblems } from '../src/components/ui/plain-words.mjs';
 
 const root = resolve(import.meta.dirname, '..');
@@ -38,7 +38,7 @@ test('T05.23a checker rejects planted raw colour, inline style and faint contras
     assert.ok(checkDesignSystem(copy).some(error => error.includes('plain words')));
     rmSync(component);
     const tokens = resolve(copy, '../packages/brand/tokens.css');
-    writeFileSync(tokens, readFileSync(tokens, 'utf8').replace('--subtle-foreground: oklch(0.510 0.035 262)', '--subtle-foreground: oklch(0.95 0 0)'));
+    writeFileSync(tokens, readFileSync(tokens, 'utf8').replace('--subtle-foreground: #5f6480', '--subtle-foreground: #f2f2f2'));
     assert.ok(checkDesignSystem(copy).some(error => error.includes('light: subtle-foreground/')));
   } finally { rmSync(top, { recursive: true, force: true }); }
 });
@@ -84,9 +84,11 @@ test(' the Studio takes the brand and the tokens from packages/brand, keeps no c
 test('T05.23a contrast uses WCAG luminance and plain words catch supplied IDs', () => {
   assert.equal(contrast('#000000', '#ffffff'), 21);
   assert.equal(contrast('#777777', '#ffffff').toFixed(2), '4.48');
-  // design kit v2 writes OKLCH: white and black, and the kit's lagoon teal (#04ccc8) against its canvas (#060e20), palette.md §9.
+  // The Indigo tokens are hex (#rrggbb, or #rrggbbaa for a tint); OKLCH is still read: white and black, and the dark action colour against its canvas.
   assert.equal(contrast('oklch(1 0 0)', 'oklch(0 0 0)').toFixed(2), '21.00');
   assert.equal(contrast('oklch(0.765 0.131 192)', '#060e20').toFixed(1), contrast('#04ccc8', '#060e20').toFixed(1));
+  assert.equal(contrast('#ffffff', '#4f46e5').toFixed(1), '6.3', 'white on the light action colour');
+  assert.ok(parseColour('#4f46e51a').alpha > 0.09 && parseColour('#4f46e51a').alpha < 0.11, 'a tint carries its alpha');
   assert.deepEqual(visibleTextProblems('Agent workspace-123 BUILD DIRTY', ['workspace-123']), ['BUILD DIRTY', 'workspace-123']);
 });
 
@@ -118,16 +120,16 @@ const indexCss = studioCss(root); // the brand package's tokens.css, then index.
 test('Phase A1 control edges, the focus ring and the placeholder are checked (design kit v2 names)', () => {
   assert.deepEqual(checkTokens(indexCss), []);
   const plant = (from, to) => { assert.ok(indexCss.includes(from), from); return checkTokens(indexCss.replace(from, to)); };
-  assert.ok(plant('--input: oklch(0.620 0.025 245)', '--input: oklch(0.900 0.010 245)').some(error => error.includes('light: input/')),
+  assert.ok(plant('--input: #80859f', '--input: #e4e6f0').some(error => error.includes('light: input/')),
     'a pale control edge fails the 3:1 rule');
-  assert.ok(plant('--primary-soft: oklch(0.500 0.086 192 / 0.1)', '--primary-soft: oklch(0.500 0.086 192 / 0.9)').some(error => error.includes('primary/primary-soft')),
+  assert.ok(plant('--primary-soft: #4f46e51a', '--primary-soft: #4f46e5e6').some(error => error.includes('primary/primary-soft')),
     'the selected-tab bar must show against the tab fill');
-  assert.ok(plant('--ring: oklch(0.470 0.080 195)', '--ring: oklch(0.950 0.020 195)').some(error => error.includes('ring/')), 'a pale focus ring fails');
+  assert.ok(plant('--ring: #4f46e5', '--ring: #e4e6f0').some(error => error.includes('ring/')), 'a pale focus ring fails');
   assert.ok(plant('::placeholder { color: var(--subtle-foreground)', '::placeholder { color: var(--border)').some(error => error.includes('placeholder')),
     'a placeholder in a decor colour fails');
-  assert.ok(plant('--muted-foreground: oklch(0.410 0.040 262)', '--muted-foreground: oklch(0.800 0.020 262)').some(error => error.includes('muted-foreground/')),
+  assert.ok(plant('--muted-foreground: #474b63', '--muted-foreground: #c0c3d6').some(error => error.includes('muted-foreground/')),
     'muted text under 4.5:1 fails');
-  assert.ok(plant('--ai-text: oklch(0.835 0.090 293)', '--ai-text: oklch(0.400 0.090 293)').some(error => error.includes('dark: ai-text/')),
+  assert.ok(plant('--ai-text: #cbbeff', '--ai-text: #3b2a6e').some(error => error.includes('dark: ai-text/')),
     'the brain\'s text colour is checked in dark mode too');
   const dark = readTokens(indexCss);
   assert.ok(contrast(dark.dark.input, dark.dark['surface-1']) >= 3, 'dark control edge');
@@ -140,8 +142,30 @@ test('Phase A1 aliases resolve as the cascade does (dark overrides the light blo
   assert.equal(tokens.dark['beam-head'], tokens.dark.primary);
   assert.notEqual(tokens.light.foreground, tokens.dark.foreground);
 });
-test('design kit v2 step 4: shifting a hue (lagoon 192 -> 200, iris 293 -> 280) keeps every pair passing', () => {
-  const shifted = indexCss.replace(/(oklch\([\d.]+ [\d.]+ )192\b/g, '$1200').replace(/(oklch\([\d.]+ [\d.]+ )293\b/g, '$1280');
+test('Indigo palette: the roles are indigo for action, lavender for the brain, turquoise for live and passed', () => {
+  const { light, dark } = readTokens(indexCss);
+  assert.equal(light.primary, '#4f46e5'); assert.equal(light['primary-hover'], '#4338ca'); assert.equal(light['primary-text'], '#4338ca');
+  assert.equal(light.background, '#f6f7fb'); assert.equal(light['surface-1'], '#ffffff'); assert.equal(light['surface-3'], '#eef0fa');
+  assert.equal(light.ai, '#6d44c4'); assert.equal(light.success, '#0d9488'); assert.equal(light['success-text'], '#0f766e'); assert.equal(light.destructive, '#c81e1e');
+  assert.equal(dark.primary, '#5b54f0'); assert.equal(dark['primary-text'], '#a5a9ff'); assert.equal(dark.background, '#0c0d1c');
+  assert.equal(dark.ai, '#b6a2ff'); assert.equal(dark.success, '#04ccc8'); assert.equal(dark.destructive, '#f87171');
+  assert.notEqual(light.primary, light.ai, 'the action colour and the brain colour differ');
+  assert.equal(light['brand-lavender'], '#b6a2ff'); assert.equal(light['brand-turquoise'], '#04ccc8'); assert.equal(dark['brand-lavender'], '#cbbeff');
+});
+test('Indigo type: Inter is the interface font, Mona Sans only the display font, no interface text under 13 px', () => {
+  const { lightBlock } = readTokens(indexCss);
+  assert.match(lightBlock, /--font-sans:\s*"Inter Variable",\s*"Vazirmatn Variable"/, 'Inter first, Vazirmatn kept for Persian');
+  assert.match(lightBlock, /--font-display:\s*"Mona Sans Variable"/, 'Mona Sans is the display font');
+  assert.doesNotMatch(lightBlock.match(/--font-sans:[^;]+;/)[0], /Mona Sans/, 'Mona Sans is not in the interface stack');
+  for (const name of ['xs', 'sm', 'md', 'lg', 'xl']) {
+    const rem = Number(new RegExp(`--text-${name}:\\s*([\\d.]+)rem`).exec(lightBlock)?.[1]);
+    assert.ok(rem * 16 >= 13, `--text-${name} is at least 13 px`);
+  }
+  assert.match(lightBlock, /--text-sm: 0\.875rem;/, 'body is 14 px'); assert.match(lightBlock, /--text-md: 1rem;/, 'a phone field is 16 px'); assert.match(lightBlock, /--text-xl: 1\.5rem;/, 'page titles are 24 px');
+  assert.match(lightBlock, /--title-stretch: 100%;/, 'titles are not extra wide');
+});
+test('Indigo palette: shifting the action hue (indigo 277 -> 260) keeps the pairs that follow the hue passing', () => {
+  const shifted = indexCss.replace(/#4f46e5/g, '#3b6fe5').replace(/#4338ca/g, '#2f59c4');
   assert.notEqual(shifted, indexCss);
   assert.deepEqual(checkTokens(shifted), []);
 });
@@ -149,7 +173,7 @@ test('Phase A2 a font size outside the five tokens or a weight outside the kit\'
   assert.ok(checkTokens(indexCss + '\n.plant { font-size: 13px; }').some(error => error.includes('text size outside scale')));
   assert.ok(checkTokens(indexCss + '\n.plant { font-weight: 700; }').some(error => error.includes('font weight')));
   assert.deepEqual(checkTokens(indexCss + '\n.plant { font-weight: 550; } .other { font-weight: var(--weight-title); }'), []);
-  assert.match(indexCss, /--text-md: 1rem;/); assert.match(indexCss, /--text-xl: 1\.75rem;/);
+  assert.match(indexCss, /--text-sm: 0\.875rem;/); assert.match(indexCss, /--text-xl: 1\.5rem;/);
 });
 
 test('Phase A6 the brand has one source, the page title repeats it and no client string names Fable or agentogami', () => {
@@ -226,7 +250,7 @@ test('design kit v2: the chat copies whole shared rules from index.css, braces b
   const { sharedRules } = await import('../src/chat/sharedRules.ts');
   const shared = sharedRules(indexCss);
   assert.equal([...shared].filter(c => c === '{').length, [...shared].filter(c => c === '}').length, 'balanced braces');
-  assert.match(shared, /\.ui-button \{[^}]*min-height: 2\.5rem;[^}]*\}/, 'the multi-line .ui-button rule is copied whole');
+  assert.match(shared, /\.ui-button \{[^}]*min-height: 2\.25rem;[^}]*\}/, 'the multi-line .ui-button rule is copied whole');
   assert.match(shared, /\.ui-button--primary:hover:not\(:disabled\)/);
   assert.match(shared, /\.ui-markdown a \{/);
   assert.doesNotMatch(shared, /\.shell-topbar|\.dev-ui/, 'only the shared rules');

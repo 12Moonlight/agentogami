@@ -22,6 +22,9 @@
 /* A word is never cut letter by letter (that is what `anywhere` did to every narrow table cell): a value that is one piece stays on one line. */
 .operator-content .ui-badge, .operator-content .ui-button { white-space: nowrap; }
 .operator-content > p { color: var(--muted-foreground); }
+/* The content column beside the section links is about 45 rem at 1280 px; the tables here have five or six columns, so their cells are denser than the shared table's
+   (the Persian words, and Inter, are wider than the shared padding allows) and a table never needs a sideways scroll for a few pixels. */
+.operator-content .ui-table th, .operator-content .ui-table td { padding-inline: .5rem; }
 .operator-content h1 { font-size: var(--text-xl); font-weight: var(--weight-title); font-stretch: var(--title-stretch); line-height: var(--leading-tight); margin-top: 0; }
 .operator-content h2 { font-size: var(--text-lg); font-weight: var(--weight-strong); margin-top: 1.5rem; }
 .operator-content h3 { font-size: var(--text-md); font-weight: var(--weight-strong); }

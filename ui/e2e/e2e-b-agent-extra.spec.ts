@@ -271,7 +271,9 @@ for (const language of ['en', 'fa'] as const) {
     const links = await tabs.getByRole('link').evaluateAll(nodes => nodes.map(node => { const box = node.getBoundingClientRect(); return { top: Math.round(box.top), height: box.height }; }));
     expect(new Set(links.map(link => link.top)).size, 'one row of tabs').toBe(1);
     const row = await tabs.locator('.agent-tabs').evaluate(node => ({ scrolls: node.scrollWidth > node.clientWidth, overflowX: getComputedStyle(node).overflowX, wrap: getComputedStyle(node).flexWrap }));
-    expect(row).toEqual({ scrolls: false, overflowX: 'auto', wrap: 'nowrap' });   // slice 5: the three tabs fit 390 px in one row; a longer row would scroll, never wrap
+    // four tabs since Use your agent joined the row: in English they fit 390 px; the longer Persian words may scroll sideways, and the row never wraps
+    expect({ overflowX: row.overflowX, wrap: row.wrap }).toEqual({ overflowX: 'auto', wrap: 'nowrap' });
+    if (language === 'en') expect(row.scrolls, 'the English tabs fit 390 px').toBe(false);
     // the work starts above y=260
     const top = await page.locator('.blueprint-mobile-tabs').evaluate(node => node.getBoundingClientRect().top);
     expect(top).toBeLessThan(260);

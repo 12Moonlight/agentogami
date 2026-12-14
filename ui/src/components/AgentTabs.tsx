@@ -59,7 +59,7 @@ export function AgentTabs({ items: all, current }: { items: readonly AgentTab[];
       onClick={() => step('start')}><ChevronLeft strokeWidth={1.75} /></button>
     <div className="agent-tabs" ref={row} onScroll={measure}
       onFocus={event => event.target.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })}>{items.map(item =>
-      <Link key={item.key} to={item.href} aria-current={current === item.key ? 'page' : undefined}
+      <Link key={item.key} to={item.href} aria-current={current === item.key ? 'page' : undefined} data-label={item.label}
         {...(item.advanced ? english : {})}>{item.label}</Link>)}</div>
     <button type="button" tabIndex={-1} aria-hidden="true" title={t('agent.tabsLater')} className="agent-tabs-step agent-tabs-step--end" disabled={!edges.end}
       onClick={() => step('end')}><ChevronRight strokeWidth={1.75} /></button>

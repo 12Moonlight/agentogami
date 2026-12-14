@@ -6,10 +6,11 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { kernelRunClient } from '../api/kernelRunClient';
 import { keepSending, recallSending, recallSent, rememberSent } from '../api/sentMemory';
 import { ApiFixError, getApiAuthRevision, SessionBusyError } from '../api/client';
-import type { Citation, RunResult, StartBody } from '../api/generated';
+import type { RunResult, StartBody } from '../api/generated';
 import { QuestionRun } from '../components/QuestionRun';
 import { NativeApprovals } from '../components/NativeApprovals';
 import { RunActivity } from '../components/RunActivity';
+import { SourceChips } from '../components/AnswerTrace';
 import type { ReactNode } from 'react';
 import { useKernelRun } from '../hooks/useKernelRun';
 import { useRunCursor } from '../hooks/useRunCursor';
@@ -26,6 +27,7 @@ import { RunOutcomeNotice } from '../components/RunOutcomeNotice';
 import { isAuthFailure } from '../components/SignInNeeded';
 import { keptWorkInput, requiredWork, SwitchToWork, type WorkControls } from '../components/SwitchToWork';
 import { SavedBadge } from '../components/SavedBadge';
+import './RunConsole.css';
 
 const EXAMPLES_SHOWN = 3;
 
@@ -267,7 +269,8 @@ function WorkspaceConsole({ workspaceId, authRevision, embedded, starters = [], 
         {typeof location.state?.questionReply !== 'string' && <SentFiles names={sentFiles} />}</Card>}
       {onItsWay && !sentText && <Card aria-label="Your message" aria-busy="true"><StreamingMarkdown text={onItsWay} /><SentFiles names={onItsWayFiles} />
         <p role="status" className="ui-secondary">{busy ? t('console.sending') : t('console.notSentYet')}</p></Card>}
-      {!runId && !onItsWay && priorTurns.length === 0 && <div aria-label="Starter questions" className="native-starters">{examples.slice(0, moreExamples ? examples.length : EXAMPLES_SHOWN).map(question =>
+      {!runId && !onItsWay && priorTurns.length === 0 && <div aria-label="Starter questions" className="native-starters">
+        <p className="native-starters-title">{t('console.startersTitle')}</p>{examples.slice(0, moreExamples ? examples.length : EXAMPLES_SHOWN).map(question =>
         <Button key={question} dir="auto" onClick={() => { setText(question); composer.current?.focus(); }}>{question}</Button>)}
         {examples.length > EXAMPLES_SHOWN && <Button variant="quiet" aria-expanded={moreExamples} onClick={() => setMoreExamples(value => !value)}>
           {moreExamples ? t('try.fewerExamples') : t('try.moreExamples')}</Button>}</div>}
@@ -310,6 +313,7 @@ function NativeTurn({ workspaceId, runId, onRequestChanges, runParameter, onResu
   useEffect(() => { if (view.result) callback.current(view.result); }, [view.result]);
   const [stopping, setStopping] = useState(false);
   const [stopError, setStopError] = useState('');
+  const [traceSlot, setTraceSlot] = useState<HTMLDivElement | null>(null);
   const stopInFlight = useRef(false);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
@@ -333,9 +337,12 @@ function NativeTurn({ workspaceId, runId, onRequestChanges, runParameter, onResu
   const asking = !outcome.terminal && data.pending_approvals.length > 0;
   // M5: an interrupted run is not working (no timer, no Stop); it offers Resume.
   const idle = data.status === 'interrupted';
-  return <Card aria-label="Agent response">
+  const cited = data.status === 'completed' && typeof outcome.content === 'string' ? data.citations : null;
+  return <Card aria-label="Agent response" data-status={data.status}>
+    {/* Live, the steps stream in above the answer; once the turn is over they become "How it answered" under it (traceSlot). */}
     {!idle && (!outcome.terminal || view.tools.length > 0) && <RunActivity tools={view.tools} status={data.status}
-      connected={view.connection === 'open'} checking={view.checking} waiting={asking} headStartMs={view.headStartMs} />}
+      connected={view.connection === 'open'} checking={view.checking} waiting={asking} headStartMs={view.headStartMs}
+      traceSlot={traceSlot} sourceCount={cited?.length} />}
     {(outcome.terminal || !['admitted', 'running', 'waiting_approval'].includes(data.status))
       && <p role="status"><span>{statusWords(t, data.status, data.limit_reason, outcome.text)}</span> {outcome.saved && <SavedBadge status={data.status} />}</p>}
     <RunOutcomeNotice runId={runId} status={data.status} failure={view.failure} reason={view.failureReason} limit={data.limit_reason} onTryAgain={onTryAgain} onResumed={view.retry} />
@@ -346,10 +353,11 @@ function NativeTurn({ workspaceId, runId, onRequestChanges, runParameter, onResu
     <NativeApprovals runId={runId} approvalIds={data.pending_approvals} onRefresh={view.refresh} onRequestChanges={onRequestChanges} />
     {original && capability && !view.error && <SwitchToWork key={runId} {...work}
       original={original} capability={capability} workspaceId={workspaceId} authRevision={authRevision} />}
-    {questions ? <QuestionRun initialRunId={runId} embedded runParameter={runParameter} /> : <>
+    {questions ? <><QuestionRun initialRunId={runId} embedded runParameter={runParameter} /><div ref={setTraceSlot} /></> : <>
       {view.text && !outcome.terminal && <StreamingMarkdown text={view.text} />}
       {typeof outcome.content === 'string' && <StreamingMarkdown text={outcome.content} />}
-      {typeof outcome.content === 'string' && data.status === 'completed' && <RunSources sources={data.citations} label={t('console.sources')} />}
+      <SourceChips sources={cited} label={t('console.sources')} />
+      <div ref={setTraceSlot} />
       {!capability && outcome.content !== null && typeof outcome.content !== 'string' && <pre>{JSON.stringify(outcome.content, null, 2)}</pre>}
       {data.status === 'completed' && <FeedbackFlag runId={runId} />}
     </>}
@@ -357,25 +365,6 @@ function NativeTurn({ workspaceId, runId, onRequestChanges, runParameter, onResu
     {!outcome.terminal && !idle && <Button variant="danger" disabled={stopping || view.stopping} onClick={() => void stop()}>{stopping || view.stopping ? t('run.stopping') : t('run.stop')}</Button>}
     {stopError && <ErrorState title={t('run.stopNotConfirmedTitle')} description={stopError} />}
   </Card>;
-}
-
-/** P39 / P60: where a finished answer came from, the run's own `citations` (hosts/run_citations.py), listed the way the served
- * chat lists them (ui/src/chat/ChatView.tsx): a page is a link, a document is a name, well-formed sources only, at most eight.
- * Nothing is shown when the answer cited nothing. */
-function RunSources({ sources, label }: { sources: readonly Citation[] | null | undefined; label: string }) {
-  const shown = (sources ?? []).filter(each => !!each && typeof each.title === 'string' && each.title !== ''
-    && (each.url === null || typeof each.url === 'string')).slice(0, 8);
-  if (shown.length === 0) return null;
-  return <div className="native-sources">
-    <p className="native-sources-title">{label}</p>
-    <ul className="native-sources-list" aria-label={label}>
-      {shown.map((source, index) => <li key={`${index}:${source.url ?? source.title}`} className="native-source">
-        {source.url && /^https?:\/\//i.test(source.url)
-          ? <a href={source.url} target="_blank" rel="noopener noreferrer" dir="auto" className="native-source-link">{source.title}</a>
-          : <span dir="auto" className="native-source-name">{source.title}</span>}
-      </li>)}
-    </ul>
-  </div>;
 }
 
 /** The files a sent message carried, under it (the public chat page's list: a paperclip and each name in its own direction). */

@@ -296,15 +296,19 @@ test('item 8: a team agent\'s conversations are labelled team chat, with no raw 
   await expect(list.getByText('Your team').first()).toBeVisible();
 });
 
-test('item 8: Settings shows no model route in the Simple view, and a public agent whose link is off is not called "Live" there', async ({ page }) => {
+test('item 8: Settings shows no model route in the Simple view, and a public agent whose link is off is not called "Live" on the Use your agent tab', async ({ page }) => {
   const state = await journeyHost(page, 'live');
   moveTo(state, 'live');
   state.live = serving({ audience: 'customer', public_chat: 'ready', public_link: 'off', route: { kind: 'gateway', provider: null, region: null, scope: null, models: {}, exception: null, refused: false } });
   await page.goto(`/workspaces/${WS}/agent/settings`);
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('Model route', { exact: false })).toHaveCount(0);
+  // The chat page and its link moved from Settings to the Use your agent tab: a link that is off is said there, and the page is not called "Live".
+  await page.goto(`/workspaces/${WS}/agent/use`);
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('Your public link is off', { exact: false }).first()).toBeVisible();
   await expect(page.getByText(/Chat page · Live/)).toHaveCount(0);
+  await expect(page.getByText('Model route', { exact: false })).toHaveCount(0);
 });
 
 test('the re-score fixes in both themes, on a phone and in Persian', async ({ page }) => {

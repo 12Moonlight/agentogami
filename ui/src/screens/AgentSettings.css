@@ -1,8 +1,11 @@
 /* Settings and Advanced (Studio redesign slice 5). Tokens only. */
-.agent-settings { display: grid; gap: 1.25rem; width: 100%; max-width: 56rem; margin-inline: auto; padding: 1rem 0 3rem; }
-.agent-settings h2 { font-size: var(--text-lg); font-weight: var(--weight-strong); }
-.settings-block { display: grid; gap: 1rem; padding: 1rem 1.25rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); box-shadow: var(--elevation-card); }
-.settings-block > header { display: flex; align-items: center; gap: .75rem; }
+.agent-settings { display: grid; width: 100%; max-width: 48rem; margin-inline: auto; padding: 1rem 0 3rem; }
+.agent-settings h2 { margin-bottom: .5rem; font-size: var(--text-lg); font-weight: var(--weight-strong); }
+/* sections: a heading, a line under it, the content; a hairline between sections instead of a card for each */
+.agent-settings > * + * { padding-block: 1.5rem; border-top: 1px solid var(--border); }
+.agent-settings > h2 + * { border-top: 0; padding-top: .5rem; }
+.settings-block { display: grid; gap: 1rem; min-width: 0; }
+.settings-block > header { display: grid; gap: .25rem; }
 .settings-block h3 { font-size: var(--text-md); font-weight: var(--weight-strong); }
 .settings-block h4 { font-size: var(--text-sm); font-weight: var(--weight-strong); margin-bottom: .375rem; }
 .settings-note { color: var(--subtle-foreground); font-size: var(--text-sm); }
@@ -10,7 +13,7 @@
 .settings-list { display: grid; gap: .375rem; color: var(--muted-foreground); }
 .settings-list li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .settings-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
-.settings-danger { padding-top: 1rem; border-top: 1px solid var(--border); }
+.settings-danger { min-width: 0; }
 .settings-advanced { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; padding-top: 1rem; border-top: 1px solid var(--border); }
 .settings-advanced svg { width: 1rem; height: 1rem; }
 
@@ -32,3 +35,5 @@
 .settings-facts > div { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: baseline; justify-content: space-between; }
 .settings-facts dt { color: var(--muted-foreground); font-size: var(--text-sm); }
 .settings-facts dd { margin: 0; font-weight: var(--weight-strong); }
+/* the one line that says where the ways to reach the agent went */
+.agent-settings > .settings-reach-line { max-width: none; padding-block: 1rem; color: var(--muted-foreground); }

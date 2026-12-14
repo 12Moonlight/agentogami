@@ -6,8 +6,11 @@
   min-width: 0;
   min-height: 0;
   border-inline-start: 1px solid var(--border);
+  background: var(--surface-1);
   overflow: hidden;
 }
+/* a calm white sheet: no crease pattern behind the cards */
+.origami-sheet.origami-crease-surface { background-image: none; background-color: var(--surface-1); }
 
 .origami-sheet[data-dropping="true"],
 .designer-conversation[data-dropping="true"] {
@@ -29,7 +32,7 @@
   justify-content: space-between;
   gap: .5rem;
   flex: none;
-  padding: .375rem .75rem;
+  padding: .625rem 1rem;
   border-bottom: 1px solid var(--border);
   background: var(--surface-1);
 }
@@ -48,10 +51,10 @@
   min-height: 2.25rem;
   padding: .375rem .75rem;
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--muted-foreground);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   font-weight: var(--weight-medium);
   cursor: pointer;
   transition: background-color var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast);
@@ -63,9 +66,9 @@
 }
 
 .origami-sheet-tab[aria-selected="true"] {
-  background: var(--primary-soft);
-  border-color: var(--primary-line);
-  color: var(--primary-text);
+  background: var(--bg-sunken);
+  border-color: var(--border);
+  color: var(--foreground);
   font-weight: var(--weight-strong);
 }
 
@@ -86,7 +89,7 @@
 }
 
 .origami-sheet-tab[aria-selected="true"] .origami-tab-count {
-  background: var(--surface-1);
+  background: var(--primary-soft);
   color: var(--primary-text);
 }
 
@@ -94,21 +97,19 @@
   display: flex;
   flex-direction: column;
   flex: 1 1 0;
-  gap: .875rem;
+  gap: 1.25rem;
   min-height: 0;
   min-width: 0;
   overflow-y: auto;
-  padding: 1rem 1.25rem 1.5rem;
+  padding: 1.25rem 1.5rem 2rem;
 }
 
+/* A section of the sheet that holds panels of its own (Connect, Knowledge, what needs you): no frame, so there is never a box inside a box. */
 .origami-paper {
-  padding: 1rem 1.125rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-1);
-  box-shadow: var(--elevation-card);
+  padding: 0;
   min-width: 0;
 }
+.origami-paper + .origami-paper { padding-block-start: 1.25rem; border-top: 1px solid var(--border); }
 
 .origami-try-surface {
   display: flex;
@@ -116,11 +117,8 @@
   flex: 1 1 0;
   min-height: 0;
   min-width: 0;
-  margin: .875rem 1rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  margin: 0;
   background: var(--surface-1);
-  box-shadow: var(--elevation-card);
   overflow: hidden;
 }
 
@@ -130,11 +128,10 @@
   align-items: center;
   justify-content: space-between;
   gap: .5rem;
-  padding: .5rem .875rem;
+  padding: .5rem 1rem;
   border-bottom: 1px solid var(--border);
-  background: var(--surface-2);
   color: var(--muted-foreground);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
 }
 
 .origami-try-actions {

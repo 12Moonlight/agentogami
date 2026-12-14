@@ -33,21 +33,22 @@ async function conversations(page: Page) {
 }
 
 // ---- B1: the Agent page's tabs are one row that never wraps, and every tab can be reached --------------------------------------------
-// Studio redesign slice 5: the row holds three tabs, Talk, Conversations and Settings; everything technical is an Advanced section.
-for (const [label, size] of SIZES) for (const advanced of [false, true]) test(`B1 the agent tabs are one row of three that fits, and every tab is reachable (${label}, ${advanced ? 'Advanced' : 'Simple'})`, async ({ page }) => {
+// Studio redesign slice 5: four tabs in the order of an agent's life, Talk, Use your agent (chat page, widget, API, MCP), Conversations and Settings.
+// Everything technical is an Advanced section.
+for (const [label, size] of SIZES) for (const advanced of [false, true]) test(`B1 the agent tabs are one row of four that fits, and every tab is reachable (${label}, ${advanced ? 'Advanced' : 'Simple'})`, async ({ page }) => {
   await page.setViewportSize(size);
   await host(page, { advanced });
   await page.goto(`${base}/design`);
   const tabs = page.getByRole('navigation', { name: 'Agent tabs', exact: true });
   const links = tabs.getByRole('link');
-  await expect(links).toHaveCount(3, { timeout: 15_000 });   // the first page of a cold dev server can be slow
+  await expect(links).toHaveCount(4, { timeout: 15_000 });   // the first page of a cold dev server can be slow
   await expect(page.locator('.agent-tabs-more-button')).toHaveCount(0);
   const tops = await links.evaluateAll(nodes => nodes.map(node => Math.round(node.getBoundingClientRect().top)));
   expect(new Set(tops).size, 'one row of tabs, never wrapped').toBe(1);
   const scroller = tabs.locator('.agent-tabs');
-  expect(await scroller.evaluate(node => node.scrollWidth > node.clientWidth + 1), 'three tabs fit, even on a phone').toBe(false);
+  expect(await scroller.evaluate(node => node.scrollWidth > node.clientWidth + 1), 'four tabs fit, even on a phone').toBe(false);
   const names = await links.allInnerTexts();
-  expect(names).toEqual(['Talk to Brain', 'User Chats', 'Settings']);
+  expect(names).toEqual(['Talk to Brain', 'Use your agent', 'User Chats', 'Settings']);
   for (const name of names) {
     await tabs.getByRole('link', { name, exact: true }).click();
     await expect(tabs.getByRole('link', { name, exact: true })).toHaveAttribute('aria-current', 'page');
@@ -72,7 +73,7 @@ test('B1 the tab row mirrors in Persian: the first tab is at the right', async (
   await page.goto(`${base}/design`);
   const tabs = page.getByRole('navigation', { name: 'Agent tabs', exact: true });
   const links = tabs.getByRole('link');
-  await expect(links).toHaveCount(3);
+  await expect(links).toHaveCount(4);
   const first = await box(links.first()), last = await box(links.last());
   expect(first.x).toBeGreaterThan(last.x);
   expect(await noSideways(page)).toBe(true);
@@ -348,7 +349,8 @@ test('B7 on a phone every link, button, field and fold is at least 44 by 44 px (
   await expect(page.locator('.blueprint-tile').first()).toBeVisible();
   for (const found of await smallTargets(page)) problems.push(`design (Agent pane): ${found}`);
   await page.goto(`${base}/advanced/feedback`);
-  if (await page.locator('.feedback-fold button').isVisible()) await page.locator('.feedback-fold button').click();
+  await expect(page.locator('.feedback-fold button')).toBeVisible();   // the settings load first: a fold read before they arrive is not yet there to open
+  if ((await page.locator('.feedback-fold button').getAttribute('aria-expanded')) === 'false') await page.locator('.feedback-fold button').click();
   await expect(page.getByRole('switch')).toBeVisible();
   for (const found of await smallTargets(page)) problems.push(`advanced feedback (open): ${found}`);
   await page.goto(`${base}/conversations`);

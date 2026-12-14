@@ -1,6 +1,6 @@
 /* The status strip (Studio redesign slice 2): one line under the agent's name. Tokens only. */
 .status-strip { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .875rem; width: 100%; padding: .625rem .875rem;
-  border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); box-shadow: var(--elevation-card); }
+  border: 1px solid transparent; border-radius: var(--radius-lg); background: var(--bg-sunken); }
 .status-strip[aria-busy="true"] { min-height: 2.75rem; }
 .status-strip[data-tone="you"] { border-color: var(--primary-line); }
 .status-strip[data-tone="trouble"] { border-color: var(--warning-line); }

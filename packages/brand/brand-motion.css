@@ -1,32 +1,26 @@
 /* ==========================================================================
    agentogami · folded-a lettermark, crane illustration, motion & avatar
-   Uses exclusively Lagoon design tokens from packages/brand/tokens.css:
+   Uses exclusively the Indigo design tokens from packages/brand/tokens.css:
    light values on :root, dark values on :root[data-theme="dark"].
    Every animation stops under "Reduce motion".
    ========================================================================== */
 
 @layer components {
   :root {
-    --bm-paper-light: var(--ai);
-    --bm-paper-dark: var(--ai-solid);
-    --bm-agent-light: var(--primary);
-    --bm-agent-dark: var(--primary-text);
+    --bm-paper-light: var(--brand-lavender);
+    --bm-paper-dark: var(--brand-lavender-deep);
+    --bm-agent-light: var(--brand-turquoise);
+    --bm-agent-dark: var(--brand-turquoise-deep);
     --bm-done: var(--success);
     --bm-disc: var(--surface-2);
     --bm-disc-edge: var(--border-strong);
-    --bm-ring-from: var(--ai);
-    --bm-ring-to: var(--primary);
+    --bm-ring-from: var(--brand-turquoise);
+    --bm-ring-to: var(--brand-lavender);
     --bm-wordmark: var(--foreground);
     --bm-hover-time: var(--dur-fast, 120ms);
     --bm-ease-hover: var(--ease-out-quart, cubic-bezier(.25, 1, .5, 1));
     --bm-ease-out: var(--ease-out-expo, cubic-bezier(.16, 1, .3, 1));
     --bm-ease-pop: cubic-bezier(.34, 1.56, .64, 1);
-  }
-  :root[data-theme="dark"] {
-    --bm-paper-light: var(--ai-text);
-    --bm-paper-dark: var(--ai);
-    --bm-agent-light: var(--primary-text);
-    --bm-agent-dark: var(--primary);
   }
 
   /* ---------- shared mark tokens ---------- */
@@ -67,7 +61,7 @@
   /* Speaking: beats with voice level (--bm-level written by SpeakingRing) */
   .bm-agentogami[data-state="speaking"] .bm-agent { transform: scale(calc(1 + var(--bm-level, .4) * .22)); transition: transform 80ms linear; }
 
-  /* Done (agent live / task finished): turns mint with a crease burst */
+  /* Done (agent live / task finished): turns green with a crease burst */
   .bm-agentogami[data-state="done"] .bm-agent { animation: bm-pop .6s ease-out both; }
   .bm-agentogami[data-state="done"] .bm-agent .bm-al,
   .bm-agentogami[data-state="done"] .bm-agent .bm-ad { fill: var(--bm-done); }

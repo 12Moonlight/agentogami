@@ -11,7 +11,6 @@ import { ADVANCED, ENGLISH_SECTIONS, type Section } from '../components/agentDes
 import { ActivityTab } from '../components/AdvancedActivity';
 import { ChecksTab } from '../components/AdvancedChecks';
 import { Blueprint, useBlueprint } from '../components/Blueprint';
-import { ConnectPanel } from '../components/ConnectPanel';
 import { FeedbackSettings } from '../components/FeedbackSettings';
 import { OpsDocs } from '../components/ops/OpsDocs';
 import { OpsTools } from '../components/ops/OpsTools';
@@ -21,6 +20,7 @@ import { SpecReviewCard } from '../components/SpecReviewCard';
 import { WebhooksPanel } from '../components/WebhooksPanel';
 import { CopyId } from '../components/ui/CopyId';
 import './AgentSettings.css';
+import './AgentAdvanced.css';
 
 /** Studio redesign slice 5: everything technical about one agent, behind the one Advanced link at the bottom of Settings, for everyone
  * (the owner's pick, 2026-11-29). The menu and every section title read in the person's language; the bodies of Files and Activity
@@ -42,15 +42,20 @@ export function AgentAdvanced({ workspaceId, section, onAsk }: { workspaceId: st
       {section === 'files' && <OpsDocs wsId={workspaceId} />}
       {section === 'checks' && <ChecksTab workspaceId={workspaceId} />}
       {section === 'activity' && <ActivityTab workspaceId={workspaceId} />}
-      {section === 'developers' && <ConnectPanel workspaceId={workspaceId} />}
+      {section === 'developers' && <p className="settings-reach-line">{t('connect.developers.moved')} <Link to={`/workspaces/${encodeURIComponent(workspaceId)}/agent/use${search}`}>{t('settings.reach.link')}</Link></p>}
       {section === 'webhooks' && <WebhooksPanel workspaceId={workspaceId} />}
       {section === 'feedback' && <FeedbackSettings workspaceId={workspaceId} />}
       {section === 'key' && <OpsVault wsId={workspaceId} />}
   </>;
+  // New look: the menu says in plain words what this place is and how to leave it; the sections stay one click each.
   return <div className="agent-advanced">
-    <nav aria-label="Advanced sections" className="agent-advanced-nav">
-      {ADVANCED.map(([key]) => <Link key={key} to={`${root}${key}${search}`} aria-current={key === section ? 'page' : undefined}>{name(key)}</Link>)}
-    </nav>
+    <div className="agent-advanced-side">
+      <p className="agent-advanced-intro">{t('advanced.intro')}</p>
+      <nav aria-label="Advanced sections" className="agent-advanced-nav">
+        {ADVANCED.map(([key]) => <Link key={key} to={`${root}${key}${search}`} aria-current={key === section ? 'page' : undefined}>{name(key)}</Link>)}
+      </nav>
+      <Link className="agent-advanced-back" to={`/workspaces/${encodeURIComponent(workspaceId)}/agent/settings${search}`}>{t('advanced.back')}</Link>
+    </div>
     {section === 'files' ? <AdvancedScope className="agent-advanced-body agent-advanced-tab">
         {body}
         {/* the documents card reads in the person's language, under the section's English files */}

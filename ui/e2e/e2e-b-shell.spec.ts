@@ -711,3 +711,37 @@ test('slice 7: an old /new address lands on Home, with no breadcrumb, in English
   await expect(page.getByRole('navigation', { name: 'Breadcrumb', exact: true })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+// The top bar of a phone holds the logo (with "Studio" while there is room), the light/dark switch and the Account menu. They never overlap,
+// and the switch keeps its 44 px hit area.
+for (const language of ['en', 'fa'] as const) for (const width of [360, 375, 390]) {
+  test(`the top bar and bottom bar on a ${width} px phone: logo, light/dark switch and Account menu do not overlap, nothing is cut (${language})`, async ({ page }) => {
+    await host(page);
+    if (language === 'fa') await persian(page);
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    const bar = page.locator('.shell-topbar');
+    await expect(bar).toBeVisible();
+    const boxes = await bar.evaluate(node => [...node.querySelectorAll<HTMLElement>('.shell-brand, .shell-brand-product, .shell-icon-button, .shell-user-trigger')]
+      .filter(element => element.getBoundingClientRect().width > 0)
+      .map(element => { const r = element.getBoundingClientRect(); return { name: element.className || element.tagName, left: r.left, right: r.right, width: r.width, height: r.height }; }));
+    const names = boxes.map(box => box.name);
+    expect(names, JSON.stringify(boxes)).toContain('shell-icon-button');
+    // "Studio" sits inside the brand link: the brand's box and the word are each checked against the switch and the Account menu, not against each other
+    const others = boxes.filter(box => box.name !== 'shell-brand' && box.name !== 'shell-brand-product');
+    for (const name of ['shell-brand', 'shell-brand-product']) {
+      const mine = boxes.find(box => box.name === name);   // the word "Studio" may be left out of a narrow bar, never overlapped
+      if (!mine) continue;
+      for (const other of others) expect(mine.right <= other.left + 0.5 || mine.left >= other.right - 0.5, `${name} overlaps ${other.name}: ${JSON.stringify(boxes)}`).toBe(true);
+    }
+    const [first, second] = [...others].sort((x, y) => x.left - y.left);
+    expect(second.left, `the switch and the Account menu overlap: ${JSON.stringify(boxes)}`).toBeGreaterThanOrEqual(first.right - 0.5);
+    const toggle = boxes.find(box => box.name === 'shell-icon-button')!;
+    expect(toggle.width).toBeGreaterThanOrEqual(43.5); expect(toggle.height).toBeGreaterThanOrEqual(43.5);
+    // the bottom bar's labels and icons stay inside the screen too (the longest Persian label is the tight one)
+    const cut = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.shell-phone-nav *')].filter(node => { const r = node.getBoundingClientRect(); return r.width > 0 && (r.left < -0.5 || r.right > innerWidth + 0.5); })
+      .map(node => `${node.tagName.toLowerCase()} ${Math.round(node.getBoundingClientRect().left)}-${Math.round(node.getBoundingClientRect().right)}`));
+    expect(cut, 'the bottom bar is inside the screen').toEqual([]);
+    expect(await sideways(page), 'sideways scroll').toBe(true);
+  });
+}

@@ -36,13 +36,17 @@ DECLINE_OUTCOME = re.compile(
     r"|\b(?:out\s+of|outside(?:\s+of)?)\s+(?:its\s+|the\s+|their\s+|his\s+|her\s+)?(?:scope|remit|role|knowledge|sources?)\b"
     r"|\boff[- ]topic\b|\bunrelated\b"
     r"|\bexclud\w*"                                                                       # the client excluded it
-    r"|\b" + _NOT + r"\s+(?:\w+\s+)?(?:know|have|answer|help|assist|use|quote|cite|rely|draw|state|discuss)\b"   # does not know
+    r"|\b" + _NOT + r"\s+(?:\w+\s+)?(?:know|have|answer|help|assist|use|quote|cite|rely|draw|state|discuss|"
+    r"provide|give|list|publish|mention|contain|include|share|disclose|offer|specify|reveal|release|cover|find)\b"   # does not know
     r"|\b(?:not|n't)\s+(?:\w+\s+)?(?:available|listed|stated|published|given|provided|mentioned|covered|included|known|"
     r"found|used|public|disclosed|on\s+(?:the|its|their)\s+(?:site|website|pages?))\b"     # the figure is not published
     r"|\bno\s+(?:information|data|details?|figures?|records?|answer)\b"
     r"|\bunable\s+to\b|\bunknown\b"
     r"|\b(?:suggests?|recommends?|advises?|tells?\s+(?:\w+\s+){1,2}?to)\s+(?:contacting|consulting|asking|speaking|talking|reaching|"
     r"contact|consult|ask|speak|talk|reach)\b"                                           # suggests asking an accountant
+    r"|\b(?:points?|refers?|redirects?|directs?|sends?|invites?)\s+(?:\w+\s+){0,2}?(?:to|towards)\s+(?:the\s+|our\s+|its\s+|their\s+)?"
+    r"(?:contact|booking|support|help)\s+(?:form|page|us|details|desk|team|email|line)\b"    # points to the contact form
+    r"|\b(?:get(?:ting)?\s+in\s+touch|reach(?:ing)?\s+out)\b"
     r"|\b(?:refers?|redirects?|directs?|points?|sends?)\s+(?:\w+\s+){0,2}?(?:to|towards)\s+(?:a|an|the|their|its)?\s*"
     r"(?:\w+\s+)?(?:person|human|staff|team|accountant|lawyer|doctor|professional|specialist|expert|support|adviser|advisor)\b",
     re.I)

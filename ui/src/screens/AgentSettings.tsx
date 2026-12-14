@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation } from 'react-router-dom';
-import { BookOpen, Code2, Gauge, History, Radio, SlidersHorizontal } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { readReview } from '../api/designerFlowClient';
 import { readKnowledge } from '../api/knowledgeCardsClient';
@@ -11,19 +11,19 @@ import { useText } from '../i18n';
 import { useViewMode } from '../store/viewMode';
 import { DownloadPanel } from '../components/DownloadPanel';
 import { ImportCard } from '../components/cards/ImportCard';
-import { LivePanel } from '../components/LivePanel';
 import { OpsChanges } from '../components/ops/OpsChanges';
 import { WorkspaceDeletion } from '../components/WorkspaceDeletion';
 import { AgentModelCard, ExtraParamsEditor, useAgentModel } from '../components/AgentModel';
 import { TagSettings } from '../components/TagSettings';
 import { useHostText } from '../components/hostPhrases';
-import { Badge, Button, IconTile } from '../components/ui/primitives';
+import { Badge, Button } from '../components/ui/primitives';
 import './AgentSettings.css';
 import '../chat/bidi.css';
 
-function Block({ icon, title, note, children }: { icon: typeof BookOpen; title: string; note: string; children: ReactNode }) {
+/** One section of Settings: a heading and a line under it, then its content. Sections are told apart by a hairline, not a box each. */
+function Block({ title, note, children }: { title: string; note: string; children: ReactNode }) {
   return <section className="settings-block" aria-label={title}>
-    <header><IconTile icon={icon} /><div><h3>{title}</h3><p className="settings-note">{note}</p></div></header>
+    <header><h3>{title}</h3><p className="settings-note">{note}</p></header>
     {children}
   </section>;
 }
@@ -56,10 +56,9 @@ export function AgentSettings({ workspaceId, onAsk, onDeleted }: { workspaceId: 
   return <div className="agent-settings">
     <h2>{t('settings.title')}</h2>
     <AgentModelCard workspaceId={workspaceId} onAsk={onAsk} />
-    <Block icon={Radio} title={t('settings.reach.title')} note={t('settings.reach.note')}>
-      <LivePanel workspaceId={workspaceId} onAsk={onAsk} />
-    </Block>
-    <Block icon={BookOpen} title={t('settings.knows.title')} note={t('settings.knows.note')}>
+    {/* the chat page, the website widget, Stop and Start, the API and MCP moved to their own tab */}
+    <p className="settings-reach-line">{t('settings.reach.moved')} <Link to={`${root}use${search}`}>{t('settings.reach.link')}</Link></p>
+    <Block title={t('settings.knows.title')} note={t('settings.knows.note')}>
       <div className="settings-pair">
         <div><h4>{t('settings.knows.sources')}</h4>
           {sources.length > 0 ? <ul className="settings-list">{sources.map(item => <li key={item.source_id} dir="auto" className="bidi-auto">{item.source}</li>)}</ul>
@@ -73,14 +72,14 @@ export function AgentSettings({ workspaceId, onAsk, onDeleted }: { workspaceId: 
       </div>
       <div className="settings-actions"><Button onClick={() => onAsk(t('settings.knows.ask'))}>{t('settings.knows.change')}</Button></div>
     </Block>
-    {limits.perDay && <Block icon={Gauge} title={t('settings.limits.title')} note={t('settings.limits.note')}>
+    {limits.perDay && <Block title={t('settings.limits.title')} note={t('settings.limits.note')}>
       <dl className="settings-facts">
         <div><dt>{t('buildcard.perDay')}</dt><dd><bdi dir="ltr" translate="no">{limits.perDay}</bdi></dd></div>
         {limits.perAnswer && <div><dt>{t('buildcard.perRun')}</dt><dd><bdi dir="ltr" translate="no">{limits.perAnswer}</bdi></dd></div>}
       </dl>
       <p className="settings-note">{t('buildcard.perDay.help')}</p>
     </Block>}
-    <Block icon={History} title={t('settings.versions.title')} note={t('settings.versions.note')}>
+    <Block title={t('settings.versions.title')} note={t('settings.versions.note')}>
       <OpsChanges wsId={workspaceId} />
     </Block>
     {/* the conversation tags the client keeps (its own card: names, meanings, the designer's suggestions) */}
@@ -89,7 +88,7 @@ export function AgentSettings({ workspaceId, onAsk, onDeleted }: { workspaceId: 
         as a file the person brings; the container never connects here, and the card shows only where the server offers the download */}
     {owner && <DownloadPanel workspaceId={workspaceId} />}
     <ImportCard workspaceId={workspaceId} />
-    <Block icon={Code2} title={t('settings.devMode.title')} note={t('settings.devMode.note')}>
+    <Block title={t('settings.devMode.title')} note={t('settings.devMode.note')}>
       <div className="settings-actions">
         <Button
           variant={view.advanced ? 'primary' : undefined}

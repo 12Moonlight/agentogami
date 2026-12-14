@@ -5,6 +5,7 @@ import { ChatView } from './ChatView';
 import { layoutDirection, messagesFor, pageLanguage } from './i18n';
 import { pageStyles } from './styles';
 import { useTheme } from '../components/ui/theme';
+import '@fontsource-variable/inter';   // the page reads Inter like Studio (the family is --font-sans in the shared tokens)
 import './vazirmatn.css';
 
 // 05.53: the chat page, a full page of the delivered agent's chat (02.24's stream page, styled with 05.23's tokens).

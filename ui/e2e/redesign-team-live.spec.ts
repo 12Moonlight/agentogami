@@ -124,8 +124,8 @@ for (const language of ['en', 'fa'] as const) {
     await open(page, state, 'built', liveView({ audience: 'customer', public_link_notice: NOTICE, uploads_by_design: true }));
     const line = goLive(page).locator('[data-notice="visitor-documents"]');
     await expect(line).toHaveText(language === 'en'
-      ? 'Visitors can attach documents (PDF, Word or text) from the start, as the design you approved says. You can change this under Documents from visitors in Settings › Where people reach it.'
-      : 'بازدیدکنندگان از همان آغاز می‌توانند سند (PDF، Word یا متن) پیوست کنند، همان‌طور که طرحی که تأیید کردید می‌گوید. می‌توانید این را در «سندهای بازدیدکنندگان» در «تنظیمات › جایی که مردم به آن می‌رسند» تغییر دهید.');
+      ? 'Visitors can attach documents (PDF, Word or text) from the start, as the design you approved says. You can change this under Documents from visitors on the Use your agent tab.'
+      : 'بازدیدکنندگان از همان آغاز می‌توانند سند (PDF، Word یا متن) پیوست کنند، همان‌طور که طرحی که تأیید کردید می‌گوید. می‌توانید این را در «سندهای بازدیدکنندگان» در زبانهٔ «استفاده از دستیار» تغییر دهید.');
     await goLive(page).getByRole('button', { name: language === 'en' ? 'Approve and go live' : 'تأیید و فعال کردن' }).click();   // the one click; nothing about documents rides on it
     await expect.poll(() => state.posts.filter(post => post.path.endsWith('/designer/deliver')).length).toBe(1);
     expect(JSON.stringify(state.posts)).not.toContain('uploads');
@@ -140,11 +140,11 @@ test('a design without visitors\' documents (or a client who chose) says nothing
   await expect(goLive(page)).not.toContainText('attach documents');
 });
 
-test('review 3: a team agent served before its team chat offers the restart that gives it one, in Settings', async ({ page }) => {
+test('review 3: a team agent served before its team chat offers the restart that gives it one, in Use your agent', async ({ page }) => {
   const state = await journeyHost(page, 'live');
   moveTo(state, 'live');
   state.live = { ...team, team_chat: 'restart_needed' };
-  await page.goto(`/workspaces/${WS}/agent/settings`);
+  await page.goto(`/workspaces/${WS}/agent/use`);   // the team chat is on the Chat page card of Use your agent
   await expect(page.getByText('Restart this agent once to open its team chat.')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole('link', { name: 'Talk to your agent' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Restart it now' }).click();
@@ -190,8 +190,8 @@ test('the team chat and the public link switch in both themes, on a phone and in
     await page.waitForTimeout(1200);
     await page.screenshot({ path: join(dir!, `team-chat-${tag}.png`) });
     moveTo(state, 'live'); state.live = publicOff;
-    await page.goto(`/workspaces/${WS}/agent/settings`);
+    await page.goto(`/workspaces/${WS}/agent/use`);
     await page.waitForTimeout(1200);
-    await page.screenshot({ path: join(dir!, `public-off-settings-${tag}.png`), fullPage: true });
+    await page.screenshot({ path: join(dir!, `public-off-use-${tag}.png`), fullPage: true });
   }
 });

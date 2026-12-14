@@ -2,9 +2,17 @@ import type { Target } from './nextStep';
 
 export const jumpToCardEvent = 'agentogami:jump-card';
 
+function shownCards(target: Target): HTMLElement[] {
+  return [...document.querySelectorAll<HTMLElement>(`[data-card="${target}"]`)].filter(card => card.offsetParent !== null || card.getClientRects().length > 0);
+}
+
+/** Whether the card a jump would land in is drawn on the page now (on the open sheet tab, not folded away). */
+export function cardShown(target: Target): boolean {
+  return shownCards(target).length > 0;
+}
+
 function focusCard(target: Target): boolean {
-  const cards = [...document.querySelectorAll<HTMLElement>(`[data-card="${target}"]`)].filter(card => card.offsetParent !== null || card.getClientRects().length > 0);
-  const card = cards.at(-1);
+  const card = shownCards(target).at(-1);
   if (!card) return false;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   card.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
