@@ -1390,13 +1390,14 @@ test(' after the build is approved the blueprint and the phase rail read the com
   await expect(blueprint.getByText('Changed since the last build.')).toBeVisible();
   const phases = page.getByRole('list', { name: 'Design phases' });
   await expect(phases.getByRole('listitem').filter({ hasText: 'Build' })).toContainText('Next');
-  // Design review v3: "Next" is a neutral badge (the muted text colour and a strong neutral edge), not the teal "you can act" colour.
+  // Design review v3: "Next" is a neutral badge (the muted text colour on the neutral tint), not the "you can act" colour. Since the calmer
+  // primitives a badge is a tinted pill with no outline, so the neutral one has the neutral surface and a transparent edge.
   const nextBadge = phases.getByRole('listitem').filter({ hasText: 'Build' }).getByText('Next', { exact: true });
   expect(await nextBadge.evaluate(element => { const probe = document.createElement('i'); document.body.append(probe);
-    const resolve = (property: 'color' | 'borderTopColor', token: string) => { probe.style[property === 'color' ? 'color' : 'borderTopColor'] = `var(${token})`; return getComputedStyle(probe)[property]; };
+    const resolve = (property: 'color' | 'backgroundColor', token: string) => { probe.style[property] = `var(${token})`; return getComputedStyle(probe)[property]; };
     const style = getComputedStyle(element);
     const out = { text: style.color === resolve('color', '--muted-foreground'), notTeal: style.color !== resolve('color', '--primary-text'),
-      edge: style.borderTopColor === resolve('borderTopColor', '--border-strong') }; probe.remove(); return out; })).toEqual({ text: true, notTeal: true, edge: true });
+      tint: style.backgroundColor === resolve('backgroundColor', '--surface-3'), noEdge: style.borderTopColor === 'rgba(0, 0, 0, 0)' }; probe.remove(); return out; })).toEqual({ text: true, notTeal: true, tint: true, noEdge: true });
   await page.getByRole('button', { name: 'Approve and build', exact: true }).click();
   await expect(blueprint.getByText('Current approved build.')).toBeVisible({ timeout: 12_000 });
   await expect(blueprint.getByText('Changed since the last build.')).toHaveCount(0);

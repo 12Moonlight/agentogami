@@ -116,7 +116,8 @@ for (const [lang, query] of [['English', ''], ['Persian', '&lang=fa']] as const)
     await page.screenshot({ path: info.outputPath(`replace-${fa ? 'fa' : 'en'}.png`), fullPage: true });
     if (fa) {
       const [first, second] = await Promise.all([panel.getByRole('button', { name: word.replace }).boundingBox(), panel.getByRole('button', { name: word.both }).boundingBox()]);
-      expect(first!.x, 'the first choice sits at the right in a right-to-left page').toBeGreaterThan(second!.x);
+      // by the right edges: the two choices share a row or, with the longer Persian words, wrap into two rows that both start at the right
+      expect(first!.x + first!.width, 'the first choice sits at the right in a right-to-left page').toBeGreaterThanOrEqual(second!.x + second!.width - 1);
     }
     await panel.getByRole('button', { name: word.replace, exact: true }).click();
     await expect.poll(() => state.selections.length).toBe(1);

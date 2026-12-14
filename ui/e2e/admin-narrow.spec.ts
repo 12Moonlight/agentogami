@@ -94,6 +94,7 @@ for (const language of ['en', 'fa']) {
       for (const section of sections) {
         await page.goto(`/admin/${section}`);
         await expect(page.locator('.operator-content h1')).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);   // lines are counted with the real fonts: a fallback face is wider and wraps a key name that fits
         if (shots) await page.screenshot({ path: `${shots}/${process.env.ADMIN_NARROW_PREFIX ?? 'after'}-${section}-${language}-${width}.png`, fullPage: false });
         const broken = await brokenText(page);
         expect(broken, `${section} at ${width}`).toEqual([]);

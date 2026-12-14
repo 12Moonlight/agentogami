@@ -149,15 +149,15 @@ test('T05.26 a tile that needs you offers Add key, which only moves to the crede
   await expect(connections).toHaveAttribute('data-state', 'needs_you');
   await expect(map.getByRole('button', { name: 'Add key', exact: true })).toHaveCount(1);
   await connections.getByRole('button', { name: 'Add key', exact: true }).click();
-  await expect(page.getByLabel('Credential value')).toBeFocused();
+  await expect(page.getByLabel('Your key', { exact: true })).toBeFocused();
   expect(writes).toEqual([]);
   // On a phone the card is in the Chat pane: the same click opens it.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('tab', { name: 'Your agent', exact: true }).click();
-  await expect(page.getByLabel('Credential value')).toBeHidden();
+  await expect(page.getByLabel('Your key', { exact: true })).toBeHidden();
   await connections.getByRole('button', { name: 'Add key', exact: true }).click();
-  await expect(page.getByLabel('Credential value')).toBeVisible();
-  await expect(page.getByLabel('Credential value')).toBeFocused();
+  await expect(page.getByLabel('Your key', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Your key', { exact: true })).toBeFocused();
 });
 
 test('T05.26 a test needing a connection test offers Test connection; no action shows no button; Test step follows the report', async ({ page }) => {
