@@ -19,11 +19,12 @@ const EXPECT: [Step, RegExp, string | null, string | null][] = [
   ['pages', /\d+ of \d+ pages are ticked, nothing read yet/, 'Choose the pages', 'pages'],
   ['key', /It needs the key for Shop/, 'Add the key', 'key'],
   ['build', /Your designer is ready to build/, 'Review the build', 'build'],
-  ['testing', /You can go live now; the test goes on beside it.*testing 12 of 40/, 'Go live', 'golive'],
-  ['built', /Ready to go live.*18 of 20 tests passed/, 'Approve and go live', 'golive'],
+  // the go-live click is the header's Go live (redesign-golive-menu.spec.ts): beside it, the strip says the state only
+  ['testing', /You can go live now; the test goes on beside it.*testing 12 of 40/, null, null],
+  ['built', /Ready to go live.*18 of 20 tests passed/, null, null],
   ['going-live', /Going live, usually about a minute/, null, null],
   ['live', /Nothing needs you/, null, null],
-  ['new-version', /Version 2 is ready/, 'See what changed', 'version'],
+  ['new-version', /Version 2 is ready/, null, null],
   ['trouble', /The last step did not finish: it failed/, 'Try again', 'trouble'],
 ];
 
@@ -61,28 +62,24 @@ test('the strip shows the true state and one next step at every step, and its cl
   } finally { await events.close(); }
 });
 
-test('built, with the Go live card on screen: the card holds the one primary "Approve and go live"; the strip only points to it', async ({ page }) => {
+test('built, with the Go live card on screen: the header holds the one primary go-live; the card\'s button is the same action as a secondary, and the strip says the state only', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const state = await journeyHost(page, 'working');
   await open(page, state, 'built');
   const sheet = page.locator('#origami-sheet');
-  const pointer = strip(page).getByRole('link', { name: 'Approve and go live', exact: true });
+  const header = page.locator('header.agent-page-heading .golive-trigger');
   const deciding = sheet.getByRole('region', { name: 'Go live' }).getByRole('button', { name: 'Approve and go live', exact: true });
-  // The card is on another sheet tab: the strip's pointer is the page's one way there, so it is the primary.
   await sheet.getByRole('tab', { name: 'Knowledge', exact: true }).click();
   await expect(deciding).toHaveCount(0);
-  await expect(pointer).toHaveClass(/ui-button--primary/);
-  // The card is on screen: its button is the one primary, and the strip's pointer steps back to a secondary link that still jumps.
+  await expect(header).toHaveClass(/ui-button--primary/);
   await sheet.getByRole('tab', { name: /^Tests/ }).click();
   await expect(deciding).toBeVisible();
-  await expect(pointer).toHaveClass(/ui-button--secondary/);
-  await expect(pointer).not.toHaveClass(/ui-button--primary/);
-  await expect(page.locator('.ui-button--primary', { hasText: 'Approve and go live' })).toHaveCount(1);
-  state.posts.length = 0;
-  await pointer.click();
-  await expect(deciding).toBeFocused();
+  await expect(deciding).toHaveClass(/ui-button--secondary/);
+  await expect(header).toHaveClass(/ui-button--primary/);
+  await expect(strip(page).getByRole('link').or(strip(page).getByRole('button'))).toHaveCount(0);
+  await expect(page.locator('.ui-button--primary:visible').filter({ hasText: /go live/i })).toHaveCount(1);
   await page.waitForTimeout(300);
-  expect(state.posts, 'the pointer decides nothing').toEqual([]);
+  expect(state.posts).toEqual([]);
 });
 
 test('the quiet designer (S1): the strip leaves the next word to the person, suggests none and sends nothing', async ({ page }) => {

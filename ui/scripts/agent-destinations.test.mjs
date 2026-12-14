@@ -15,8 +15,8 @@ writeFileSync(compiled, ts.transpileModule(readFileSync(resolve(import.meta.dirn
 after(() => rmSync(directory, { recursive: true }));
 const { ADVANCED, TABS, destinationOf, movedSearch } = await import(pathToFileURL(compiled).href);
 
-test('four destinations: Talk (the conversation keeps its address), Conversations, Use your agent, Settings', () => {
-  assert.deepEqual([...TABS], ['design', 'conversations', 'use', 'settings']);
+test('four destinations in the order of an agent\'s life: Talk (the conversation keeps its address), Use your agent, Conversations, Settings', () => {
+  assert.deepEqual([...TABS], ['design', 'use', 'conversations', 'settings']);
   for (const tab of TABS) assert.deepEqual(destinationOf(tab), { kind: 'tab', tab });
 });
 

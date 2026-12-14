@@ -330,7 +330,9 @@ export function Inbox() {
           {(view === 'live' || view === 'needs') && leftOut > 0 && <p className="inbox-none ui-secondary" data-testid="inbox-live-left-out">
             {leftOut === 1 ? t('inbox.live.leftOutOne') : t('inbox.live.leftOutMany', { n: leftOut })}</p>}
           {shown.length === 0
-            ? (view === 'needs' && agentFilter === 'all' && data.count === 0 && waitingLive.length === 0 ? <EmptyState title={t('inbox.empty')} description={t('inbox.empty.text')} />
+            ? (view === 'needs' && agentFilter === 'all' && data.count === 0 && waitingLive.length === 0 ? <EmptyState title={t('inbox.empty')} description={t('inbox.empty.text')}>
+              {/* the one calm way on: the agents, where the requests come from */}
+              <Link className="ui-button ui-button--secondary" to="/agents">{t('inbox.empty.agents')}</Link></EmptyState>
               : <p className="inbox-none ui-secondary">{t('inbox.viewEmpty')}</p>)
             : <ul className="inbox-list" aria-label={t('inbox.list')}>
               {shown.map(item => <li key={item.key}>

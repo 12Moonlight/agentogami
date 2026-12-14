@@ -15,7 +15,7 @@ const transpile = name => ts.transpileModule(readFileSync(resolve(import.meta.di
 writeFileSync(resolve(directory, 'testWords.mjs'), transpile('testWords'));
 writeFileSync(compiled, transpile('nextStep'));
 after(() => rmSync(directory, { recursive: true }));
-const { nextStep, openCards } = await import(pathToFileURL(compiled).href);
+const { nextStep, openCards, goLiveHeader, besideHeader } = await import(pathToFileURL(compiled).href);
 
 const test0 = { state: 'none', passed: null, of: null, done: null, total: null };
 const base = { signedIn: true, outOfCredits: false, approval: null, question: false, key: null, pages: null, working: null, queued: 0,
@@ -342,4 +342,44 @@ test('out of credits says so first, and that the live agents stopped answering o
   const live = nextStep({ ...base, outOfCredits: true, liveAgents: true, built: built({ clicked: true, canGoLive: false }), live: serving() });
   assert.deepEqual(live.happening, { key: 'strip.noCreditsLive' });
   assert.equal(nextStep({ ...base, liveAgents: true }).row, 14, 'a live agent alone says nothing of credits');
+});
+
+// The header's "Go live" (the agent page's one go-live control): its state follows the same facts as the strip.
+test('the header says Go live, Go live with version N, Live, or nothing to put live, from the true state', () => {
+  assert.deepEqual(goLiveHeader({ ...base }), { kind: 'none' }, 'nothing built: no go-live click to offer');
+  assert.deepEqual(goLiveHeader({ ...base, working: { step: null, seconds: 3 } }), { kind: 'none' });
+  assert.deepEqual(goLiveHeader({ ...base, built: built({ version: 1 }) }), { kind: 'ready', version: 1 });
+  assert.deepEqual(goLiveHeader({ ...base, built: built({ version: 1, approved: false, approvable: true, canGoLive: false }) }), { kind: 'ready', version: 1 },
+    'not approved yet: the same one click approves and goes live');
+  assert.deepEqual(goLiveHeader({ ...base, built: built({ version: 1, test: { ...test0, state: 'running', done: 2, total: 9 } }) }), { kind: 'ready', version: 1 },
+    'the test is a report: Go live is open while it runs');
+  assert.deepEqual(goLiveHeader({ ...base, built: built({ version: 3 }), live: serving({ current: false, version: 2 }) }), { kind: 'newer', version: 3, live: 2 });
+  assert.deepEqual(goLiveHeader({ ...base, built: built({ clicked: true, canGoLive: false }), live: serving() }), { kind: 'live', version: 1 });
+  assert.deepEqual(goLiveHeader({ ...base, built: built({ clicked: true, canGoLive: false }), live: serving({ status: 'starting', version: null }) }), { kind: 'going' });
+  assert.deepEqual(goLiveHeader({ ...base, built: built({ clicked: true, canGoLive: false }), live: serving({ status: 'failed', canStart: true }) }), { kind: 'failed' });
+  assert.deepEqual(goLiveHeader({ ...base, built: built({ clicked: true, canGoLive: false }), live: serving({ status: 'stopped', canStart: true }) }), { kind: 'stopped' });
+  assert.deepEqual(goLiveHeader({ ...base, built: built({ clicked: true, canGoLive: false }), liveOff: true }), { kind: 'requested' });
+  assert.deepEqual(goLiveHeader({ ...base, built: built({ canGoLive: false, approvable: false }) }), { kind: 'blocked', version: 1 }, 'built, neither click open');
+  // a newer version that is not ready yet does not take the place of the one that is live
+  assert.deepEqual(goLiveHeader({ ...base, built: built({ version: 3, canGoLive: false, approvable: false }), live: serving({ current: false, version: 2 }) }), { kind: 'live', version: 2 });
+});
+
+test('beside the header, the strip says the state only: it offers no second go-live (Go live, Start again, See what changed)', () => {
+  for (const facts of [{ built: built({ test: { ...test0, state: 'running', done: 1, total: 4 } }) }, { built: built() },
+    { built: built({ clicked: true, canGoLive: false }), live: serving({ status: 'failed', canStart: true }) },
+    { built: built({ clicked: true, canGoLive: false }), live: serving({ status: 'stopped', canStart: true }) },
+    { built: built({ version: 3 }), live: serving({ current: false, version: 2 }) }]) {
+    const step = nextStep({ ...base, ...facts });
+    assert.equal(step.action?.kind, 'jump', JSON.stringify(facts));
+    const beside = besideHeader(step);
+    assert.equal(beside.action, null, JSON.stringify(facts));
+    assert.deepEqual([beside.row, beside.happening, beside.exists], [step.row, step.happening, step.exists], 'the words stay');
+  }
+  // every other action stays: the header does not do them
+  for (const facts of [{ approval: 'build' }, { question: true }, { key: 'Shop' }, { trouble: 'failed' }, { signedIn: false },
+    { built: built({ clicked: true, canGoLive: false }), live: serving(), waiting: 2 },
+    { built: built({ clicked: true, canGoLive: false }), live: serving(), teamRestart: true }]) {
+    const step = nextStep({ ...base, ...facts });
+    assert.deepEqual(besideHeader(step), step, JSON.stringify(facts));
+  }
 });

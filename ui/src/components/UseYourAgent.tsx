@@ -1,5 +1,5 @@
 import { BookOpen, Cable, ExternalLink, Globe, MessageSquare, Server, SquareTerminal, type LucideIcon } from 'lucide-react';
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { readConnect, type ConnectView } from '../api/developerKeysClient';
@@ -191,6 +191,12 @@ export function UseYourAgent({ workspaceId, onAsk }: { workspaceId: string; onAs
   const panel = useId();
   const view = connect.data;
   const refetch = () => { void connect.refetch(); };
+  // a link that names one way (the header's Go live menu) brings its how-to up to the person's eyes once
+  useEffect(() => {
+    if (!asked || !USE_TABS.some(key => key === asked)) return;
+    const frame = requestAnimationFrame(() => document.getElementById(panel)?.scrollIntoView({ block: 'start' }));
+    return () => cancelAnimationFrame(frame);
+  }, [asked, panel]);
   function open(next: UseTab) {
     setTab(next);
     // The panel is below the cards: bring it up to the person's eyes.

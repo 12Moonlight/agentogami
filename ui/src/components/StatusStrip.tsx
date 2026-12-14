@@ -18,7 +18,7 @@ import { useTurnFacts } from '../store/turnFacts';
 import { useLanguage, useText, type MessageKey } from '../i18n';
 import { elapsed } from './RunActivity';
 import { cardShown, jumpToCard } from './cardJump';
-import { keptForAgent, nextStep, openCards, type StripFacts, type Target, type Words } from './nextStep';
+import { besideHeader, keptForAgent, nextStep, openCards, type StripFacts, type Target, type Words } from './nextStep';
 import { KEEP_ON_PHONE } from './testWords';
 import { Badge, Button } from './ui/primitives';
 import './StatusStrip.css';
@@ -230,12 +230,14 @@ function useCardShown(target: Target | null): boolean {
 /** The one line under the agent's name: what is happening, what exists, and the one thing the person can do now (plan section 2.2). It
  * shows the true state; it is not a pipeline and asks nothing of the designer. Every action navigates: a jump to the card that decides, a
  * link, or words put in the message box for the person to send. Nothing here posts. */
-export function StatusStrip({ workspaceId, onFill }: { workspaceId: string; onFill: (text: string) => void }) {
+/** `goLiveInHeader`: the page's header holds the one go-live control (GoLiveMenu), so the strip says the state only and offers no second
+ * way to that click. */
+export function StatusStrip({ workspaceId, onFill, goLiveInHeader = false }: { workspaceId: string; onFill: (text: string) => void; goLiveInHeader?: boolean }) {
   const t = useText();
   const { language } = useLanguage();
   const facts = useStripFacts(workspaceId, { follow: true });
   const read = useAgentNext(workspaceId).data !== undefined;
-  const step = nextStep(facts);
+  const step = goLiveInHeader ? besideHeader(nextStep(facts)) : nextStep(facts);
   // The card that decides is already on screen: its button is the page's one primary, and the strip's jump steps back to a pointer.
   const cardOnScreen = useCardShown(step.action?.kind === 'jump' ? step.action.target : null);
   const navigate = useNavigate();

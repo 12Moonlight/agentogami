@@ -14,10 +14,10 @@ const strip = (page: Page) => page.getByRole('region', { name: 'Where things sta
 /** Slice 3: decisions are cards in the conversation; the review panel is Advanced's, as information. */
 const goLiveCard = (page: Page) => page.getByRole('region', { name: 'Go live', exact: true });
 
-test('slice 5: the row has Talk, Conversations, Use your agent and Settings; every older address opens where its content went (Numbers opens Conversations)', async ({ page }) => {
+test('slice 5: the row has Talk, Use your agent, Conversations and Settings; every older address opens where its content went (Numbers opens Conversations)', async ({ page }) => {
   await host(page);
   await page.goto(`/workspaces/${wid}/agent/design`);
-  await expect(row(page).getByRole('link')).toHaveText(['Talk to Brain', 'User Chats', 'Use your agent', 'Settings']);
+  await expect(row(page).getByRole('link')).toHaveText(['Talk to Brain', 'Use your agent', 'User Chats', 'Settings']);
   await expect(more(page)).toHaveCount(0);
   await expect(page.getByRole('textbox', { name: 'Message your designer' })).toBeVisible();            // /agent/design is Talk to Brain
   for (const [key, heading, now] of [['conversations', 'User Chats', 'conversations'], ['quality', 'Tests', 'advanced/tests'], ['live', 'Use your agent', 'use'],
@@ -74,8 +74,11 @@ test('Use your agent: the live state is here as four cards; an agent not live ye
   await expect(cards.getByRole('article', { name: 'Website widget', exact: true })).toContainText('Not set up yet');
   await expect(cards.getByRole('article')).toHaveCount(4);                                // the chat page, the widget, the API and MCP; no Instagram
   await expect(cards.getByRole('article', { name: 'Instagram' })).toHaveCount(0);
-  // Ratchet (Opus review of ui/agent-page, important 1): no second Go live button here; the confirmation is bound to the exact version on the review card.
-  await expect(page.getByRole('button', { name: 'Go live', exact: true })).toHaveCount(0);
+  // Ratchet (Opus review of ui/agent-page, important 1): no second Go live button in the tab; the confirmation is bound to the exact version on
+  // the review card, and the page header's one Go live (a menu) is that card's own action.
+  await expect(page.locator('.agent-tab-content').getByRole('button', { name: 'Go live', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Go live', exact: true })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Go live', exact: true })).toHaveAttribute('aria-haspopup', 'dialog');
   await expect(chat.getByRole('link', { name: 'Review and go live' })).toHaveAttribute('href', `/workspaces/${wid}/agent/design`);
   await chat.getByRole('link', { name: 'Review and go live' }).click();
   await expect(page).toHaveURL(/\/agent\/design$/);

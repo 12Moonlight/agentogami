@@ -5,7 +5,7 @@ import { openAgentTab } from './agent-tabs';
 const wid = 'ws_123456789abc';
 // Studio redesign slice 5: the row holds Talk (the conversation's address, /agent/design), Conversations, Use your agent and Settings; everything
 // technical is an Advanced section. The inline try card (slice 4) is the Try: it opens on Talk with the "Try it here" button.
-const tabs = [['design', 'Talk to Brain'], ['conversations', 'User Chats'], ['use', 'Use your agent'], ['settings', 'Settings']] as const;
+const tabs = [['design', 'Talk to Brain'], ['use', 'Use your agent'], ['conversations', 'User Chats'], ['settings', 'Settings']] as const;
 /** Opens the try card on Talk when it is folded (it opens by itself when a try is on screen). */
 async function openTry(page: Page) {
   const box = page.getByRole('textbox', { name: 'Message your agent' });

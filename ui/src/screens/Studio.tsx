@@ -98,7 +98,8 @@ type DesignerRequest = { sessionId: string; body: StartBody; attachmentIds?: rea
 const dockOwners = ['.designer-studio', '.agent-brain-pane', '.agent-page-content'] as const;
 
 function parseSheetTab(raw: string | null): SheetTab | null {
-  return raw === 'try' || raw === 'tests' || raw === 'connect' || raw === 'knowledge' ? raw : null;
+  // `connect`, the sheet's old Use your agent tab: its Go live card is on Tests (the agent page sends it to its Use your agent tab)
+  return raw === 'connect' ? 'tests' : raw === 'try' || raw === 'tests' || raw === 'knowledge' ? raw : null;
 }
 
 /** 05.16 / ,canonical designer conversation, native turns only. */
@@ -516,7 +517,7 @@ function DesignerStudio({ workspaceId, authRevision, agentPage, proposalVisible,
     if (!desktopCanvas) return;
     const onJump = (event: Event) => {
       const target = (event as CustomEvent<Target>).detail;
-      const dest: SheetTab = target === 'golive' || target === 'version' ? 'connect' : target === 'key' ? 'knowledge' : 'tests';
+      const dest: SheetTab = target === 'key' ? 'knowledge' : 'tests';
       flushSync(() => { userPickedTab.current = true; setSheetOverride('open'); setSheetTab(dest); });
     };
     window.addEventListener(jumpToCardEvent, onJump);

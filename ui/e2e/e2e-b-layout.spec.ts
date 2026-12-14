@@ -33,7 +33,7 @@ async function conversations(page: Page) {
 }
 
 // ---- B1: the Agent page's tabs are one row that never wraps, and every tab can be reached --------------------------------------------
-// Studio redesign slice 5: the row held three tabs, Talk, Conversations and Settings; the Use your agent tab (chat page, widget, API, MCP) is the fourth.
+// Studio redesign slice 5: four tabs in the order of an agent's life, Talk, Use your agent (chat page, widget, API, MCP), Conversations and Settings.
 // Everything technical is an Advanced section.
 for (const [label, size] of SIZES) for (const advanced of [false, true]) test(`B1 the agent tabs are one row of four that fits, and every tab is reachable (${label}, ${advanced ? 'Advanced' : 'Simple'})`, async ({ page }) => {
   await page.setViewportSize(size);
@@ -48,7 +48,7 @@ for (const [label, size] of SIZES) for (const advanced of [false, true]) test(`B
   const scroller = tabs.locator('.agent-tabs');
   expect(await scroller.evaluate(node => node.scrollWidth > node.clientWidth + 1), 'four tabs fit, even on a phone').toBe(false);
   const names = await links.allInnerTexts();
-  expect(names).toEqual(['Talk to Brain', 'User Chats', 'Use your agent', 'Settings']);
+  expect(names).toEqual(['Talk to Brain', 'Use your agent', 'User Chats', 'Settings']);
   for (const name of names) {
     await tabs.getByRole('link', { name, exact: true }).click();
     await expect(tabs.getByRole('link', { name, exact: true })).toHaveAttribute('aria-current', 'page');

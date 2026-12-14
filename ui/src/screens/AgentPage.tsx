@@ -11,6 +11,8 @@ import { Button, ErrorState, Loader } from '../components/ui/primitives';
 import { ConversationsTab } from '../components/ConversationsTab';
 import { AgentTabs } from '../components/AgentTabs';
 import { StatusStrip } from '../components/StatusStrip';
+import { GoLiveMenu } from '../components/GoLiveMenu';
+import { GoLiveInHeader } from '../components/cards/useGoLive';
 import { AgentModelPill } from '../components/AgentModel';
 import { destinationOf, movedSearch, TAB_WORDS, TABS } from '../components/agentDestinations';
 import { TrySampleData } from '../components/TrySampleData';
@@ -180,6 +182,8 @@ function AgentWorkspace({ workspaceId }: { workspaceId: string }) {
   // An older address opens where its content went, its query and its place on the page kept (a bare `run` keeps its meaning: the Try's own
   // run, else the designer's).
   if (destination.kind === 'redirect') return <Navigate replace to={`${root}${destination.to}${movedSearch(tab, location.search)}${location.hash}`} state={location.state} />;
+  // The side sheet's old "Use your agent" tab (`?sheet=connect`): its content is the Use your agent tab, and Go live is the header's
+  if (tab === 'design' && new URLSearchParams(location.search).get('sheet') === 'connect') return <Navigate replace to={`${root}use`} state={location.state} />;
   // The try page reads a bare `run` itself (RunConsole): a redirect here would remount the console and drop a pending send (T05.32).
   const search = location.search;
   const shown = TABS.map(key => ({ key: key as string, label: t(TAB_WORDS[key] as MessageKey), advanced: false, more: false }));
@@ -187,7 +191,7 @@ function AgentWorkspace({ workspaceId }: { workspaceId: string }) {
     ? { key: 'advanced', label: `${t('settings.advanced')} · ${t(`advanced.${destination.section}` as MessageKey)}`, advanced: false, more: false }
     : destination.kind === 'try' ? { key: 'try', label: t('tab.try'), advanced: false, more: false }
     : shown.find(item => item.key === tab)!;
-  const askButton = <Button ref={asker} variant="ai" className="bm-hover" aria-expanded={brainShown} aria-controls="agent-brain-pane" onClick={toggle}><BrandMark size={16} mono state={"static"} aria-hidden="true" />{t('agent.askBrain')}</Button>;
+  const askButton = <Button ref={asker} variant="ai" className="bm-hover" aria-expanded={brainShown} aria-controls="agent-brain-pane" onClick={toggle}><BrandMark size={16} mono state={"static"} aria-hidden="true" /><span className="agent-ask-label">{t('agent.askBrain')}</span></Button>;
   // the try console's own page (not a tab; the try card in Talk opens it). Its heading, sample data, hint and "Ask the brain" are the
   // top of its scroll area (RunConsole puts them there); the feedback switch is Advanced › Feedback settings now.
   const tryIntro = <div className="agent-try-intro">
@@ -196,7 +200,7 @@ function AgentWorkspace({ workspaceId }: { workspaceId: string }) {
     <TrySampleData workspaceId={workspaceId} onAsk={askBrain} />
     <p>{t('try.hint')}</p>
   </div>;
-  return <section className="agent-page" aria-label="Agent page" {...scope}>
+  return <GoLiveInHeader.Provider value={true}><section className="agent-page" aria-label="Agent page" {...scope}>
     <nav aria-label="Breadcrumb" className="shell-breadcrumb"><ol>
       <li><Link to="/">{t('agent.breadcrumb.agents')}</Link></li>
       <li><Link to={`${root}design${search}`} dir="auto" className="bidi-auto">{name ?? <PendingName />}</Link></li>
@@ -212,17 +216,19 @@ function AgentWorkspace({ workspaceId }: { workspaceId: string }) {
             <AgentModelPill workspaceId={workspaceId} /></div>
           <AgentPurpose workspaceId={workspaceId} />
         </div>
-        {tab !== 'design' && tab !== 'try' && <div className="agent-page-actions">{askButton}</div>}
+        {/* the page's own actions: Ask the brain (off Talk, where the brain is the page) and the one Go live, on every tab */}
+        <div className="agent-page-actions">{tab !== 'design' && tab !== 'try' && askButton}<GoLiveMenu workspaceId={workspaceId} /></div>
       </div>
-      {/* Studio redesign slice 2: the true state and the one thing the person can do now, in place of the version badges. */}
-      <StatusStrip workspaceId={workspaceId} onFill={fillComposer} /></header>
+      {/* Studio redesign slice 2: the true state, in place of the version badges; the header's Go live holds the go-live click. */}
+      <StatusStrip workspaceId={workspaceId} onFill={fillComposer} goLiveInHeader /></header>
     <AgentTabs current={destination.kind === 'try' ? 'design' : tab} items={shown.map(item => ({ ...item, href: `${root}${item.key}${search}` }))} />
     <div className="agent-page-content" data-placement={placement} data-tab={tab}>
       <div className="agent-main" hidden={tab === 'design'}>
         <div className="agent-tab-content" data-wide={tab === 'use' || undefined} hidden={tab === 'design' || tab === 'try'}>
           {/* 05.58 / , the live agent's conversations, the inbox. */}
           {tab === 'conversations' && <><h2>{current.label}</h2><ConversationsTab key={location.search} workspaceId={workspaceId} onAsk={askBrain} /></>}
-          {tab === 'use' && <UseYourAgent workspaceId={workspaceId} onAsk={askBrain} />}
+          {/* `?how=` opens one way's how-to (the header's Go live menu links here): a new one opens it again */}
+          {tab === 'use' && <UseYourAgent key={new URLSearchParams(search).get('how') ?? ''} workspaceId={workspaceId} onAsk={askBrain} />}
           {/* slice 5: where people reach it, what it knows, versions, run it yourself, Delete, and the one Advanced link */}
           {tab === 'settings' && <AgentSettings workspaceId={workspaceId} onAsk={askBrain} onDeleted={() => {
             void cache.invalidateQueries({ queryKey: ['agent-home'] });
@@ -240,7 +246,7 @@ function AgentWorkspace({ workspaceId }: { workspaceId: string }) {
         {visited.current.brain && <Studio agentPage proposalVisible={tab === 'design'} tryCard={destination.kind !== 'try'} />}
       </div>
     </div>
-  </section>;
+  </section></GoLiveInHeader.Provider>;
 }
 
 /** The oldest addresses (/workspaces/<id>, /studio, /try, /operate/<tab>): the same table as the agent page's own (agentDestinations.ts). */

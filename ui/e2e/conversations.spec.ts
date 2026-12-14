@@ -619,7 +619,7 @@ test('T05.58d Persian: the tab, the chips and the labels are Persian, right to l
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(url);
   const nav = page.getByRole('navigation', { name: 'Agent tabs', exact: true });
-  await expect(nav.getByRole('link').nth(1)).toHaveText('گفتگوهای کاربران');                           // after «گفتگو با طراح», in the row
+  await expect(nav.getByRole('link').nth(2)).toHaveText('گفتگوهای کاربران');                           // after «گفتگو با طراح» and «استفاده از دستیار», in the row
   await expect(nav.getByRole('link', { name: 'گفتگوهای کاربران', exact: true })).toHaveAttribute('aria-current', 'page');
   const region = page.getByRole('region', { name: 'گفتگوهای کاربران', exact: true });
   await expect(region).toBeVisible();

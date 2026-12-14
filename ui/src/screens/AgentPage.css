@@ -100,6 +100,11 @@
   .agent-page-purpose { display: none; }
   /* the page's action keeps its words, at a phone's size, and a finger's height (B7: 44 px) */
   .agent-page-actions .ui-button { min-height: 2.75rem; padding-inline: .625rem; font-size: var(--text-sm); }
+  /* beside the header's Go live, Ask the brain is its mark on a phone (its words stay its name), so the agent's name keeps its room */
+  .agent-page-actions .ui-button { position: relative; min-width: 2.75rem; }
+  /* the actions keep a finger's height without making the row taller than the name: they reach into the heading's own padding */
+  .agent-page-actions { margin-block: -.375rem; }
+  .agent-page-actions .agent-ask-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   /* B2: the page grows with its content, so that the message box (sticky, at the bottom of what scrolls) is at the bottom of a short
      conversation and follows a long one. */
   .agent-page-content { scroll-padding-block: .5rem var(--dock-h, 0px); }

@@ -4,7 +4,7 @@ import { switchView } from './view-as';
 
 const design = `/workspaces/${WS}/agent/design`;
 
-test('4-Tab Adaptive Live Artifact Canvas: starts centered when quiet, unfolds 45/55 with Live Preview · Tests · Use your agent · Knowledge, supports Flag & Teach Brain, and folds cleanly on mobile', async ({ page }) => {
+test('Adaptive Live Artifact Canvas: starts centered when quiet, unfolds 45/55 with Live Preview · Tests · Knowledge, supports Flag & Teach Brain, and folds cleanly on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const state = await journeyHost(page, 'quiet');
   await page.goto(design);
@@ -20,7 +20,8 @@ test('4-Tab Adaptive Live Artifact Canvas: starts centered when quiet, unfolds 4
   await page.getByRole('button', { name: 'Fold sheet', exact: true }).click();
   await expect(page.locator('#origami-sheet')).toHaveCount(0);
 
-  // 2. Built agent with 18/20 self-test report: Right Origami Sheet unfolds automatically (45% chat left, 55% sheet right) with 4 tabs.
+  // 2. Built agent with 18/20 self-test report: Right Origami Sheet unfolds automatically (45% chat left, 55% sheet right) with 3 tabs
+  //    (Use your agent is the agent page's own tab, and Go live the page header's).
   moveTo(state, 'built');
   await page.goto(design);
   const chatPane = page.locator('#designer-chat-pane');
@@ -31,8 +32,8 @@ test('4-Tab Adaptive Live Artifact Canvas: starts centered when quiet, unfolds 4
   expect(chatBox!.x).toBeLessThan(sheetBox!.x);
   await expect(sheet.getByRole('tab', { name: /Live preview/ })).toBeVisible();
   await expect(sheet.getByRole('tab', { name: /Tests.*18\/20/ })).toBeVisible();
-  await expect(sheet.getByRole('tab', { name: 'Use your agent', exact: true })).toBeVisible();
   await expect(sheet.getByRole('tab', { name: 'Knowledge', exact: true })).toBeVisible();
+  await expect(sheet.getByRole('tab')).toHaveCount(3);
 
   // Left chat has ONLY the Designer's composer (never two stacked chat boxes inside #designer-chat-pane).
   await expect(chatPane.locator('textarea')).toHaveCount(1);
@@ -64,17 +65,24 @@ test('4-Tab Adaptive Live Artifact Canvas: starts centered when quiet, unfolds 4
   await tryRegion.getByRole('button', { name: 'Reset chat' }).click();
   await expect(tryRegion.locator('[aria-label="Starter questions"]')).toBeVisible();
 
-  // 5. StatusStrip jump ("Approve and go live") switches the Origami Sheet to Use your agent and focuses the hash-bound button.
+  // 5. From any sheet tab, the header's Go live opens its menu with the hash-bound click (the Go live card's own), and opening it posts nothing;
+  //    the card itself is on Tests.
   await sheet.getByRole('tab', { name: 'Knowledge', exact: true }).click();
-  await page.getByRole('region', { name: 'Where things stand' }).getByRole('link', { name: 'Approve and go live' }).click();
-  await expect(sheet.getByRole('region', { name: 'Go live' }).getByRole('button', { name: 'Approve and go live' })).toBeFocused();
+  state.posts.length = 0;
+  await page.locator('header.agent-page-heading .golive-trigger').click();
+  await expect(page.getByRole('dialog', { name: 'Go live' }).getByRole('button', { name: 'Approve and go live' })).toBeFocused();
+  expect(state.posts).toEqual([]);
+  await page.keyboard.press('Escape');
+  await sheet.getByRole('tab', { name: /^Tests/ }).click();
+  await expect(sheet.getByRole('region', { name: 'Go live' }).getByRole('button', { name: 'Approve and go live' })).toBeVisible();
 
-  // 6. Deep-linking ?sheet=try or ?sheet=connect opens that exact sheet tab directly.
+  // 6. Deep-linking ?sheet=try opens that exact sheet tab directly; the old ?sheet=connect opens the Use your agent tab.
   moveTo(state, 'live');
   await page.goto(`${design}?sheet=try`);
   await expect(sheet.getByRole('tab', { name: /Live preview/ })).toHaveAttribute('aria-selected', 'true');
   await page.goto(`${design}?sheet=connect`);
-  await expect(sheet.getByRole('tab', { name: 'Use your agent', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(page).toHaveURL(/\/agent\/use$/);
+  await page.goto(design);
 
   // 7. Phone 390x844: folds cleanly into a single column with zero sideways scroll.
   await page.setViewportSize({ width: 390, height: 844 });

@@ -18,7 +18,7 @@ import { Button, IconTile } from './ui/primitives';
 import { useCurrentBuild } from './versionName';
 import './OrigamiSheet.css';
 
-export type SheetTab = 'try' | 'tests' | 'connect' | 'knowledge';
+export type SheetTab = 'try' | 'tests' | 'knowledge';
 
 export function OrigamiSheet({
   hidden = false,
@@ -125,9 +125,6 @@ export function OrigamiSheet({
           <FlaskConical aria-hidden="true" />{t('sheet.tab.tests')}
           {showTestCount && <span className="origami-tab-count">{num(testCounts.passed!)}/{num(testCounts.of!)}</span>}
         </button>
-        <button type="button" role="tab" aria-selected={tab === 'connect'} className="origami-sheet-tab" onClick={() => onTabChange('connect')}>
-          <Cable aria-hidden="true" />{t('sheet.tab.connect')}
-        </button>
         <button type="button" role="tab" aria-selected={tab === 'knowledge'} className="origami-sheet-tab" onClick={() => onTabChange('knowledge')}>
           <BookOpen aria-hidden="true" />{t('sheet.tab.knowledge')}
         </button>
@@ -166,17 +163,12 @@ export function OrigamiSheet({
       <div className="origami-paper">
         <NeedsSide workspaceId={workspaceId} />
       </div>
-    </div>}
-
-    {tab === 'connect' && <div className="origami-sheet-scroll">
-      <GoLiveCard workspaceId={workspaceId} />
-      {/* the chat page, the website widget, the API and MCP are the agent page's Use your agent tab; this tab keeps the Go live card and points there */}
-      <div className="origami-paper">
-        <p>{t('sheet.connect.moved')}</p>
-        <Link className="ui-button ui-button--secondary" to={`/workspaces/${encodeURIComponent(workspaceId)}/agent/use`}>
+      {/* the chat page, the website widget, the API and MCP are the agent page's Use your agent tab (Go live is the page header's) */}
+      {built && <div className="origami-sheet-foot">
+        <Link className="ui-button ui-button--quiet" to={`/workspaces/${encodeURIComponent(workspaceId)}/agent/use`}>
           <Cable aria-hidden="true" />{t('sheet.connect.open')}
         </Link>
-      </div>
+      </div>}
     </div>}
 
     {tab === 'knowledge' && <div className="origami-sheet-scroll">
