@@ -1,6 +1,6 @@
 /* 05.37: the review card reuses the question-card tokens; no new colours. */
 .spec-review { position: relative; display: grid; gap: .75rem; min-width: 0; font-size: var(--text-sm); overflow-wrap: anywhere; }
-.spec-review h2, .spec-review h3 { font-size: var(--text-md); font-weight: var(--weight-strong); }
+.spec-review h2, .spec-review h3 { font-size: var(--text-sm); font-weight: var(--weight-strong); }
 /* Design kit v2 table: a sunken header band, hairline rows, header words in subtle text. */
 .spec-review thead th { background: var(--bg-sunken); color: var(--subtle-foreground); font-weight: var(--weight-medium); }
 .spec-review table { width: 100%; border-collapse: collapse; }
@@ -42,10 +42,10 @@
 /* Agent page track (brief 2026-10-23, designs C and C2): the review card as plain parts under hairlines (no card in the card). */
 .agent-steps-reasons { margin: 0; padding: .625rem .75rem; list-style: none; border: 1px solid var(--warning); border-radius: var(--radius-md); background: var(--warning-soft); color: var(--foreground); }
 .agent-summary-part { display: grid; gap: .375rem; padding-block-start: .75rem; border-top: 1px solid var(--border); min-width: 0; }
-.agent-summary-part h3 { font-size: var(--text-md); }
+.agent-summary-part h3 { font-size: var(--text-sm); }
 .agent-changed { display: grid; gap: .25rem; margin: 0; padding: 0; list-style: none; }
 .agent-quality { line-height: var(--leading-snug, 1.3); }
-.agent-quality-number { font-size: var(--text-xl); font-weight: var(--weight-title); font-variant-numeric: tabular-nums; margin-inline-end: .125rem; }
+.agent-quality-number { font-size: var(--text-xl); font-weight: var(--weight-strong); font-variant-numeric: tabular-nums; margin-inline-end: .125rem; }
 .agent-summary .agent-technical { padding-block-start: .75rem; border-top: 1px solid var(--border); }
 .agent-technical > summary { cursor: pointer; font-weight: var(--weight-strong); min-height: 2.75rem; display: flex; align-items: center; }
 .agent-technical > summary:focus-visible { outline-offset: 2px; }
@@ -54,7 +54,7 @@
 .spec-review-note { color: var(--muted-foreground); }
 /* Go live after build (owner, 2026-11-27): built and usable now, the test's state in words, Go live and Try it side by side. An inset
    area under the steps, neutral: the test's state is information, not an alarm. */
-.spec-review-built { display: grid; gap: .5rem; padding: .875rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-sunken); }
+.spec-review-built { display: grid; gap: .5rem; padding: .875rem 1rem; border-radius: var(--radius-md); background: var(--bg-sunken); }
 .spec-review-built > p { margin: 0; }
 .spec-review-built strong { color: var(--foreground); font-weight: var(--weight-strong); }
 .spec-review-built .spec-review-actions { align-items: center; }

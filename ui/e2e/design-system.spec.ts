@@ -354,7 +354,7 @@ test('Phase A6 the header says agentogami Studio (brand.md 15.2), from the shell
   expect(await page.locator('body').innerText()).not.toMatch(/fable/i);
 });
 
-test('Phase A review 2: the person\'s own message in the Design history sits on the soft fill without an outline, in both themes', async ({ page }) => {
+test('Phase A review 2: the person\'s own message in the Design history sits on a soft bubble without an outline and the designer reply is flat text, in both themes', async ({ page }) => {
   await installDesignReads(page, 'test-workspace');
   await page.route('**/api/workspaces/*/brain/transcript', route => route.fulfill({ json: {
     session_id: 'brain:test-workspace', latest_run_id: null,
@@ -370,13 +370,13 @@ test('Phase A review 2: the person\'s own message in the Design history sits on 
     const look = (node: import('@playwright/test').Locator) => node.evaluate(element => { const style = getComputedStyle(element);
       return { background: style.backgroundColor, border: style.borderTopColor, padding: style.paddingTop }; });
     const you = await look(mine);
-    expect(you.background, theme + ' own message fill').toBe(await toRgb(page, '--surface-3'));
+    expect(you.background, theme + ' own message fill').toBe(await toRgb(page, '--primary-soft'));
     expect(you.border, theme + ' own message has no outline').toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
-    expect(you.padding).toBe('16px');
+    expect(you.padding).toBe('10px');
     const designer = await look(theirs);
-    // Design kit v2: what the brain wrote sits on the iris soft fill with an iris edge (palette.md §4, "Brain panel").
-    expect(designer.background, theme + ' designer message stays a card, in the brain\'s colour').toBe(await toRgb(page, '--ai-soft'));
-    expect(designer.border).toBe(await toRgb(page, '--ai-line'));
+    // Calm chat: what the brain wrote is flat text on the page (no card), told apart by its brain mark and name.
+    expect(designer.background, theme + ' designer message is flat on the page').toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+    expect(designer.border).toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
   }
 });
 

@@ -1,9 +1,9 @@
 /* The Design page: the conversation pane and its composer (REVIEW.md Phase A, A3: no inline styles, no tiny text, no mono labels). */
 .studio-pane { background: var(--surface-1); border-color: var(--border); }
 .studio-pane-header { border-color: var(--border); }
-.studio-pane-title { font-size: var(--text-md); font-weight: var(--weight-strong); line-height: var(--leading-tight); }
+.studio-pane-title { font-size: var(--text-sm); font-weight: var(--weight-strong); line-height: var(--leading-tight); }
 .studio-pane-sub { color: var(--muted-foreground); font-size: var(--text-sm); }
-.studio-who { color: var(--muted-foreground); font-size: var(--text-sm); font-weight: var(--weight-strong); }
+.studio-who { color: var(--muted-foreground); font-size: var(--text-xs); font-weight: var(--weight-strong); }
 /* Design kit v2: what the brain wrote is iris (palette.md §4, "Brain panel": brain messages ai-soft with an iris edge); its name
    carries a small aura mark. The person's own words stay neutral. */
 .studio-msg--designer .studio-who { display: flex; align-items: center; gap: .5rem; color: var(--ai-text); }
@@ -19,13 +19,16 @@
   border-radius: var(--radius-sm); background: var(--surface-2); color: var(--muted-foreground); font-size: var(--text-sm); }
 .studio-file-chip > svg { flex: none; inline-size: 1rem; block-size: 1rem; }
 .studio-file-chip > span { min-width: 0; overflow-wrap: anywhere; }
-.studio-composer-input { padding: .625rem .875rem; border-color: var(--input); border-radius: .75rem; background: var(--surface-1); color: var(--foreground); font-size: var(--text-md); }
-/* A5: the person's own words sit on a soft fill without an outline, the designer's on a card; "Done" / "Saved" is one quiet line. */
-/* `.ui-card` is unlayered with the same specificity and loads after this file, so these name it too (REVIEW.md Phase A review 2). */
-.ui-card.studio-msg { min-width: 0; padding: 1rem; }
-.ui-card.studio-msg--you { border-color: transparent; background-color: var(--surface-3); background-image: none; box-shadow: none; }
-.ui-card.studio-msg--designer { border-color: var(--ai-line); background-color: var(--ai-soft); background-image: none; }
-.studio-pane-header .studio-pane-title { font-size: var(--text-md); font-weight: var(--weight-strong); }
+.studio-composer-input { padding: .625rem .875rem; border-color: var(--input); border-radius: var(--radius-lg); background: var(--surface-1); color: var(--foreground); font-size: var(--text-sm); }
+/* Calm chat (Dify-like): the person's words are one soft indigo bubble on the right with no outline; the designer's reply is flat text on
+   the page (no card around a card), with a small brain mark and its name above it. "Done" / "Saved" is one quiet line.
+   `.ui-card` is unlayered with the same specificity and loads after this file, so these name it too. */
+.ui-card.studio-msg { min-width: 0; padding: 0; border: 0 solid transparent; background-color: transparent; background-image: none; box-shadow: none; font-size: var(--text-sm); line-height: 1.6; }
+.ui-card.studio-msg--you { position: relative; align-self: flex-end; max-inline-size: min(82%, 38rem); padding: .625rem .875rem; border-radius: var(--radius-xl) var(--radius-xl) var(--radius-sm) var(--radius-xl); background-color: var(--primary-soft); }
+:root[dir="rtl"] .ui-card.studio-msg--you { border-radius: var(--radius-xl) var(--radius-xl) var(--radius-xl) var(--radius-sm); }
+.studio-msg--you .studio-who { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.studio-msg--designer .studio-who { margin-block-end: .25rem; }
+.studio-pane-header .studio-pane-title { font-size: var(--text-sm); font-weight: var(--weight-strong); }
 .studio-status { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; color: var(--muted-foreground); font-size: var(--text-sm); }
 /* REVIEW.md Phase B, B2: the dock = the mode toggle (compact, one row) and the message box. On a phone it sticks to the bottom of what
    scrolls (the page, or the sheet), above the bottom bar, and the page scrolls past its own bottom with room left for it. */
@@ -76,7 +79,7 @@
 .designer-conversation .attachment-composer > ul { flex: 1 1 100%; max-block-size: 9.5rem; overflow-y: auto; }
 .attach-knowledge-left { flex: 1 1 100%; margin: 0; color: var(--muted-foreground); font-size: var(--text-sm); }
 /* The self-test notice at the end of the design conversation: a quiet card with one primary button. Tokens only. */
-.selftest-notice { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .75rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-sunken); color: var(--foreground); }
+.selftest-notice { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .75rem 1rem; border-radius: var(--radius-md); background: var(--bg-sunken); color: var(--foreground); }
 /* RF-21: a platform event in the conversation (the designer continuing by itself): a quiet line in the brain's text color, no motion */
 .studio-event { margin: 0; align-self: center; max-inline-size: 65ch; color: var(--ai-text); font-size: var(--text-sm); text-align: center; }
 /* a record line the host made from its own records: a quiet neutral line with a tick and its time, no motion. Tokens only. */
@@ -86,7 +89,7 @@
 .studio-record time { color: var(--subtle-foreground); }
 .selftest-notice p { flex: 1 1 14rem; margin: 0; min-inline-size: 0; }
 /* Documents saved but not read by the turn that carried them: one line and one primary button at the end of the conversation. Tokens only. */
-.docs-unread { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .75rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-sunken); color: var(--foreground); }
+.docs-unread { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .75rem 1rem; border-radius: var(--radius-md); background: var(--bg-sunken); color: var(--foreground); }
 .docs-unread p { flex: 1 1 14rem; margin: 0; min-inline-size: 0; }
 /* A completed turn keeps no card of its own: only its folded summary line sits under the reply. */
 .ui-card.studio-turn-folded { padding: 0; border-color: transparent; background-color: transparent; background-image: none; box-shadow: none; }
@@ -95,3 +98,6 @@
 .studio-brief { margin-top: .5rem; }
 .studio-brief > summary { cursor: pointer; color: var(--muted-foreground); font-size: var(--text-sm); }
 .studio-brief[open] > summary { margin-bottom: .5rem; }
+
+/* Crisp 14 px reading text in the designer's chat (the shared markdown block is 16 px). */
+.studio-msg .ui-markdown, .studio-msg--you .ui-markdown { font-size: var(--text-sm); }
