@@ -1,10 +1,10 @@
 import { Check, CircleAlert, Copy, Download, KeyRound, Plug, Plus, Wifi } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiFixError } from '../api/client';
 import { createDeveloperKey, listDeveloperKeys, readConnect, revokeDeveloperKey, testConnection,
-  testMcpConnection, type ConnectLimits, type ConnectionTest, type DeveloperKey } from '../api/developerKeysClient';
+  testMcpConnection, type ConnectLimits, type ConnectionTest, type ConnectState, type DeveloperKey } from '../api/developerKeysClient';
 import { startLive } from '../api/goLiveClient';
 import { useFormat } from '../console/parts';
 import { useApiAuthRevision } from '../hooks/useApiAuthRevision';
@@ -35,7 +35,7 @@ export function connectErrorKey(error: unknown, fallback: MessageKey): MessageKe
   return fallback;
 }
 
-function CopyButton({ text, label }: { text: string; label: string }) {
+export function CopyButton({ text, label }: { text: string; label: string }) {
   const t = useText();
   const [done, setDone] = useState(false);
   const timer = useRef(0);
@@ -47,7 +47,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   }}>{done ? <Check aria-hidden="true" strokeWidth={1.75} /> : <Copy aria-hidden="true" strokeWidth={1.75} />}{done ? t('connect.copied') : t('connect.copy')}</Button>;
 }
 
-function CopyValue({ label, value, copyLabel, code = false }: { label: string; value: string; copyLabel: string; code?: boolean }) {
+export function CopyValue({ label, value, copyLabel, code = false }: { label: string; value: string; copyLabel: string; code?: boolean }) {
   return <div className="connect-fact">
     <span className="connect-fact-label">{label}</span>
     <div className={`connect-copy${code ? ' connect-copy--code' : ''}`}>
@@ -57,7 +57,7 @@ function CopyValue({ label, value, copyLabel, code = false }: { label: string; v
   </div>;
 }
 
-function Limits({ limits }: { limits: ConnectLimits }) {
+export function Limits({ limits, children }: { limits: ConnectLimits; /** more limits of the agent, as list items (the daily spending limit) */ children?: ReactNode }) {
   const t = useText();
   const f = useFormat();
   return <div className="connect-block" role="group" aria-label={t('connect.limits.title')}>
@@ -67,6 +67,7 @@ function Limits({ limits }: { limits: ConnectLimits }) {
       <li>{t('connect.limits.requests', { n: f.number(limits.requests_per_minute) })}</li>
       <li>{t('connect.limits.concurrent', { n: f.number(limits.concurrent_runs) })}</li>
       <li>{t('connect.limits.keys', { n: f.number(limits.max_keys) })}</li>
+      {children}
     </ul>
     <p className="connect-note">{t('connect.limits.over')}</p>
   </div>;
@@ -108,7 +109,7 @@ function KeyRow({ item, workspaceId, canRevoke = true, onRevoked }: { item: Deve
   </li>;
 }
 
-function Keys({ workspaceId, limits, onSecret }: { workspaceId: string; limits: ConnectLimits; onSecret: (secret: string) => void }) {
+export function Keys({ workspaceId, limits, onSecret }: { workspaceId: string; limits: ConnectLimits; onSecret: (secret: string) => void }) {
   const t = useText();
   const f = useFormat();
   const revision = useApiAuthRevision();
@@ -165,7 +166,7 @@ function Keys({ workspaceId, limits, onSecret }: { workspaceId: string; limits: 
   </div>;
 }
 
-function Examples({ baseUrl, model }: { baseUrl: string; model: string }) {
+export function Examples({ baseUrl, model }: { baseUrl: string; model: string }) {
   const t = useText();
   const [language, setLanguage] = useState<SnippetLanguage>('curl');
   const code = snippets(baseUrl, model);
@@ -182,7 +183,7 @@ function Examples({ baseUrl, model }: { baseUrl: string; model: string }) {
 
 /**  phase 2 (spec decisions 7 and 8): the MCP address and one config per app. With no `mcp_url` the host has not turned MCP on for this
  * agent, and the panel says so in plain words instead of showing an address that does not answer. */
-function McpExamples({ mcpUrl, slug }: { mcpUrl: string | null; slug: string }) {
+export function McpExamples({ mcpUrl, slug }: { mcpUrl: string | null; slug: string }) {
   const t = useText();
   const [client, setClient] = useState<McpClient>('claude-code');
   if (!mcpUrl) return <div className="connect-block" role="group" aria-label={t('connect.mcp.title')} data-mcp="off">
@@ -229,7 +230,7 @@ function checkMessage(result: ConnectionTest, mcp: boolean, t: ReturnType<typeof
     : result.kind === 'limited' ? t('connect.test.limited') : result.kind === 'unreachable' ? t('connect.test.unreachable') : t('connect.test.unavailable');
 }
 
-function TestConnection({ baseUrl, mcpUrl, secret }: { baseUrl: string; mcpUrl: string | null; secret: string }) {
+export function TestConnection({ baseUrl, mcpUrl, secret }: { baseUrl: string; mcpUrl: string | null; secret: string }) {
   const t = useText();
   const [key, setKey] = useState('');
   const [running, setRunning] = useState(false);
@@ -272,18 +273,49 @@ function TestConnection({ baseUrl, mcpUrl, secret }: { baseUrl: string; mcpUrl: 
   </div>;
 }
 
+/** What the host says when an agent has no developer address yet (`GET .../connect` is not `ready`): not switched on here, not live, internal, or
+ * started before developer access existed (then one click starts it again, with the same version and websites). Used by the Connect panel
+ * and by the Use your agent tab, so the words and the Start button are one. */
+export function ConnectNotReady({ workspaceId, state, onStarted }: { workspaceId: string; state: Exclude<ConnectState, 'ready'>; onStarted: () => void }) {
+  const t = useText();
+  const revision = useApiAuthRevision();
+  const cache = useQueryClient();
+  const live = useLiveView(workspaceId);
+  const [busy, setBusy] = useState(false);
+  const [startError, setStartError] = useState('');
+  async function start() {
+    setBusy(true); setStartError('');
+    try {
+      const next = await startLive(workspaceId, live.data?.allowed_origins ?? []);
+      cache.setQueryData(['golive', revision, workspaceId], next);
+    } catch (reason) {
+      setStartError(liveErrorLine(reason, t('live.error')));
+      void cache.invalidateQueries({ queryKey: ['golive', revision, workspaceId] });
+    } finally { setBusy(false); onStarted(); }
+  }
+  const starting = live.data !== undefined && ['starting', 'waiting'].includes(live.data.status);
+  return <div className="connect-state" role="status">
+    {state === 'off' && <><h4>{t('connect.state.off.title')}</h4><p>{t('connect.state.off.body')}</p></>}
+    {state === 'not_live' && <><h4>{t('connect.state.not_live.title')}</h4><p>{t('connect.state.not_live.body')}</p>
+      <Link to={`/workspaces/${encodeURIComponent(workspaceId)}/agent/design`}>{t('connect.state.not_live.link')}</Link></>}
+    {state === 'internal_agent' && <><h4>{t('connect.state.internal.title')}</h4><p>{t('connect.state.internal.body')}</p></>}
+    {state === 'restart_needed' && <><h4>{t('connect.state.restart.title')}</h4><p>{t('connect.state.restart.body')}</p>
+      {starting ? <p>{t('connect.state.restart.starting')}</p>
+        : <Button variant="primary" disabled={busy || !live.data} aria-busy={busy || undefined} onClick={() => void start()}>{t('connect.state.restart.start')}</Button>}
+      {startError ? <p role="alert" className="connect-error" dir="auto">{startError}</p>
+        : keptNote(live.data) && <LiveReason view={live.data!} role="alert" className="connect-error" />}</>}
+  </div>;
+}
+
 /**  phase 1 (decision 8): where a person gets what their software needs to call this
  * agent. It shows the host's answer and nothing else: the five states of `GET .../connect`, and in `ready` the address, the keys, the limits,
  * the examples and a "Test connection". A key's secret is shown once. An internal agent has no developer keys. */
 export function ConnectPanel({ workspaceId, headingLevel = 3, showTitle = true }: { workspaceId: string; headingLevel?: 2 | 3; showTitle?: boolean }) {
   const t = useText();
   const revision = useApiAuthRevision();
-  const cache = useQueryClient();
   const live = useLiveView(workspaceId);
   const connect = useQuery({ queryKey: ['connect', revision, workspaceId], retry: false, queryFn: ({ signal }) => readConnect(workspaceId, signal) });
   const [secret, setSecret] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [startError, setStartError] = useState('');
   const view = connect.data;
   // When the agent's own state moves (it was started again), the connect answer is read again.
   const liveStatus = live.data?.status;
@@ -302,31 +334,9 @@ export function ConnectPanel({ workspaceId, headingLevel = 3, showTitle = true }
     <div role="alert"><p className="connect-error">{t(connectErrorKey(connect.error, 'connect.error.load'))}</p>
       <Button onClick={() => void connect.refetch()}>{t('connect.retry')}</Button></div></section>;
 
-  async function start() {
-    setBusy(true); setStartError('');
-    try {
-      const next = await startLive(workspaceId, live.data?.allowed_origins ?? []);
-      cache.setQueryData(['golive', revision, workspaceId], next);
-    } catch (reason) {
-      setStartError(liveErrorLine(reason, t('live.error')));
-      void cache.invalidateQueries({ queryKey: ['golive', revision, workspaceId] });
-    } finally { setBusy(false); void connect.refetch(); }
-  }
-  const starting = live.data !== undefined && ['starting', 'waiting'].includes(live.data.status);
-
   if (view.state !== 'ready') return <section className="connect" aria-label={label} data-state={view.state}>{heading}
     <p className="connect-intro">{t('connect.intro')}</p>
-    <div className="connect-state" role="status">
-      {view.state === 'off' && <><h4>{t('connect.state.off.title')}</h4><p>{t('connect.state.off.body')}</p></>}
-      {view.state === 'not_live' && <><h4>{t('connect.state.not_live.title')}</h4><p>{t('connect.state.not_live.body')}</p>
-        <Link to={`/workspaces/${encodeURIComponent(workspaceId)}/agent/design`}>{t('connect.state.not_live.link')}</Link></>}
-      {view.state === 'internal_agent' && <><h4>{t('connect.state.internal.title')}</h4><p>{t('connect.state.internal.body')}</p></>}
-      {view.state === 'restart_needed' && <><h4>{t('connect.state.restart.title')}</h4><p>{t('connect.state.restart.body')}</p>
-        {starting ? <p>{t('connect.state.restart.starting')}</p>
-          : <Button variant="primary" disabled={busy || !live.data} aria-busy={busy || undefined} onClick={() => void start()}>{t('connect.state.restart.start')}</Button>}
-        {startError ? <p role="alert" className="connect-error" dir="auto">{startError}</p>
-          : keptNote(live.data) && <LiveReason view={live.data!} role="alert" className="connect-error" />}</>}
-    </div>
+    <ConnectNotReady workspaceId={workspaceId} state={view.state} onStarted={() => void connect.refetch()} />
   </section>;
 
   // `ready`: the reader has checked that the address, the agent and the limits are all present.

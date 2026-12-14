@@ -11,7 +11,6 @@ import { ADVANCED, ENGLISH_SECTIONS, type Section } from '../components/agentDes
 import { ActivityTab } from '../components/AdvancedActivity';
 import { ChecksTab } from '../components/AdvancedChecks';
 import { Blueprint, useBlueprint } from '../components/Blueprint';
-import { ConnectPanel } from '../components/ConnectPanel';
 import { FeedbackSettings } from '../components/FeedbackSettings';
 import { OpsDocs } from '../components/ops/OpsDocs';
 import { OpsTools } from '../components/ops/OpsTools';
@@ -42,7 +41,7 @@ export function AgentAdvanced({ workspaceId, section, onAsk }: { workspaceId: st
       {section === 'files' && <OpsDocs wsId={workspaceId} />}
       {section === 'checks' && <ChecksTab workspaceId={workspaceId} />}
       {section === 'activity' && <ActivityTab workspaceId={workspaceId} />}
-      {section === 'developers' && <ConnectPanel workspaceId={workspaceId} />}
+      {section === 'developers' && <p>{t('connect.developers.moved')} <Link to={`/workspaces/${encodeURIComponent(workspaceId)}/agent/use${search}`}>{t('settings.reach.link')}</Link></p>}
       {section === 'webhooks' && <WebhooksPanel workspaceId={workspaceId} />}
       {section === 'feedback' && <FeedbackSettings workspaceId={workspaceId} />}
       {section === 'key' && <OpsVault wsId={workspaceId} />}

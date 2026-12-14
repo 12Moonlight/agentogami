@@ -586,7 +586,7 @@ test.describe('item 11: the widget', () => {
     const warnings = await site(page, {});
     await expect.poll(() => warnings.filter(each => each.startsWith('agentogami widget')).length).toBe(1);
     expect(warnings.filter(each => each.startsWith('agentogami widget'))).toEqual([
-      'agentogami widget: this site (http://shop.test) is not allowed yet. Add it in Studio → the agent → Settings → Where people reach it → Website widget.']);
+      'agentogami widget: this site (http://shop.test) is not allowed yet. Add it in Studio → the agent → Use your agent → Website widget.']);
     await expect(page.getByRole('button', { name: 'Chat with us' })).toHaveCount(0);
     await expect(page.locator('#agentogami-widget .chat-surface')).toHaveCount(0);
     await page.waitForTimeout(500);

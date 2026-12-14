@@ -15,13 +15,13 @@ writeFileSync(compiled, ts.transpileModule(readFileSync(resolve(import.meta.dirn
 after(() => rmSync(directory, { recursive: true }));
 const { ADVANCED, TABS, destinationOf, movedSearch } = await import(pathToFileURL(compiled).href);
 
-test('three destinations: Talk (the conversation keeps its address), Conversations, Settings', () => {
-  assert.deepEqual([...TABS], ['design', 'conversations', 'settings']);
+test('four destinations: Talk (the conversation keeps its address), Conversations, Use your agent, Settings', () => {
+  assert.deepEqual([...TABS], ['design', 'conversations', 'use', 'settings']);
   for (const tab of TABS) assert.deepEqual(destinationOf(tab), { kind: 'tab', tab });
 });
 
 test('every older tab opens where its content went', () => {
-  const expected = { talk: 'design', studio: 'design', numbers: 'conversations', live: 'settings', knowledge: 'settings', versions: 'settings',
+  const expected = { talk: 'design', studio: 'design', numbers: 'conversations', live: 'use', knowledge: 'settings', versions: 'settings',
     quality: 'advanced/tests', tools: 'advanced/tools', files: 'advanced/files', checks: 'advanced/checks', activity: 'advanced/activity',
     documents: 'settings', connections: 'settings', evaluation: 'advanced/tests', improve: 'advanced/tests', changes: 'settings' };
   for (const [old, to] of Object.entries(expected)) assert.deepEqual(destinationOf(old), { kind: 'redirect', to }, old);

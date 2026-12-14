@@ -4,7 +4,7 @@ import { switchView } from './view-as';
 
 const design = `/workspaces/${WS}/agent/design`;
 
-test('4-Tab Adaptive Live Artifact Canvas: starts centered when quiet, unfolds 45/55 with Live Preview · Tests · Connect & MCP · Knowledge, supports Flag & Teach Brain, and folds cleanly on mobile', async ({ page }) => {
+test('4-Tab Adaptive Live Artifact Canvas: starts centered when quiet, unfolds 45/55 with Live Preview · Tests · Use your agent · Knowledge, supports Flag & Teach Brain, and folds cleanly on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const state = await journeyHost(page, 'quiet');
   await page.goto(design);
@@ -31,7 +31,7 @@ test('4-Tab Adaptive Live Artifact Canvas: starts centered when quiet, unfolds 4
   expect(chatBox!.x).toBeLessThan(sheetBox!.x);
   await expect(sheet.getByRole('tab', { name: /Live preview/ })).toBeVisible();
   await expect(sheet.getByRole('tab', { name: /Tests.*18\/20/ })).toBeVisible();
-  await expect(sheet.getByRole('tab', { name: 'Connect & MCP', exact: true })).toBeVisible();
+  await expect(sheet.getByRole('tab', { name: 'Use your agent', exact: true })).toBeVisible();
   await expect(sheet.getByRole('tab', { name: 'Knowledge', exact: true })).toBeVisible();
 
   // Left chat has ONLY the Designer's composer (never two stacked chat boxes inside #designer-chat-pane).
@@ -64,7 +64,7 @@ test('4-Tab Adaptive Live Artifact Canvas: starts centered when quiet, unfolds 4
   await tryRegion.getByRole('button', { name: 'Reset chat' }).click();
   await expect(tryRegion.locator('[aria-label="Starter questions"]')).toBeVisible();
 
-  // 5. StatusStrip jump ("Approve and go live") switches the Origami Sheet to Connect & MCP and focuses the hash-bound button.
+  // 5. StatusStrip jump ("Approve and go live") switches the Origami Sheet to Use your agent and focuses the hash-bound button.
   await sheet.getByRole('tab', { name: 'Knowledge', exact: true }).click();
   await page.getByRole('region', { name: 'Where things stand' }).getByRole('link', { name: 'Approve and go live' }).click();
   await expect(sheet.getByRole('region', { name: 'Go live' }).getByRole('button', { name: 'Approve and go live' })).toBeFocused();
@@ -74,7 +74,7 @@ test('4-Tab Adaptive Live Artifact Canvas: starts centered when quiet, unfolds 4
   await page.goto(`${design}?sheet=try`);
   await expect(sheet.getByRole('tab', { name: /Live preview/ })).toHaveAttribute('aria-selected', 'true');
   await page.goto(`${design}?sheet=connect`);
-  await expect(sheet.getByRole('tab', { name: 'Connect & MCP', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(sheet.getByRole('tab', { name: 'Use your agent', exact: true })).toHaveAttribute('aria-selected', 'true');
 
   // 7. Phone 390x844: folds cleanly into a single column with zero sideways scroll.
   await page.setViewportSize({ width: 390, height: 844 });

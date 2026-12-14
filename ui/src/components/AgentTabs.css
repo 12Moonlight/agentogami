@@ -41,3 +41,8 @@
 .agent-tabs-menu a:hover { background: var(--surface-3); }
 .agent-tabs-menu a[aria-current="page"] { background: var(--primary-soft); color: var(--primary-text); font-weight: var(--weight-strong); }
 @media (prefers-reduced-motion: reduce) { .agent-tabs-more-button svg.lucide { transition: none; } }
+/* Four destinations (Talk, Conversations, Use your agent, Settings) have to fit a 390 px phone without the row scrolling: tighter padding there. */
+@media (max-width: 479.98px) {
+  .agent-tabs { gap: .125rem; padding-inline: .125rem; }
+  .agent-tabs a { padding-inline: .5rem; }
+}

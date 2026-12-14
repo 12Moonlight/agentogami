@@ -101,3 +101,5 @@
   /* Re-score 2026-12-02, item 1: so does the page card's "Read N pages" footer, which the strip's jump lands on. */
   .agent-page .designer-studio .page-choice__foot { inset-block-end: var(--dock-h, 0px); }
 }
+/* Use your agent: four cards beside a side column need the wider page. */
+.agent-tab-content[data-wide] { max-width: 76rem; }

@@ -21,6 +21,7 @@ import { shownAgentName } from '../hooks/agentName';
 import { useScopeAttributes, useText, type MessageKey } from '../i18n';
 import { Studio } from './Studio';
 import { AgentSettings } from './AgentSettings';
+import { UseYourAgent } from '../components/UseYourAgent';
 import { AgentAdvanced } from './AgentAdvanced';
 import './AgentPage.css';
 import '../chat/bidi.css';
@@ -191,9 +192,10 @@ function AgentWorkspace({ workspaceId }: { workspaceId: string }) {
     <AgentTabs current={destination.kind === 'try' ? 'design' : tab} items={shown.map(item => ({ ...item, href: `${root}${item.key}${search}` }))} />
     <div className="agent-page-content" data-placement={placement} data-tab={tab}>
       <div className="agent-main" hidden={tab === 'design'}>
-        <div className="agent-tab-content" hidden={tab === 'design' || tab === 'try'}>
+        <div className="agent-tab-content" data-wide={tab === 'use' || undefined} hidden={tab === 'design' || tab === 'try'}>
           {/* 05.58 / , the live agent's conversations, the inbox. */}
           {tab === 'conversations' && <><h2>{current.label}</h2><ConversationsTab key={location.search} workspaceId={workspaceId} onAsk={askBrain} /></>}
+          {tab === 'use' && <UseYourAgent workspaceId={workspaceId} onAsk={askBrain} />}
           {/* slice 5: where people reach it, what it knows, versions, run it yourself, Delete, and the one Advanced link */}
           {tab === 'settings' && <AgentSettings workspaceId={workspaceId} onAsk={askBrain} onDeleted={() => {
             void cache.invalidateQueries({ queryKey: ['agent-home'] });

@@ -102,14 +102,15 @@ async function connectRoutes(page: Page, init: Partial<Mock> = {}): Promise<Mock
   return mock;
 }
 
-/** The Agent page's Advanced › For developers section for a live agent (slice 5, ; it was on "Where it works"), plus the Connect routes. */
-async function liveTab(page: Page, init: Partial<Mock> = {}, over: Record<string, unknown> = {}) {
+/** The agent page's Use your agent tab for a live agent, opened on one way of the how-to panel (`how`: the API by default), plus the Connect routes. */
+async function liveTab(page: Page, init: Partial<Mock> = {}, over: Record<string, unknown> = {}, how: 'chat' | 'widget' | 'api' | 'mcp' = 'api') {
   await agentHost(page, { live: liveNow({ allowed_origins: init.origins ?? ['https://shop.example'], ...over }), current: { resolved: null, version: 2 } });
   const mock = await connectRoutes(page, init);
-  await page.goto(`/workspaces/${wid}/agent/advanced/developers`);
+  await page.goto(`/workspaces/${wid}/agent/use?how=${how}`);
   return mock;
 }
-const panel = (page: Page) => page.getByRole('region', { name: 'Connect your software', exact: true });
+/** The whole Use your agent tab: the cards, the how-to panel and the side column (limits, guides). */
+const panel = (page: Page) => page.locator('.use-agent');
 const pageErrors = (page: Page) => { const errors: string[] = []; page.on('pageerror', error => errors.push(error.message)); return errors; };
 const noSideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 /** Every visible part of the panel stays inside the panel's own box (a line that does not wrap would stick out of it and be cut off or scroll the page),
@@ -206,8 +207,7 @@ test('C3d a start the server could not package for a named cause says it in plai
 });
 
 test('C3b adding a website re-sends the whole list, the localhost sites too, plus the new one', async ({ page }) => {
-  const mock = await liveTab(page, { origins: ORIGINS }, { snippet: '<script src="https://app.agentogami.com/widget.js" data-key="gl0123456789abcdef012345" async></script>' });
-  await page.goto(`/workspaces/${wid}/agent/settings`);   // slice 5: the website list is the live panel's, in Settings
+  const mock = await liveTab(page, { origins: ORIGINS }, { snippet: '<script src="https://app.agentogami.com/widget.js" data-key="gl0123456789abcdef012345" async></script>' }, 'widget');   // the website list is the widget tab's
   const form = page.getByRole('form', { name: 'Allow a website' });
   await form.getByLabel('Allow another website').fill('https://blog.example');
   await form.getByRole('button').click();
@@ -321,7 +321,7 @@ test('C8 create: the secret is shown once with Keep it on your server, copies, i
   await expect(panel(page).getByRole('listitem', { name: 'Billing job' })).toContainText('alk_…T0u1');
   for (const tab of ['curl', 'Python', 'JavaScript']) {
     await panel(page).getByRole('tab', { name: tab }).click();
-    await expect(panel(page).getByRole('tabpanel').filter({ visible: true })).not.toContainText(SECRET);
+    await expect(panel(page).getByRole('group', { name: 'Call it' }).getByRole('tabpanel').filter({ visible: true })).not.toContainText(SECRET);
   }
   expect(await storageHolds(page, SECRET)).toBe(false);
   expect(mock.leaked).toEqual([]);
@@ -509,7 +509,7 @@ test('R1 /connect signed out: the calm sign-in welcome, no error, and Google ret
   const welcome = page.getByRole('region', { name: 'Sign in', exact: true });
   await expect(welcome).toContainText('Sign in to make a key for your agent.');
   await expect(page.locator('[role="alert"], .ui-error')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Connect your software', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Use your agent', level: 1 })).toBeVisible();
   await welcome.getByRole('button', { name: 'Continue with Google', exact: true }).click();
   await expect(page.getByText('Google would ask you to choose an account.')).toBeVisible();
   expect(state.starts).toHaveLength(1);
@@ -517,12 +517,12 @@ test('R1 /connect signed out: the calm sign-in welcome, no error, and Google ret
   expect(errors).toEqual([]);
 });
 
-test('R1b /connect?agent=... signed out keeps the whole address for the way back', async ({ page }) => {
+test('R1b /connect?agent=... signed out opens the agent\'s tab, whose sign-in welcome returns to that tab', async ({ page }) => {
   const { state } = await connectPage(page, OUT, []);
   await page.goto(`/connect?agent=${wid}`);
   await page.getByRole('region', { name: 'Sign in', exact: true }).getByRole('button', { name: 'Continue with Google', exact: true }).click();
   await expect.poll(() => state.starts.length).toBe(1);
-  expect(state.starts[0].searchParams.get('return_to')).toBe(`/connect?agent=${wid}`);
+  expect(state.starts[0].searchParams.get('return_to')).toBe(`/workspaces/${wid}/agent/use`);   // the old address opens the tab at once, and the way back is the tab
 });
 
 test('R2 /connect with no live agent: a short explanation and Design my agent; a draft agent does not count', async ({ page }) => {
@@ -535,19 +535,20 @@ test('R2 /connect with no live agent: a short explanation and Design my agent; a
   await expect(page.locator('[role="alert"], .ui-error')).toHaveCount(0);
 });
 
-test('R3 /connect with one live agent opens its Connect panel straight away', async ({ page }) => {
+test('R3 /connect with one live agent opens its Use your agent tab straight away, keeping the Connect panel\'s whole content', async ({ page }) => {
   const errors = pageErrors(page);
   const { mock } = await connectPage(page, IN, [LIVE_AGENT, { workspace_id: 'ws_draft00000001', name: 'Draft', status: 'draft' }]);
   await page.goto('/connect');
-  await expect(page.getByRole('heading', { name: 'Orders helper', level: 2 })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/workspaces/${wid}/agent/use$`));
+  await expect(page.getByRole('navigation', { name: 'Choose an agent' })).toHaveCount(0);
+  await page.getByRole('tab', { name: 'API', exact: true }).click();
   await expect(panel(page).getByRole('button', { name: 'Create key' })).toBeVisible();
   await expect(panel(page)).toContainText(BASE);
-  await expect(page.getByRole('navigation', { name: 'Choose an agent' })).toHaveCount(0);
   expect(mock.connectReads).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
 
-test('R4 /connect with several live agents is a simple picker; the choice is in the address and nothing opens until one is chosen', async ({ page }) => {
+test('R4 /connect with several live agents is a simple picker; a choice opens that agent\'s tab; an address that names an agent opens its tab at once', async ({ page }) => {
   const second = 'ws_second0000002';
   const { mock } = await connectPage(page, IN, [LIVE_AGENT, { workspace_id: second, name: 'Refunds helper', status: 'live' }]);
   await page.goto('/connect');
@@ -555,14 +556,13 @@ test('R4 /connect with several live agents is a simple picker; the choice is in 
   await expect(picker.getByRole('link')).toHaveText(['Orders helper', 'Refunds helper']);
   await expect(panel(page)).toHaveCount(0);
   expect(mock.connectReads).toBe(0);
+  await expect(picker.getByRole('link', { name: 'Orders helper' })).toHaveAttribute('href', `/workspaces/${wid}/agent/use`);
   await picker.getByRole('link', { name: 'Orders helper' }).click();
-  await expect(page).toHaveURL(new RegExp(`/connect\\?agent=${wid}$`));
+  await expect(page).toHaveURL(new RegExp(`/workspaces/${wid}/agent/use$`));
+  await page.getByRole('tab', { name: 'API', exact: true }).click();
   await expect(panel(page).getByRole('button', { name: 'Create key' })).toBeVisible();
-  await expect(picker.getByRole('link', { name: 'Orders helper' })).toHaveAttribute('aria-current', 'page');
-  await page.goto(`/connect?agent=${wid}`);                            // a link keeps the choice
-  await expect(panel(page).getByRole('button', { name: 'Create key' })).toBeVisible();
-  await page.goto('/connect?agent=ws_unknown0000003');                 // an agent that is not in the list opens nothing
-  await expect(panel(page)).toHaveCount(0);
+  await page.goto(`/connect?agent=${wid}`);                            // an old link keeps the choice
+  await expect(page).toHaveURL(new RegExp(`/workspaces/${wid}/agent/use$`));
 });
 
 // ---- Studio's other routes are untouched ------------------------------------------------------------------------------------------------
@@ -579,18 +579,25 @@ test('D1 the existing /agents/conversation and /agents/:id deep links still rend
   await page.goto('/agents/conversation?run=run-a1');                  // with a run it is the conversation route, not the unavailable page
   await expect(page.getByRole('heading', { name: 'Turn is unavailable' })).toHaveCount(0);
   await page.goto('/connect');
-  await expect(page.getByRole('heading', { name: 'Connect your software', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Use your agent', level: 1 })).toBeVisible();
 });
 
-test('D2 the live panel keeps its other cards; the old "API: Coming soon" card is replaced by the Connect panel (Advanced › For developers)', async ({ page }) => {
+test('D2 Use your agent has the four ways as cards; Settings keeps one line that links to the tab, and no copy of the channels', async ({ page }) => {
   await liveTab(page);
   await expect(panel(page)).toBeVisible();
-  await page.goto(`/workspaces/${wid}/agent/settings`);   // slice 5: the live panel is Settings' "Where people reach it"
-  const where = page.getByRole('region', { name: 'Your live agent' });
-  await expect(where.getByRole('article', { name: 'Chat page' })).toBeVisible();
-  await expect(where.getByRole('article', { name: 'Website widget' })).toBeVisible();
-  await expect(where.getByRole('article', { name: 'Instagram' })).toHaveCount(0);
-  await expect(where.getByRole('article', { name: 'API' })).toHaveCount(0);
+  const cards = panel(page).getByRole('group', { name: 'Ways to use this agent' });
+  await expect(cards.getByRole('article')).toHaveCount(4);
+  for (const name of ['Chat page', 'Website widget', 'API', 'MCP']) await expect(cards.getByRole('article', { name, exact: true })).toBeVisible();
+  await expect(cards.getByRole('article', { name: 'Instagram' })).toHaveCount(0);
+  await page.goto(`/workspaces/${wid}/agent/settings`);
+  await expect(page.getByRole('region', { name: 'Your live agent' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Open Use your agent' }).click();
+  await expect(page).toHaveURL(new RegExp(`/workspaces/${wid}/agent/use$`));
+  await page.goto(`/workspaces/${wid}/agent/live`);                    // the old address of the live panel
+  await expect(page).toHaveURL(new RegExp(`/workspaces/${wid}/agent/use$`));
+  await page.goto(`/workspaces/${wid}/agent/advanced/developers`);     // Advanced › For developers points to the tab
+  await page.getByRole('link', { name: 'Open Use your agent' }).click();
+  await expect(page).toHaveURL(new RegExp(`/workspaces/${wid}/agent/use$`));
 });
 
 // ---- looks: light and dark, 390 px, Persian ---------------------------------------------------------------------------------------------
@@ -625,7 +632,7 @@ test('L2 Persian on a phone: the panel is in Persian, right to left, the address
   await page.setViewportSize(PHONE);
   await liveTab(page);
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-  const fa = page.getByRole('region', { name: 'نرم‌افزارتان را وصل کنید', exact: true });
+  const fa = panel(page);
   await expect(fa).toBeVisible();
   await expect(fa.getByText('نشانی پایه', { exact: true })).toBeVisible();   // the label itself, not the hint that repeats the words
   await expect(fa).toContainText('محدودیت‌ها');
@@ -644,19 +651,20 @@ test('L2 Persian on a phone: the panel is in Persian, right to left, the address
   await shot(page, 'l2-fa-phone');
 });
 
-test('L3 the Connect page itself fits a phone in light and dark and in Persian', async ({ page }) => {
+test('L3 the Use your agent tab, opened from the old Connect address, fits a phone in light and dark and in Persian', async ({ page }) => {
   await page.setViewportSize(PHONE);
   await connectPage(page, IN, [LIVE_AGENT]);
   for (const scheme of ['light', 'dark']) {
     await page.addInitScript(value => localStorage.setItem('agentogami_theme', value), scheme);
     await page.goto('/connect');
-    await expect(panel(page).getByRole('button', { name: 'Create key' })).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/workspaces/${wid}/agent/use$`));
+    await expect(panel(page).getByRole('group', { name: 'Ways to use this agent' })).toBeVisible();
     expect(await noSideways(page)).toBe(true);
     await shot(page, `l3-connect-${scheme}-phone`);
   }
   await persian(page);
   await page.goto('/connect');
-  await expect(page.getByRole('heading', { name: 'نرم‌افزارتان را وصل کنید', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'استفاده از دستیار', level: 2 })).toBeVisible();
   expect(await noSideways(page)).toBe(true);
 });
 
@@ -672,12 +680,14 @@ const visibleExample = (group: Locator) => group.getByRole('tabpanel').filter({ 
 test('M1 the MCP URL is shown with a copy button next to the base URL and the model name', async ({ page }) => {
   const errors = pageErrors(page);
   await liveTab(page, { view: READY_MCP });
-  const address = panel(page).getByRole('group', { name: 'Address' });
-  await expect(address).toContainText(BASE);
-  await expect(address).toContainText(MCP_URL);
-  await address.getByRole('button', { name: 'Copy the MCP URL' }).click();
+  await expect(panel(page).getByRole('group', { name: 'Address' })).toContainText(BASE);
+  // the MCP URL is on its card and again in the MCP tab of the how-to panel, each with a copy button
+  const card = panel(page).getByRole('article', { name: 'MCP', exact: true });
+  await expect(card).toContainText(MCP_URL);
+  await card.getByRole('button', { name: 'Copy the MCP URL' }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(MCP_URL);
-  await expect(address.getByRole('button', { name: 'Copy the MCP URL' })).toContainText('Copied');
+  await expect(card.getByRole('button', { name: 'Copy the MCP URL' })).toContainText('Copied');
+  await panel(page).getByRole('tab', { name: 'MCP', exact: true }).click();
   await expect(mcpGroup(page)).toHaveAttribute('data-mcp', 'on');
   await expect(mcpGroup(page).getByRole('tab')).toHaveText(MCP_TABS.map(([label]) => label));
   await expect(mcpGroup(page)).toContainText('ask sends one message');
@@ -692,6 +702,7 @@ test('M2 every MCP example carries the real URL and no literal key: the key come
   await panel(page).getByLabel('Key name').fill('Assistant');
   await panel(page).getByRole('button', { name: 'Create key' }).click();
   await expect(panel(page).getByText(SECRET)).toBeVisible();
+  await panel(page).getByRole('tab', { name: 'MCP', exact: true }).click();
   const group = mcpGroup(page);
   for (const [tab, id] of MCP_TABS) {
     await group.getByRole('tab', { name: tab, exact: true }).click();
@@ -805,14 +816,15 @@ test('M7 MCP rate limited (429), refused (403), not served (404), a wrong method
 });
 
 test('M8 no mcp_url: the MCP section says it is not on yet, shows no MCP address or example, and Test connection makes no MCP call', async ({ page }) => {
-  const mock = await liveTab(page, { view: READY });
+  const mock = await liveTab(page, { view: READY }, {}, 'mcp');
   await expect(mcpGroup(page)).toHaveAttribute('data-mcp', 'off');
   await expect(mcpGroup(page)).toContainText('MCP is not on for this agent yet');
-  await expect(mcpGroup(page)).toContainText('The API above works now');
+  await expect(mcpGroup(page)).toContainText('The API works now');
   await expect(mcpGroup(page)).toContainText('Stop and start the agent to turn on MCP');
   await expect(mcpGroup(page).getByRole('tab')).toHaveCount(0);
   await expect(panel(page).getByRole('button', { name: 'Copy the MCP URL' })).toHaveCount(0);
   await expect(panel(page)).not.toContainText('/mcp');
+  await panel(page).getByRole('tab', { name: 'API', exact: true }).click();
   await panel(page).getByLabel('API key', { exact: true }).fill('alk_good');
   await panel(page).getByRole('button', { name: 'Test connection' }).click();
   await expect(panel(page).getByRole('status').filter({ hasText: 'Connected' })).toContainText(`The agent answered as “${MODEL}”.`);
@@ -825,7 +837,7 @@ for (const scheme of ['light', 'dark'] as const) for (const [size, label] of [[{
   test(`M9 ${scheme} ${label}: the MCP block, every app's example and both test lines fit`, async ({ page }) => {
     await page.addInitScript(value => localStorage.setItem('agentogami_theme', value), scheme);
     await page.setViewportSize(size);
-    await liveTab(page, { view: READY_MCP });
+    await liveTab(page, { view: READY_MCP }, {}, 'mcp');
     await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
     const group = mcpGroup(page);
     await group.scrollIntoViewIfNeeded();
@@ -837,6 +849,7 @@ for (const scheme of ['light', 'dark'] as const) for (const [size, label] of [[{
     await group.getByRole('tab', { name: 'Claude Desktop', exact: true }).click();
     await page.waitForTimeout(450);                                    // the tab indicator finishes sliding before the picture is taken
     await shot(page, `m9-${scheme}-${label}`);
+    await panel(page).getByRole('tab', { name: 'API', exact: true }).click();
     await panel(page).getByLabel('API key', { exact: true }).fill('alk_mcpdown');
     await panel(page).getByRole('button', { name: 'Test connection' }).click();
     await expect(panel(page).locator('[data-check="mcp"]')).toBeVisible();
@@ -850,23 +863,23 @@ for (const scheme of ['light', 'dark'] as const) for (const [size, label] of [[{
 test('M10 Persian on a phone: the MCP block is in Persian, right to left, the URL and code stay left to right, nothing overflows', async ({ page }) => {
   await persian(page);
   await page.setViewportSize(PHONE);
-  await liveTab(page, { view: READY_MCP });
-  const fa = page.getByRole('region', { name: 'نرم‌افزارتان را وصل کنید', exact: true });
+  await liveTab(page, { view: READY_MCP }, {}, 'mcp');
+  const fa = panel(page);
   const group = fa.getByRole('group', { name: 'استفاده از یک برنامهٔ هوش مصنوعی (MCP)', exact: true });
   await expect(group).toBeVisible();
   await expect(group).toContainText('MCP به برنامه‌ای مثل Claude');
-  await expect(fa.getByText('نشانی MCP', { exact: true })).toBeVisible();
+  await expect(fa.getByText('نشانی MCP', { exact: true }).first()).toBeVisible();
   expect(await fa.locator('.connect-value', { hasText: MCP_URL }).first().getAttribute('dir')).toBe('ltr');
   await group.getByRole('tab', { name: 'برنامهٔ دیگر', exact: true }).click();
   await expect(group).toContainText('برای هر برنامه‌ای که بتواند');
   await group.getByRole('tab', { name: 'Claude Desktop', exact: true }).click();
   await expect(group).toContainText('به Node.js نیاز دارد');
+  await fa.getByRole('tab', { name: 'API', exact: true }).click();
   await fa.getByLabel('کلید API', { exact: true }).fill('alk_wrong');
   await fa.getByRole('button', { name: 'آزمایش اتصال' }).click();
   await expect(fa.locator('[data-check="mcp"]')).toContainText('دستیار این کلید را نپذیرفت');
   expect(await noSideways(page)).toBe(true);
   expect(await sticksOut(fa)).toEqual([]);
-  await group.scrollIntoViewIfNeeded();
   await shot(page, 'm10-fa-phone');
 });
 
@@ -874,3 +887,130 @@ test('M11 mcp_url that is not text is not trusted: the panel reads as unavailabl
   await liveTab(page, { view: { ...READY, mcp_url: 42 } });
   await expect(panel(page).getByRole('alert')).toContainText('Could not read the connection details');
 });
+
+// ---- Use your agent: the four cards, the how-to panel and the side column -------------------------------------------------------------------
+
+const CHAT = 'https://app.agentogami.com/chat/orders-helper-ab3k7q';
+const SNIPPET = '<script src="https://app.agentogami.com/widget.js" data-key="gl0123456789abcdef012345" async></script>';
+const publicLive = (over: Record<string, unknown> = {}) => ({ public_chat: 'ready', public_link: 'on', chat_url: CHAT, snippet: SNIPPET, can_stop: true, ...over });
+const card = (page: Page, name: string) => panel(page).getByRole('article', { name, exact: true });
+
+test('U1 four cards say what is on and give each address to copy: the chat page, the website widget, the API and MCP', async ({ page }) => {
+  const errors = pageErrors(page);
+  await liveTab(page, { view: READY_MCP }, publicLive());
+  await expect(panel(page).getByRole('heading', { name: 'Use your agent', level: 2 })).toBeVisible();
+  await expect(panel(page).getByRole('group', { name: 'Ways to use this agent' }).getByRole('article')).toHaveCount(4);
+  for (const name of ['Chat page', 'Website widget', 'API', 'MCP']) await expect(card(page, name)).toContainText('On · answering');
+  await expect(card(page, 'Chat page')).toContainText(CHAT);
+  await card(page, 'Chat page').getByRole('button', { name: 'Copy link' }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(CHAT);
+  await expect(card(page, 'Chat page').getByRole('link', { name: 'Open chat page' })).toHaveAttribute('href', CHAT);
+  await expect(card(page, 'Website widget')).toContainText('data-key="gl0123456789abcdef012345"');
+  await card(page, 'Website widget').getByRole('button', { name: 'Copy' }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(SNIPPET);
+  await expect(card(page, 'API')).toContainText(BASE);
+  await card(page, 'API').getByRole('button', { name: 'Copy the base URL' }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(BASE);
+  await expect(card(page, 'MCP')).toContainText(MCP_URL);
+  expect(await noSideways(page)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('U2 a card whose way is not on says Off and shows no address: the public link off, no MCP, a server that does not serve agents', async ({ page }) => {
+  await liveTab(page, { view: READY }, publicLive({ public_link: 'off', chat_url: null, snippet: null }));
+  await expect(card(page, 'Chat page')).toContainText('Off');
+  await expect(card(page, 'Chat page')).not.toContainText('On · answering');
+  await expect(card(page, 'Chat page')).not.toContainText(CHAT);
+  await expect(card(page, 'Chat page').getByRole('button', { name: 'Turn on the public link' })).toBeVisible();   // the switch is the card's own
+  await expect(card(page, 'Website widget')).toContainText('Off');
+  await expect(card(page, 'Website widget')).toContainText('Turn the public link on in the Chat page card first');
+  await expect(card(page, 'API')).toContainText('On · answering');
+  await expect(card(page, 'MCP')).toContainText('Off');
+  await expect(card(page, 'MCP')).toContainText('MCP is not on for this agent yet');
+  await expect(card(page, 'MCP')).not.toContainText('/mcp');
+});
+
+test('U2b before the agent is live the API and MCP cards say why, with the host\'s own title, and offer no address', async ({ page }) => {
+  await liveTab(page, { view: OTHER('not_live') }, { status: 'not_live' });
+  await expect(card(page, 'API')).toContainText('Off');
+  await expect(card(page, 'API')).toContainText('Not live yet');
+  await expect(card(page, 'MCP')).toContainText('Not live yet');
+  await expect(card(page, 'Chat page')).toContainText('Off');
+  await expect(panel(page).getByRole('button', { name: 'Create key' })).toHaveCount(0);
+});
+
+test('U3 Stop and the public-link switch are on the Chat page card: each is one click that the host receives, the link switch behind its confirmation', async ({ page }) => {
+  await liveTab(page, { view: READY }, publicLive());
+  const posts: string[] = [];
+  await page.route(url => /\/designer\/live\/(stop|public-link)$/.test(url.pathname), route => {
+    const request = route.request();
+    posts.push(`${new URL(request.url()).pathname.split('/').at(-1)} ${JSON.stringify(request.postDataJSON()).includes('"on":false') ? 'off' : ''}`.trim());
+    return route.fulfill({ json: liveNow(publicLive(request.url().endsWith('/stop') ? { status: 'stopped', can_stop: false, can_start: true } : { public_link: 'off', chat_url: null, snippet: null })) });
+  });
+  await card(page, 'Chat page').getByRole('button', { name: 'Turn off the public link' }).click();
+  await expect.poll(() => posts).toEqual(['public-link off']);
+  await expect(card(page, 'Chat page').getByRole('button', { name: 'Turn on the public link' })).toBeVisible();
+  await card(page, 'Chat page').getByRole('button', { name: 'Stop', exact: true }).click();
+  await expect.poll(() => posts).toEqual(['public-link off', 'stop']);
+  await expect(card(page, 'Chat page').getByRole('button', { name: 'Start again' })).toBeVisible();
+});
+
+test('U4 the side column keeps the limits (the daily spending limit too) and links the guides on GitHub, and says what a self-hosted install changes', async ({ page }) => {
+  await agentHost(page, { live: liveNow(publicLive()), current: { resolved: null, version: 1 } });
+  await page.route(`**/api/workspaces/${wid}/brain/transcript`, route => route.fulfill({ json: { session_id: `brain:${wid}`, latest_run_id: 'run-1', messages: [
+    { role: 'assistant', parts: [{ kind: 'build', id: 'run-1:1:0:build', decision: 'approved', purpose: 'Answer questions about orders', knowledge_sources: [],
+      connections: [], per_run_cap: 'USD 0.80', per_day_cap: 'USD 5.00', self_test_cap: 'USD 1.00', decided_at: '2026-12-11T07:30:00+00:00' }] }] } }));
+  await connectRoutes(page, { view: READY_MCP });
+  await page.goto(`/workspaces/${wid}/agent/use`);
+  const side = panel(page).getByRole('complementary');
+  const limits = side.getByRole('group', { name: 'Limits' });
+  await expect(limits).toContainText('30 questions a minute for each key');
+  await expect(limits).toContainText('Daily spending limit: USD 5.00');
+  await expect(limits).toContainText('Spending limit per answer: USD 0.80');
+  const guides = side.getByRole('region', { name: 'Guides' });
+  const base = 'https://github.com/agentogami/agentogami/blob/main/docs';
+  await expect(guides.getByRole('link')).toHaveText([/Use your agent/, /MCP and tools/, /Self-hosting/]);
+  for (const file of ['USE-YOUR-AGENT.md', 'MCP-AND-TOOLS.md', 'SELF-HOSTING.md']) await expect(guides.locator(`a[href="${base}/${file}"]`)).toHaveAttribute('rel', /noopener/);
+  await expect(side.getByRole('region', { name: 'Self-hosted?' })).toContainText('every address here starts with your own domain');
+});
+
+test('U5 the how-to panel: the widget tab has its three steps, the snippet and the allowed websites; ?how= opens a tab; a card\'s How to use it opens its own', async ({ page }) => {
+  await liveTab(page, { view: READY_MCP }, publicLive({ allowed_origins: ['https://shop.example'] }), 'widget');
+  const how = panel(page).getByRole('region', { name: 'How to use it' });
+  await expect(how.getByRole('tab')).toHaveText(['Chat page', 'Website widget', 'API', 'MCP']);
+  await expect(how.getByRole('tab', { name: 'Website widget', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(how.getByRole('list', { name: 'Three steps' }).filter({ visible: true }).getByRole('listitem')).toHaveCount(3);
+  await expect(how.getByRole('group', { name: 'Embed snippet' })).toContainText('data-key="gl0123456789abcdef012345"');
+  await expect(how.getByRole('form', { name: 'Allow a website' })).toBeVisible();
+  await expect(how).toContainText('https://shop.example');
+  await card(page, 'MCP').getByRole('button', { name: 'How to use it' }).click();
+  await expect(how.getByRole('tab', { name: 'MCP', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(how.getByRole('tabpanel').filter({ visible: true }).getByRole('group', { name: 'Use it from an AI app (MCP)' })).toBeVisible();
+  // the widget has no looks to choose from: nothing here offers a bubble, a side panel or an inline box
+  await expect(panel(page)).not.toContainText(/bubble|inline box|side panel/i);
+});
+
+test('U6 an agent that is not live yet: the Chat page tab says to review and go live, and no switch does nothing', async ({ page }) => {
+  await liveTab(page, { view: OTHER('not_live') }, { status: 'not_live', can_stop: false }, 'chat');
+  await expect(card(page, 'Chat page').getByRole('link', { name: 'Review and go live' })).toHaveAttribute('href', `/workspaces/${wid}/agent/design`);
+  await expect(card(page, 'Chat page').getByRole('button')).toHaveCount(1);   // only "How to use it"
+  await expect(card(page, 'Website widget').getByRole('button')).toHaveCount(1);
+});
+
+// Evidence pictures of the tab: each way of the how-to panel at a desktop and a phone width (only when SHOT_DIR is set).
+for (const [size, label] of [[{ width: 1440, height: 2400 }, '1440'], [{ width: 390, height: 2900 }, '390']] as const) for (const how of ['chat', 'widget', 'api', 'mcp'] as const) {
+  test(`U7 pictures: the Use your agent tab on the ${how} way at ${label} px`, async ({ page }) => {
+    test.skip(!process.env.SHOT_DIR, 'pictures are taken only when SHOT_DIR is set');
+    await page.setViewportSize(size);
+    await agentHost(page, { live: liveNow(publicLive({ allowed_origins: ['https://shop.example'], knowledge_chunks: 128 })), current: { resolved: null, version: 2 } });
+    await page.route(`**/api/workspaces/${wid}/brain/transcript`, route => route.fulfill({ json: { session_id: `brain:${wid}`, latest_run_id: 'run-1', messages: [
+      { role: 'assistant', parts: [{ kind: 'build', id: 'run-1:1:0:build', decision: 'approved', purpose: 'Answer questions about orders', knowledge_sources: [],
+        connections: [], per_run_cap: 'USD 0.80', per_day_cap: 'USD 5.00', self_test_cap: 'USD 1.00', decided_at: '2026-12-11T07:30:00+00:00' }] }] } }));
+    await connectRoutes(page, { view: READY_MCP });
+    await page.goto(`/workspaces/${wid}/agent/use?how=${how}`);
+    await expect(card(page, 'MCP')).toContainText(MCP_URL);
+    await expect(panel(page).getByRole('group', { name: 'Limits' })).toContainText('Daily spending limit: USD 5.00');
+    await page.waitForTimeout(600);
+    await shot(page, `use-your-agent-${how}-${label}`);
+  });
+}

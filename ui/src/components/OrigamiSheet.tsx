@@ -6,7 +6,6 @@ import { readStarters } from '../api/qualityClient';
 import { useApiAuthRevision } from '../hooks/useApiAuthRevision';
 import { AdvancedScope, useText } from '../i18n';
 import { RunConsole } from '../screens/RunConsole';
-import { ConnectPanel } from './ConnectPanel';
 import { KnowledgeCard } from './KnowledgeCard';
 import { SelfTestNotice } from './SelfTestNotice';
 import { GoLiveCard } from './cards/GoLiveCard';
@@ -171,7 +170,13 @@ export function OrigamiSheet({
 
     {tab === 'connect' && <div className="origami-sheet-scroll">
       <GoLiveCard workspaceId={workspaceId} />
-      <div className="origami-paper"><ConnectPanel workspaceId={workspaceId} /></div>
+      {/* the chat page, the website widget, the API and MCP are the agent page's Use your agent tab; this tab keeps the Go live card and points there */}
+      <div className="origami-paper">
+        <p>{t('sheet.connect.moved')}</p>
+        <Link className="ui-button ui-button--secondary" to={`/workspaces/${encodeURIComponent(workspaceId)}/agent/use`}>
+          <Cable aria-hidden="true" />{t('sheet.connect.open')}
+        </Link>
+      </div>
     </div>}
 
     {tab === 'knowledge' && <div className="origami-sheet-scroll">

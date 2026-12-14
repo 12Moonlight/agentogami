@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation } from 'react-router-dom';
-import { BookOpen, Code2, Gauge, History, Radio, SlidersHorizontal } from 'lucide-react';
+import { BookOpen, Code2, Gauge, History, SlidersHorizontal } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { readReview } from '../api/designerFlowClient';
 import { readKnowledge } from '../api/knowledgeCardsClient';
@@ -11,7 +11,6 @@ import { useText } from '../i18n';
 import { useViewMode } from '../store/viewMode';
 import { DownloadPanel } from '../components/DownloadPanel';
 import { ImportCard } from '../components/cards/ImportCard';
-import { LivePanel } from '../components/LivePanel';
 import { OpsChanges } from '../components/ops/OpsChanges';
 import { WorkspaceDeletion } from '../components/WorkspaceDeletion';
 import { AgentModelCard, ExtraParamsEditor, useAgentModel } from '../components/AgentModel';
@@ -56,9 +55,8 @@ export function AgentSettings({ workspaceId, onAsk, onDeleted }: { workspaceId: 
   return <div className="agent-settings">
     <h2>{t('settings.title')}</h2>
     <AgentModelCard workspaceId={workspaceId} onAsk={onAsk} />
-    <Block icon={Radio} title={t('settings.reach.title')} note={t('settings.reach.note')}>
-      <LivePanel workspaceId={workspaceId} onAsk={onAsk} />
-    </Block>
+    {/* the chat page, the website widget, Stop and Start, the API and MCP moved to their own tab */}
+    <p className="settings-reach-line">{t('settings.reach.moved')} <Link to={`${root}use${search}`}>{t('settings.reach.link')}</Link></p>
     <Block icon={BookOpen} title={t('settings.knows.title')} note={t('settings.knows.note')}>
       <div className="settings-pair">
         <div><h4>{t('settings.knows.sources')}</h4>

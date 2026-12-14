@@ -29,7 +29,7 @@ const arrow = decodeURIComponent('%E2%86%92');
 export function warnNotAllowed(): void {
   if (warned) return;
   warned = true;
-  console.warn(`agentogami widget: this site (${location.origin}) is not allowed yet. Add it in Studio ${arrow} the agent ${arrow} Settings ${arrow} Where people reach it ${arrow} Website widget.`);
+  console.warn(`agentogami widget: this site (${location.origin}) is not allowed yet. Add it in Studio ${arrow} the agent ${arrow} Use your agent ${arrow} Website widget.`);
 }
 
 function Widget({ api }: { api: ChatApi }) {

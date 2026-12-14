@@ -269,7 +269,7 @@ export function StatusStrip({ workspaceId, onFill }: { workspaceId: string; onFi
       : action.kind === 'link'
       ? <Link className={`ui-button ${step.tone === 'you' ? 'ui-button--primary' : 'ui-button--secondary'} status-strip-action`}
         to={action.to === 'signin' ? '/' : action.to === 'billing' ? '/settings/billing' : action.to === 'inbox' ? '/inbox'
-          : action.to === 'team-chat' ? teamChatPath(workspaceId) : action.to === 'public-link' ? `${root}settings#public-link`
+          : action.to === 'team-chat' ? teamChatPath(workspaceId) : action.to === 'public-link' ? `${root}use#public-link`
           : `${root}conversations?outcome=unhappy`}>
         {label}<ArrowRight aria-hidden="true" strokeWidth={1.75} className="status-strip-arrow" /></Link>
       // A jump is navigation, so it is a link to the card (it never shares a button's name with the card that decides).
