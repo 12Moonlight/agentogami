@@ -6,7 +6,7 @@ import { useScopeAttributes, useText } from '../../i18n';
 // Ported with changes from hermes-agent@0a374d167
 // apps/desktop/src/components/ui/{button,badge,empty-state,error-state,confirm-dialog}.tsx.
 // Existing React/CSS replaces Radix/CVA; native dialog owns modal focus and Escape.
-// Design kit v2: `ai` is an action that runs the brain (iris); `primary` is the view's one main action (teal). Every button gets the
+// Design kit v2: `ai` is an action that runs the brain (magenta); `primary` is the view's one main action (indigo). Every button gets the
 // kit's click effects from components/ui/clickFx.ts; `aria-busy` shows the loading spinner before the label.
 export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: 'primary' | 'secondary' | 'quiet' | 'danger' | 'ai';
@@ -43,7 +43,7 @@ export function Field({ label, hint, className = '', children }: {
 export function Badge({ children, tone = 'neutral', mark = false }: {
   children: string | number; tone?: 'neutral' | 'success' | 'warning' | 'danger' | 'brand' | 'ai'; mark?: boolean;
 }) { return <span className={`ui-badge ui-badge--${tone}${mark ? ' ui-badge--mark' : ''}`}>{children}</span>; }
-/** Design kit v2 test run bar: passed (mint), not passed (red) and the rest, in proportion. Decoration: the words beside it say the
+/** Design kit v2 test run bar: passed (green), not passed (red) and the rest, in proportion. Decoration: the words beside it say the
  * numbers. The proportions are CSS variables set on the element (no inline style attribute). */
 export function TestRunBar({ passed, failed, total }: { passed: number; failed: number; total: number }) {
   const bar = useRef<HTMLSpanElement>(null);
@@ -54,7 +54,7 @@ export function TestRunBar({ passed, failed, total }: { passed: number; failed: 
   }, [passed, failed, total]);
   return <span ref={bar} aria-hidden="true" className="ui-test-bar"><span data-part="passed" /><span data-part="failed" /><span data-part="rest" /></span>;
 }
-/** Design kit v2 IconTile: an item's icon in a soft square of its role's colour (teal by default, iris for the brain). */
+/** IconTile: an item's icon in a soft square of its role's colour (indigo by default, magenta for the brain). */
 export function IconTile({ icon: Icon, tone = 'primary' }: { icon: LucideIcon; tone?: 'primary' | 'ai' | 'success' | 'danger' }) {
   return <span aria-hidden="true" className={`ui-icon-tile${tone === 'primary' ? '' : ` ui-icon-tile--${tone}`}`}><Icon /></span>;
 }

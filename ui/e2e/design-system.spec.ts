@@ -288,14 +288,14 @@ const toRgb = (page: import('@playwright/test').Page, token: string) => page.eva
   const value = getComputedStyle(probe).color; probe.remove(); return value;
 }, token);
 
-test('Phase A2 every field is at least 16 px on a phone and the page text is 16 px', async ({ page }) => {
+test('Phase A2 every field is at least 16 px on a phone and the page text is 14 px', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route('**/v1/**', route => route.fulfill({ json: { pending: [] } }));
   await page.goto('/e2e/design-system.html');
   const sizes = await page.locator('input:not([type=checkbox]), textarea, select').evaluateAll(nodes => nodes.map(node => parseFloat(getComputedStyle(node).fontSize)));
   expect(sizes.length).toBeGreaterThanOrEqual(3);
   expect(Math.min(...sizes)).toBeGreaterThanOrEqual(16);
-  expect(await page.evaluate(() => parseFloat(getComputedStyle(document.body).fontSize))).toBe(16);
+  expect(await page.evaluate(() => parseFloat(getComputedStyle(document.body).fontSize))).toBe(14);
 });
 
 test('Phase A1 A4 A5 buttons, segmented choice and status badges read as states, not colours alone', async ({ page }) => {

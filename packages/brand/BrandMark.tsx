@@ -15,8 +15,8 @@ export type BrandMarkProps = {
 
 /**
  * Agentogami mark: the folded "a" origami lettermark.
- * Four paper facets form the bowl, a valley-folded strip forms the stem, and the folded teal diamond (.bm-agent)
- * is the agent the brain designs. Colors (Lagoon design tokens) and motion live in brand-motion.css.
+ * Four paper facets form the bowl, a valley-folded strip forms the stem, and the folded indigo diamond (.bm-agent)
+ * is the agent the brain designs. Colors (the Indigo design tokens) and motion live in brand-motion.css.
  */
 export function BrandMark({ size = 32, state = "static", mono = false, title, className, ...rest }: BrandMarkProps) {
   const compact = size < 20;

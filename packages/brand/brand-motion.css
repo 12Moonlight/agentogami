@@ -1,6 +1,6 @@
 /* ==========================================================================
    agentogami · folded-a lettermark, crane illustration, motion & avatar
-   Uses exclusively Lagoon design tokens from packages/brand/tokens.css:
+   Uses exclusively the Indigo design tokens from packages/brand/tokens.css:
    light values on :root, dark values on :root[data-theme="dark"].
    Every animation stops under "Reduce motion".
    ========================================================================== */
@@ -67,7 +67,7 @@
   /* Speaking: beats with voice level (--bm-level written by SpeakingRing) */
   .bm-agentogami[data-state="speaking"] .bm-agent { transform: scale(calc(1 + var(--bm-level, .4) * .22)); transition: transform 80ms linear; }
 
-  /* Done (agent live / task finished): turns mint with a crease burst */
+  /* Done (agent live / task finished): turns green with a crease burst */
   .bm-agentogami[data-state="done"] .bm-agent { animation: bm-pop .6s ease-out both; }
   .bm-agentogami[data-state="done"] .bm-agent .bm-al,
   .bm-agentogami[data-state="done"] .bm-agent .bm-ad { fill: var(--bm-done); }

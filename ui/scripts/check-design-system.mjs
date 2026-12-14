@@ -12,15 +12,15 @@ function files(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => entry.isDirectory()
     ? files(resolve(dir, entry.name)) : [resolve(dir, entry.name)]);
 }
-/** A colour as linear-light sRGB plus alpha, from `#rrggbb` or `oklch(L C H [/ a])` (design kit v2 writes every token in OKLCH).
+/** A colour as linear-light sRGB plus alpha, from `#rrggbb`, `#rrggbbaa` (the Indigo tokens are written in hex) or `oklch(L C H [/ a])`.
  * OKLCH -> OKLab -> LMS -> linear sRGB (Björn Ottosson's matrices, the CSS Color 4 conversion), clamped to the sRGB gamut. */
 export function parseColour(value) {
   const text = (value ?? '').trim();
-  const hex = /^#([\da-f]{6})$/i.exec(text);
+  const hex = /^#([\da-f]{6})([\da-f]{2})?$/i.exec(text);
   if (hex) {
     const rgb = hex[1].match(/../g).map(part => parseInt(part, 16) / 255)
       .map(channel => channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4);
-    return { rgb, alpha: 1 };
+    return { rgb, alpha: hex[2] === undefined ? 1 : parseInt(hex[2], 16) / 255 };
   }
   const ok = /^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)(?:deg)?\s*(?:\/\s*([\d.]+)(%?))?\s*\)$/i.exec(text);
   if (!ok) return null;
@@ -48,7 +48,7 @@ export function contrast(a, b) {
   return (values[0] + .05) / (values[1] + .05);
 }
 // Text pairs need 4.5:1; the pairs a person must see but not read (a control's edge, the selected-tab bar, the focus ring, the live dot)
-// need 3:1 (WCAG 1.4.11). REVIEW.md Phase A, A1, moved to design kit v2's names (palette.md §9). A translucent token (the soft fills,
+// need 3:1 (WCAG 1.4.11). REVIEW.md Phase A, A1. A translucent token (the soft fills,
 // the hairlines) is measured where the kit draws it: over a card (surface-1).
 const surfaces = ['background', 'bg-sunken', 'code-bg', 'surface-1', 'surface-2', 'surface-3'];
 const textPairs = [
@@ -184,5 +184,5 @@ export function checkDesignSystem(root = resolve(import.meta.dirname, '..')) {
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const errors = checkDesignSystem(process.argv[2]);
   if (errors.length) { console.error(errors.join('\n')); process.exitCode = 1; }
-  else console.log('T05.23a: style, five-size scale, plain words and both-theme contrast pass (design kit v2 tokens)');
+  else console.log('T05.23a: style, five-size scale, plain words and both-theme contrast pass (Indigo tokens)');
 }

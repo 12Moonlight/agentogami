@@ -1,7 +1,8 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import '@fontsource-variable/inter';
 import '@fontsource-variable/mona-sans/wdth.css';
-// Persian: Mona Sans has no Arabic-script glyphs, so Persian text falls through to Vazirmatn (Latin text stays in Mona Sans).
+// Persian: Inter and Mona Sans have no Arabic-script glyphs, so Persian text falls through to Vazirmatn (Latin text stays in Inter).
 import '@fontsource-variable/vazirmatn';
 import '@fontsource-variable/jetbrains-mono';
 import '../index.css';

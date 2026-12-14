@@ -1,27 +1,28 @@
 @import "tailwindcss";
 @import "@agentogami/brand/brand-motion.css"; /* the logo, the brain's avatar and the mark's motion (brand.md); every @import stays above the tokens */
-/* Design tokens: design kit v2 (Lagoon), one source for the Studio and the site, in the shared brand package (packages/brand/tokens.css,
-   which says how the kit is applied). Imported here in their old place, so the built stylesheet keeps its order. */
+/* Design tokens: the Indigo palette, one source for the Studio and the served chat page, in the shared brand package
+   (packages/brand/tokens.css, which says how they are applied). Imported here in their old place, so the built stylesheet keeps its order. */
 @import "@agentogami/brand/tokens.css";
 /* Tailwind scans the brand package's components (only its code, never its README) too (it sits outside ui/), so no class they use is dropped. */
 @source "../../packages/brand/*.{ts,tsx}";
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
-/* Warm Alabaster editorial theme (:root[data-theme="warm"]): soft paper warmth matching Porcelain's WCAG 4.5:1 / 3:1 contrast pairs. */
+/* Warm paper theme (:root[data-theme="warm"]): the same roles as light (indigo action, magenta brain) on a warm paper ground; only the
+   neutrals change. Same contrast pairs as light (4.5:1 text, 3:1 control edges). */
 :root[data-theme="warm"] {
   color-scheme: light;
-  --background: oklch(0.978 0.008 82);
-  --bg-sunken: oklch(0.955 0.011 82);
-  --code-bg: oklch(0.948 0.012 82);
-  --surface-1: oklch(0.994 0.004 82);
-  --surface-2: oklch(1.000 0.000 0);
-  --surface-3: oklch(0.938 0.014 82);
-  --foreground: oklch(0.215 0.018 55);
-  --muted-foreground: oklch(0.410 0.018 55);
-  --subtle-foreground: oklch(0.505 0.016 55);
-  --border: oklch(0.240 0.020 55 / 0.13);
-  --border-strong: oklch(0.240 0.020 55 / 0.22);
-  --input: oklch(0.605 0.018 65);
+  --background: #f8f5ef;
+  --bg-sunken: #f3efe6;
+  --code-bg: #efeadf;
+  --surface-1: #fffdf9;
+  --surface-2: #ffffff;
+  --surface-3: #f0ece1;
+  --foreground: #1f1a14;
+  --muted-foreground: #514a3f;
+  --subtle-foreground: #675f52;
+  --border: #e8e2d4;
+  --border-strong: #d6cebb;
+  --input: #8a8071;
 }
 
 /* Tailwind utilities read the same tokens (bg-surface-1, text-ai-text, border-input ...). */
@@ -59,16 +60,19 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
   --font-mono: var(--font-mono);
 }
 
+/* Mona Sans is for big display titles only (the brain home's greeting; the logo's wordmark sets it itself); the interface is Inter. */
+.agent-home h1 { font-family: var(--font-display); }
 html { background: var(--background); }
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
   margin: 0;
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
   font-weight: var(--weight-regular);
   line-height: var(--leading-body);
   -webkit-font-smoothing: antialiased;
@@ -105,7 +109,7 @@ svg.lucide { flex: none; width: 1em; height: 1em; stroke-width: 1.75; }
 .beam[data-state="thinking"] { --beam-speed: 1.6s; --beam-glow: 1; }
 @keyframes beam-orbit { to { --beam-angle: 360deg; } }
 /* 2-4. Ripple and burst (components/ui/clickFx.ts sets the click point and the class): light spreads from where you clicked, as a
-   background layer of the button itself, and a ring of teal light pops out of its edge. */
+   background layer of the button itself, and a ring of light pops out of its edge. */
 @property --fx-r { syntax: "<length>"; initial-value: 0px; inherits: false; }
 @property --fx-a { syntax: "<number>"; initial-value: 0; inherits: false; }
 .is-pressed { background-image: radial-gradient(circle var(--fx-r) at var(--fx-x) var(--fx-y), color-mix(in oklch, currentColor calc(var(--fx-a) * 100%), transparent), transparent);
@@ -126,9 +130,9 @@ svg.lucide { flex: none; width: 1em; height: 1em; stroke-width: 1.75; }
   0%, 100% { box-shadow: 0 0 0 2px var(--beam-head), 0 0 10px 1px var(--ai-glow), inset 0 0 6px var(--ai-glow); }
   50% { box-shadow: 0 0 0 2px var(--beam-spark), 0 0 22px 5px var(--ai-glow), inset 0 0 10px var(--ai-glow); }
 }
-/* 8. A card the person can open lifts 2 px and its edge warms to teal. */
+/* 8. A card the person can open lifts 2 px and its edge turns indigo. */
 .lift { transition: transform var(--dur-base) var(--ease-out-quart), border-color var(--dur-base), box-shadow var(--dur-base); }
-.lift:hover { transform: translateY(-2px); border-color: var(--lift-edge); box-shadow: 0 10px 28px -12px var(--ai-glow); }
+.lift:hover { transform: translateY(-2px); border-color: var(--primary-line); box-shadow: var(--elevation-pop); }
 /* 9. Send: the arrow flies out and comes back. */
 .send.is-sent svg { animation: send-fly 520ms var(--ease-in-out-cubic); }
 @keyframes send-fly { 0% { transform: translateX(0); opacity: 1; } 45% { transform: translateX(18px); opacity: 0; } 46% { transform: translateX(-18px); opacity: 0; } 100% { transform: translateX(0); opacity: 1; } }
@@ -192,37 +196,34 @@ svg.lucide { flex: none; width: 1em; height: 1em; stroke-width: 1.75; }
 /* ; Hermes DESIGN.md:25,148,350,488,533. NET-NEW: five-size type scale. */
 html, body, #root { min-width: 0; min-height: 100%; }
 button, input, select, textarea { font: inherit; }
-/* A2: a field is 16 px (a smaller one makes a phone zoom the page when it is focused). */
-input, select, textarea { font-size: var(--text-md); }
+/* A2: a field is body size (14 px) at a desk and 16 px on a touch screen or a phone (a smaller one makes a phone zoom the page when it is focused). */
+input, select, textarea { font-size: var(--text-sm); }
+@media (max-width: 599.98px), (pointer: coarse) { input, select, textarea { font-size: var(--text-md); } }
 button, a, input, select, textarea { touch-action: manipulation; }
 .ui-secondary { color: var(--muted-foreground); }
-/* Design kit v2 primitives (references/components.md), as Studio's semantic classes. Heights 40 px, 44 px on a phone or a touch screen
-   (REVIEW.md B7). Radius grows with the container: 6 px badges, 8 px buttons and fields, 12 px cards, 16 px dialogs and menus. */
+/* Shared primitives, as Studio's semantic classes. Heights 40 px, 44 px on a phone or a touch screen (REVIEW.md B7). One hairline
+   (1 px) edge, small soft shadows. Radius grows with the container: pills for badges, 8 px buttons and fields, 12 px cards, 16 px dialogs. */
 .ui-button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.5rem; padding: .5rem 1rem;
   border: 1px solid var(--border-strong); border-radius: var(--radius-md); background-color: var(--surface-2); color: var(--foreground);
-  box-shadow: inset 0 1px 0 var(--highlight); font-size: var(--text-sm); font-weight: var(--weight-strong); line-height: var(--leading-tight);
+  box-shadow: var(--elevation-card); font-size: var(--text-sm); font-weight: var(--weight-strong); line-height: var(--leading-tight);
   text-decoration: none; cursor: pointer; user-select: none;
   transition: background-color var(--dur-fast) var(--ease-out-quart), color var(--dur-fast), border-color var(--dur-fast),
     box-shadow 160ms var(--ease-out-quart), transform var(--dur-fast) var(--ease-out-quart), filter var(--dur-fast); }
 .ui-button:hover:not(:disabled) { background-color: var(--surface-3); }
 .ui-button:active:not(:disabled) { transform: scale(.97); }
-/* The view's one primary action: teal, with a light sweep on hover (sheen) and a glow. */
-.ui-button--primary { background-color: var(--primary); color: var(--primary-foreground); border-color: transparent; box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.3); }
-.ui-button--primary:hover:not(:disabled) { background-color: var(--primary-hover); box-shadow: var(--glow-primary); }
-/* An action that runs the brain (and spends): iris, so people know the AI will work. */
-.ui-button--ai { background-color: var(--ai-solid); color: var(--ai-solid-foreground); border-color: transparent; box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.25); }
-.ui-button--ai:hover:not(:disabled) { background-color: var(--ai-solid); filter: brightness(1.1); box-shadow: var(--glow-ai); }
-.ui-button--primary, .ui-button--ai { position: relative; overflow: hidden; }
-.ui-button--primary::after, .ui-button--ai::after { content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(115deg, transparent 30%, var(--sheen) 50%, transparent 70%); transform: translateX(-130%); transition: transform 700ms var(--ease-out-quart); }
-.ui-button--primary:hover:not(:disabled)::after, .ui-button--ai:hover:not(:disabled)::after { transform: translateX(130%); }
-.ui-button--quiet { border-color: transparent; background-color: transparent; box-shadow: none; color: var(--primary-text); }
-.ui-button--quiet:hover:not(:disabled) { background-color: var(--primary-soft); }
+/* The view's one primary action: solid indigo. */
+.ui-button--primary { background-color: var(--primary); color: var(--primary-foreground); border-color: transparent; box-shadow: none; }
+.ui-button--primary:hover:not(:disabled) { background-color: var(--primary-hover); }
+/* An action that runs the brain (and spends): magenta, so people know the AI will work. */
+.ui-button--ai { background-color: var(--ai-solid); color: var(--ai-solid-foreground); border-color: transparent; box-shadow: none; }
+.ui-button--ai:hover:not(:disabled) { background-color: var(--ai-solid); filter: brightness(1.1); }
+/* Ghost: text only; a fill appears on hover. */
+.ui-button--quiet { border-color: transparent; background-color: transparent; box-shadow: none; color: var(--muted-foreground); }
+.ui-button--quiet:hover:not(:disabled) { background-color: var(--surface-3); color: var(--foreground); }
 .ui-button--danger { color: var(--destructive-text); background-color: var(--destructive-soft); border-color: var(--destructive-line); box-shadow: none; }
 .ui-button--danger:hover:not(:disabled) { background-color: var(--destructive-hover); }
 .ui-button:disabled { cursor: not-allowed; color: var(--subtle-foreground); background-color: var(--surface-3); border-color: var(--border); box-shadow: none; filter: none; }
 .ui-button--quiet:disabled { background-color: transparent; border-color: transparent; }
-.ui-button:disabled::after { display: none; }
 /* Loading: the label stays (it says what is happening) and a 14 px spinner comes first. */
 .ui-button[aria-busy="true"]::before { content: ""; width: 14px; height: 14px; flex: none; border: 1.5px solid currentColor; border-inline-end-color: transparent;
   border-radius: 50%; animation: spin 700ms linear infinite; }
@@ -243,8 +244,8 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .ui-badge--mark.ui-badge--success::before { content: "\2713" / ""; }
 .ui-badge--mark.ui-badge--warning::before { content: "!" / ""; }
 .ui-badge--mark.ui-badge--danger::before { content: "\00d7" / ""; }
-/* Card: an object the person can open or act on. Crisp 6px paper-fold geometry matching agentogami.com DESIGN.md. */
-.ui-card { padding: 1.25rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background-color: var(--surface-1);
+/* Card: an object the person can open or act on. A white panel, a hairline edge, a 12 px corner and a small shadow. */
+.ui-card { padding: 1.25rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background-color: var(--surface-1);
   background-image: var(--gradient-surface); box-shadow: var(--elevation-card); }
 /* Origami crease canvas: subtle 45-degree geometric fold hairlines for the Living Origami Sheet. */
 .origami-crease-surface {
@@ -254,10 +255,10 @@ button, a, input, select, textarea { touch-action: manipulation; }
     repeating-linear-gradient(-45deg, color-mix(in oklch, var(--border) 45%, transparent) 0, color-mix(in oklch, var(--border) 45%, transparent) 1px, transparent 1px, transparent 28px);
 }
 a.ui-card, .ui-card--link { transition: transform var(--dur-base) var(--ease-out-quart), border-color var(--dur-base), box-shadow var(--dur-base); }
-a.ui-card:hover, .ui-card--link:hover { transform: translateY(-2px); border-color: var(--lift-edge); box-shadow: var(--elevation-card), 0 10px 28px -12px var(--ai-glow); }
+a.ui-card:hover, .ui-card--link:hover { transform: translateY(-2px); border-color: var(--primary-line); box-shadow: var(--elevation-pop); }
 @media (prefers-reduced-motion: reduce) { a.ui-card:hover, .ui-card--link:hover { transform: none; } }   /* after the lift rule above, which it must override */
 .ui-inset { padding: .75rem; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-sunken); }
-/* The test run bar (TestRunBar): passed mint, not passed red, the rest still to run. */
+/* The test run bar (TestRunBar): passed green, not passed red, the rest still to run. */
 .ui-test-bar { display: flex; gap: 2px; width: 100%; height: .375rem; overflow: hidden; border-radius: 999px; background: var(--surface-3); }
 .ui-test-bar > [data-part="passed"] { flex: var(--passed, 0) 1 0; background: var(--success); }
 .ui-test-bar > [data-part="failed"] { flex: var(--failed, 0) 1 0; background: var(--destructive); }
@@ -284,7 +285,7 @@ a.ui-card:hover, .ui-card--link:hover { transform: translateY(-2px); border-colo
 @media (max-width: 599.98px), (pointer: coarse) { .ui-button, .ui-segmented__item { min-height: 2.75rem; } }
 /* Empty and error states: say what is missing (or what went wrong and how to fix it) and invite the next action. */
 .ui-empty, .ui-error { display: grid; gap: .75rem; padding: 2rem 1rem; text-align: center; justify-items: center; }
-.ui-empty { padding: 2.5rem 1.5rem; border: 1px dashed var(--border-strong); border-radius: var(--radius-xl); }
+.ui-empty { padding: 2.5rem 1.5rem; border: 1px dashed var(--border-strong); border-radius: var(--radius-lg); }
 .ui-empty h2, .ui-error h2, .ui-dialog h2 { font-size: var(--text-lg); font-weight: var(--weight-title); }
 .ui-empty p, .ui-error p { max-width: 38rem; color: var(--muted-foreground); }
 .ui-error h2 { color: var(--foreground); }
@@ -293,8 +294,8 @@ a.ui-card:hover, .ui-card--link:hover { transform: translateY(-2px); border-colo
 .ui-tabs [role="tab"] { min-height: 2.75rem; padding: .625rem 0; border: 0; background: transparent; color: var(--subtle-foreground); font-size: var(--text-sm);
   cursor: pointer; white-space: nowrap; transition: color var(--dur-base); }
 .ui-tabs [role="tab"]:hover { color: var(--foreground); }
-.ui-tabs [role="tab"][aria-selected="true"] { color: var(--foreground); font-weight: var(--weight-strong); }
-.ui-tab-indicator { position: absolute; bottom: 0; left: 0; height: 2px; width: var(--tab-w, 0); border-radius: 999px; background: var(--primary);
+.ui-tabs [role="tab"][aria-selected="true"] { color: var(--primary-text); font-weight: var(--weight-strong); }
+.ui-tab-indicator { position: absolute; bottom: 0; left: 0; height: 2px; width: var(--tab-w, 0); border-radius: 2px 2px 0 0; background: var(--primary);
   transform: translateX(var(--tab-x, 0)); transition: transform var(--dur-base) var(--ease-out-quart), width var(--dur-base) var(--ease-out-quart); }
 .ui-tabs [role="tabpanel"] { padding-top: 1rem; }
 /* Skeleton: shaped like what is coming; it breathes, and stands still for reduced motion. */
@@ -314,7 +315,7 @@ a.ui-card:hover, .ui-card--link:hover { transform: translateY(-2px); border-colo
 .ui-dialog h2 { margin-bottom: 1rem; }
 .ui-dialog p { margin-block: .75rem; color: var(--muted-foreground); overflow-wrap: anywhere; }
 .ui-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .625rem; margin-top: 1.25rem; }
-/* Fields: the label above (13 px, 550), the field sunken with a 3:1 edge, teal focus with a 3 px halo, the helper text below. */
+/* Fields: the label above (13 px, 550), the field sunken with a 3:1 edge, indigo focus with a 3 px halo, the helper text below. */
 .ui-field { display: grid; gap: .375rem; color: var(--muted-foreground); font-size: var(--text-sm); }
 .ui-field label { font-weight: var(--weight-medium); }
 .ui-field__hint { color: var(--subtle-foreground); font-size: var(--text-xs); line-height: var(--leading-body); }
@@ -419,7 +420,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
 .shell-link { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.5rem; padding: .5rem .875rem; border-radius: var(--radius-md); color: var(--muted-foreground); font-size: var(--text-sm); font-weight: var(--weight-medium); text-decoration: none; transition: background-color var(--dur-fast), color var(--dur-fast); }
 .shell-link svg.lucide { width: 1.125rem; height: 1.125rem; }
 .shell-link:hover { background: var(--surface-3); color: var(--foreground); }
-.shell-link[aria-current="page"] { background: var(--surface-2); color: var(--foreground); font-weight: var(--weight-strong); box-shadow: var(--elevation-card); border: 1px solid var(--border); }
+.shell-link[aria-current="page"] { background: var(--primary-soft); color: var(--primary-text); font-weight: var(--weight-strong); }
 .shell-agents-group { position: relative; display: inline-flex; align-items: center; gap: .125rem; }
 .shell-switcher-btn { display: inline-grid; place-items: center; min-width: 1.875rem; min-height: 2.25rem; padding: 0 .375rem; border: 0;
   border-radius: var(--radius-sm); background: transparent; color: var(--muted-foreground); cursor: pointer;
@@ -617,12 +618,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
 @media print {
   :root[data-theme="dark"] {
     color-scheme: light;
-    --background: oklch(1.000 0.000 245); --bg-sunken: oklch(0.960 0.007 245); --code-bg: oklch(0.956 0.007 245);
-    --surface-1: oklch(0.997 0.002 245); --surface-2: oklch(1.000 0.000 245); --surface-3: oklch(0.946 0.008 245);
-    --foreground: oklch(0.220 0.050 262); --muted-foreground: oklch(0.410 0.040 262); --subtle-foreground: oklch(0.510 0.035 262);
-    --primary-text: oklch(0.470 0.080 195); --ai-text: oklch(0.480 0.190 293); --success-text: oklch(0.450 0.105 158);
-    --warning-text: oklch(0.500 0.110 65); --destructive-text: oklch(0.500 0.170 25);
-    --border: oklch(0.250 0.030 245 / 0.12); --border-strong: oklch(0.250 0.030 245 / 0.2);
+    --background: #ffffff; --bg-sunken: #f3f4f9; --code-bg: #eff0f7; --surface-1: #ffffff;
+    --surface-2: #ffffff; --surface-3: #eef0fa; --foreground: #111327;
+    --muted-foreground: #474b63; --subtle-foreground: #5f6480; --primary-text: #4338ca;
+    --ai-text: #a21caf; --success-text: #047857; --warning-text: #b45309;
+    --destructive-text: #b91c1c; --border: #e4e6f0; --border-strong: #cfd3e3;
   }
   .shell-topbar, .shell-rail, .shell-phone-nav, .shell-breadcrumb, .agent-tabs-wrap { display: none; }
   .beam { animation: none; background: var(--border-strong); }
@@ -644,7 +644,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
 .shell-notice { display: flex; align-items: center; gap: .75rem; flex-shrink: 0; padding: .625rem 1rem; border-bottom: 1px solid var(--destructive-line); background: var(--destructive-soft); color: var(--destructive-text); font-size: var(--text-sm); }
 .shell-notice svg.lucide { flex: none; width: 1.125rem; height: 1.125rem; }
 .shell-notice p { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-/* First visit, signed out (owner screenshot 2026-10-29): a calm sign-in panel on a normal surface. Teal is the action; no error tone. */
+/* First visit, signed out (owner screenshot 2026-10-29): a calm sign-in panel on a normal surface. Indigo is the action; no error tone. */
 .auth-welcome { display: flex; align-items: center; gap: .875rem 1rem; flex-wrap: wrap; padding: 1rem 1.25rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); box-shadow: var(--elevation-card); }
 .auth-welcome p { flex: 1 1 14rem; min-width: 0; margin: 0; color: var(--foreground); font-weight: var(--weight-medium); }
 .auth-choices--start { justify-content: flex-start; }

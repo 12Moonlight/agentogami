@@ -692,12 +692,13 @@ worktree's own `ui/node_modules`. Their licence texts ship with the Studio bundl
 | Package | Version | Licence | Integrity (npm lockfile) | Why |
 |---|---|---|---|---|
 | lucide-react | 1.52.0 | ISC | sha512-TUgPtl5ZI9WgxOcbu4ckaC5B3l1qxPQrCMgb6OfUB9owx/OvSJfcf93SMgUWAxRw5/1XDfh9uI5F5iNGXCcGDQ== | The kit's one icon set (replaces emoji and glyph icons) |
-| @fontsource-variable/mona-sans | 5.3.0 | OFL-1.1 (font), MIT (package code) | sha512-PkxRB3KI4z9Gjpk7vVqgO3GMSyQuOIIj4TaRDbvbcDj8SzWwI38jvLTQxJM/cTRorhcT7h8qjcllR+qjRtM/Fg== | The kit's interface and title font (self-hosted) |
+| @fontsource-variable/mona-sans | 5.3.0 | OFL-1.1 (font), MIT (package code) | sha512-PkxRB3KI4z9Gjpk7vVqgO3GMSyQuOIIj4TaRDbvbcDj8SzWwI38jvLTQxJM/cTRorhcT7h8qjcllR+qjRtM/Fg== | Big display titles only, with a width axis (self-hosted) |
+| @fontsource-variable/inter | 5.3.2 | OFL-1.1 (font), MIT (package code) | sha512-uCZvVMkXSHx/ZIfx4ahVFFH1iyI+Lm2utPI5X12NXXfoAjWBm50tC6N9clm5vBrAl0Fm0sa5Vrnr1qYGcEs67A== | The interface font (self-hosted) |
 | @fontsource-variable/jetbrains-mono | 5.3.0 | OFL-1.1 (font), MIT (package code) | sha512-F32xpS2NsGYoQi2ADSkKTgpJj7ozajsGgDJ8woTnqjmIB+dxDIqImjl4pXZVEExu8UFZ2ndhmX18EBS/hdz3Lw== | The kit's font for IDs, endpoints and logs |
 | @fontsource-variable/vazirmatn | 5.3.0 | OFL-1.1 (font), MIT (package code) | sha512-ZA68W8JHbMdNzzwjYHUWKB2PH22QpxNEnk0ukcXM+XiqYMV6ZWJZAKuNXcrMR2JjuIAwsfAU3KknCXPI6wXUvw== | Persian (Arabic-script) text in Studio and the served chat page; not in the widget (added 2026-10-22 by the design review, owner may veto) |
 
 Copyright lines: "Copyright (c) 2026 Lucide Icons and Contributors" (ISC; Lucide also carries Feather's MIT notice,
-"Copyright (c) 2013-present Cole Bemis", reproduced in the shipped text file); "Copyright 2022 The Mona Sans Project Authors
+"Copyright (c) 2013-present Cole Bemis", reproduced in the shipped text file); "Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)"; "Copyright 2022 The Mona Sans Project Authors
 (https://github.com/github/mona-sans), with Reserved Font Name 'Mona'"; "Copyright 2020 The JetBrains Mono Project Authors
 (https://github.com/JetBrains/JetBrainsMono)"; "Copyright 2015 The Vazirmatn Project Authors
 (https://github.com/rastikerdar/vazirmatn)". The fonts are unmodified by us; we ship Fontsource's subsetted builds (no Reserved Font Name issue).

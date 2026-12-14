@@ -1,4 +1,4 @@
-// Design kit v2: the theme before the first paint, matching agentogami.com's crisp light paper ground by default unless the
+// The theme before the first paint: the crisp light ground by default unless the
 // person chose dark or system (components/ui/theme.ts keeps the same rule and key). A classic same-origin script: the production CSP allows it.
 (function () {
   // The served chat page loads this with data-fallback="system": nothing stored means the visitor's system theme.

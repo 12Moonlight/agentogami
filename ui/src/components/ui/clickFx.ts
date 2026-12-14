@@ -1,4 +1,4 @@
-// Design kit v2 (Lagoon), references/components.md useClickFx: a ripple from the click point and a ring of light after the click.
+// useClickFx: a ripple from the click point and a ring of light after the click.
 // Adapted: one delegated listener for every Studio button (`.ui-button`, a segmented choice, `[data-fx]`) instead of a hook in each
 // component, and the ripple is an animated background layer of the button itself (index.css `.is-pressed`), not an extra element,
 // so the page's DOM and layout never change for it. Reduced motion turns the effect off.

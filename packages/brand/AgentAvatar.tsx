@@ -24,7 +24,7 @@ export type AgentAvatarProps = {
  * idle      still mark, lit ring
  * thinking  the agent part moves (see BRAND.md); ring stays quiet
  * speaking  the ring becomes a travelling sound wave and the agent part beats with the voice
- * done      the agent part turns mint once, with a small burst
+ * done      the agent part turns green once, with a small burst
  */
 export function AgentAvatar({ size = 36, state = "idle", levelRef, level, label = "agentogami brain" }: AgentAvatarProps) {
   return (

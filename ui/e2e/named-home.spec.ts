@@ -269,8 +269,8 @@ test('the Home box has no resize handle and grows with its text, up to a limit',
   expect(await height(), 'stops growing at its limit').toBeLessThanOrEqual(20 * 16 + 1);
 });
 
-// Design review v3: Persian text in Studio is set in Vazirmatn (Mona Sans has no Arabic-script glyphs), and Latin text stays in Mona Sans.
-test('Persian text loads Vazirmatn and Latin text keeps Mona Sans', async ({ browser }) => {
+// Design review v3: Persian text in Studio is set in Vazirmatn (Inter has no Arabic-script glyphs), and Latin text stays in Inter.
+test('Persian text loads Vazirmatn and Latin text keeps Inter', async ({ browser }) => {
   const context = await browser.newContext({ locale: 'fa-IR' });
   const page = await context.newPage();
   await chrome(page);
@@ -280,11 +280,11 @@ test('Persian text loads Vazirmatn and Latin text keeps Mona Sans', async ({ bro
   const fonts = await page.evaluate(async () => {
     const family = getComputedStyle(document.body).fontFamily;
     const persian = await document.fonts.load('16px "Vazirmatn Variable"', 'دستیار');
-    const latin = await document.fonts.load('16px "Mona Sans Variable"', 'Agent');
+    const latin = await document.fonts.load('16px "Inter Variable"', 'Agent');
     return { family, persian: persian.map(face => face.status), latin: latin.map(face => face.status) };
   });
-  expect(fonts.family.indexOf('Mona Sans Variable')).toBeGreaterThanOrEqual(0);
-  expect(fonts.family.indexOf('Vazirmatn Variable')).toBeGreaterThan(fonts.family.indexOf('Mona Sans Variable'));
+  expect(fonts.family.indexOf('Inter Variable')).toBeGreaterThanOrEqual(0);
+  expect(fonts.family.indexOf('Vazirmatn Variable')).toBeGreaterThan(fonts.family.indexOf('Inter Variable'));
   expect(fonts.persian).toEqual(['loaded']);
   expect(fonts.latin).toEqual(['loaded']);
   await context.close();
