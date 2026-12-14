@@ -311,12 +311,12 @@ test('B while the designer reads several documents the line says "Reading 2 of 3
       preview: '{"job_id": "x", "state": "complete", "pages_read": 1, "pages_skipped": [], "chunks": 5, "tokens": 9}' });
     ingest(chat, 'i3', 6);
     finish(chat, 'run-1');
-    await page.locator('.run-activity--folded summary').click();
-    await expect(page.getByLabel('Tool activity')).toContainText('Read 3 documents (15 pieces)');
+    await page.locator('.run-activity--folded .answer-trace-summary').click();
+    await expect(page.getByLabel('Steps of this answer')).toContainText('Read 3 documents (15 pieces)');
   } finally { await chat.events.close(); }
 });
 
-test('C a completed turn is ONE folded line under the reply ("2 steps · 3s · Saved") that opens to its steps: no "Finished" bubble, no "Done", no Stop', async ({ page }) => {
+test('C a completed turn is ONE folded line under the reply ("How it answered · 2 steps · 3 s · Saved") that opens to its steps: no "Finished" bubble, no "Done", no Stop', async ({ page }) => {
   const host = await mockHost(page);
   host.run = runResult({ status: 'running' });
   const events = await sseStream(page);
@@ -336,18 +336,18 @@ test('C a completed turn is ONE folded line under the reply ("2 steps · 3s · S
     events.emit('run.completed', {}, 1);
     const folded = page.locator('.run-activity--folded');
     await expect(folded).toBeVisible();
-    const summary = folded.locator('summary');
-    await expect(summary).toHaveText(/^(Done\. )?2 steps\s*·\s*\d+s\s*·\s*Saved$/);
+    const summary = folded.locator('.answer-trace-summary');
+    await expect(summary).toHaveText(/^How it answered · 2 steps · \d+(\.\d)? s · Saved$/);
     await expect(summary.getByText('Saved', { exact: true })).toHaveClass(/ui-badge--success/);
     await expect(page.getByText(/Finished/)).toHaveCount(0);   // case-sensitive: the strip's "Your designer finished its turn" is no bubble
     await expect(page.getByText('Done', { exact: true })).toHaveCount(0);
     await expect(page.locator('p[aria-label="Run activity"]')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Stop', exact: true })).toHaveCount(0);
     await expect(page.getByLabel('Designer response')).toHaveCount(0);   // no card of its own
-    await expect(page.getByLabel('Tool activity')).toBeHidden();
+    await expect(page.getByLabel('Steps of this answer')).toHaveCount(0);
     await shotOf(page.locator('.designer-conversation-scroll'), 'summary-folded-en');
     await summary.click();
-    await expect(page.getByLabel('Tool activity').getByRole('listitem')).toHaveCount(2);
+    await expect(page.getByLabel('Steps of this answer').getByRole('listitem')).toHaveCount(2);
     await shotOf(page.locator('.designer-conversation-scroll'), 'summary-open-en');
   } finally { await events.close(); }
 });
@@ -385,7 +385,7 @@ for (const bad of ['failed', 'refused'] as const) {
       events.emit('run.completed', {}, bad === 'failed' ? 1 : 2);
       await expect(page.getByLabel('Designer response')).toContainText('Done');
       await expect(page.locator('.run-activity--folded')).toHaveCount(0);
-      await expect(page.getByLabel('Tool activity')).toContainText(bad === 'failed' ? 'Failed' : 'Did not run');
+      await expect(page.getByLabel('Steps of this answer')).toContainText(bad === 'failed' ? 'Failed' : 'Did not run');   // open from the start
     } finally { await events.close(); }
   });
 }
@@ -418,8 +418,8 @@ test('C Persian and a phone: the folded line reads right to left in Persian digi
     events.emit('run.completed', {}, 1);
     const folded = page.locator('.run-activity--folded');
     await expect(folded).toBeVisible();
-    await expect(folded.locator('summary')).toContainText('۱ گام');
-    await expect(folded.locator('summary')).toContainText('ذخیره شد');
+    await expect(folded.locator('.answer-trace-summary')).toContainText('۱ گام');
+    await expect(folded.locator('.answer-trace-summary')).toContainText('ذخیره شد');
     await expect(page.getByText('پایان یافت')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await shot(page, 'summary-fa-390');
@@ -447,22 +447,24 @@ test(' a completed turn whose stream dropped while a step ran still folds to one
     dropStream(events);   // the connection dies; the page reads the saved result and finds the turn completed
     const folded = page.locator('.run-activity--folded');
     await expect(folded).toBeVisible();
-    await expect(folded.locator('summary')).toHaveText(/^(Done\. )?2 steps(\s*·\s*\d+s)?\s*·\s*Saved$/);
+    await expect(folded.locator('.answer-trace-summary')).toHaveText(/^How it answered · 2 steps( · \d+(\.\d)? s)? · Saved$/);
     await expect(page.getByLabel('Designer response')).toHaveCount(0);   // no bubble of its own
     await expect(page.locator('.studio-status')).toHaveCount(0);          // no "Done · Saved" line of its own
-    await folded.locator('summary').click();
-    const rows = page.getByLabel('Tool activity').getByRole('listitem');
+    await folded.locator('.answer-trace-summary').click();
+    const rows = page.getByLabel('Steps of this answer').getByRole('listitem');
     await expect(rows).toHaveCount(2);
     // F4 (review): the step whose end the page never saw is NOT a done tick (it may have been denied while the stream was down):
     // the line still folds, and the expanded step says its outcome was not shown, with no check badge.
     const unseen = rows.nth(1);
-    await expect(unseen).toHaveAttribute('data-state', 'closed');
+    await expect(unseen).toHaveAttribute('data-state', 'unknown');
     await expect(unseen).toContainText('Outcome not shown');
     await expect(unseen).not.toContainText('Done');
-    await expect(unseen.locator('.run-step-badge')).toHaveCount(0);
+    await expect(unseen.locator('.answer-trace-badge')).toHaveCount(0);
     await expect(rows.nth(0)).toHaveAttribute('data-state', 'done');
-    await expect(page.getByLabel('Tool activity')).not.toContainText('Run ended');
-    await expect(page.getByLabel('Tool activity')).not.toContainText('Connection interrupted');
+    await unseen.getByRole('button').click();   // it opens to what it sent; its end was never seen, so nothing came back
+    await expect(unseen.getByLabel('Came back')).toHaveCount(0);
+    await expect(page.getByLabel('Steps of this answer')).not.toContainText('Run ended');
+    await expect(page.getByLabel('Steps of this answer')).not.toContainText('Connection interrupted');
   } finally { await events.close(); }
 });
 
@@ -482,7 +484,7 @@ test(' a dropped stream does not hide a failed step: the turn stays unfolded wit
     dropStream(events);
     await expect(page.getByLabel('Designer response')).toContainText('Done');
     await expect(page.locator('.run-activity--folded')).toHaveCount(0);
-    await expect(page.getByLabel('Tool activity')).toContainText('Failed');
+    await expect(page.getByLabel('Steps of this answer')).toContainText('Failed');   // open from the start
   } finally { await events.close(); }
 });
 
@@ -517,7 +519,7 @@ test(' a turn that ends in a question folds its activity and shows the question:
     events.emit('run.completed', {}, 1);
     await expect(page.getByText('Which website should I read?')).toBeVisible();
     await expect(page.locator('.run-activity--folded')).toBeVisible();
-    await expect(page.locator('.run-activity--folded summary')).toContainText('1 step');
+    await expect(page.locator('.run-activity--folded .answer-trace-summary')).toContainText('1 step');
     await expect(page.getByLabel('Designer response')).toHaveCount(0);   // no card with a "Designer" name and a Done line
     await expect(page.locator('.studio-who')).toHaveCount(0);
     await expect(page.locator('.studio-status')).toHaveCount(0);
@@ -533,7 +535,7 @@ test(' a reloaded finished turn folds to "Saved" alone: the saved result has no 
   await page.goto(`${design()}?brain_run=run-1`);
   const folded = page.locator('.run-activity--folded');
   await expect(folded).toBeVisible();
-  await expect(folded).toHaveText(/^(Done\. )?Saved$/);
-  await expect(folded).not.toContainText('0s');
+  await expect(folded).toHaveText(/^Saved$/);
+  await expect(folded).not.toContainText(/\b0(\.0)? ?s\b/);
   await expect(page.getByLabel('Designer response')).toHaveCount(0);
 });

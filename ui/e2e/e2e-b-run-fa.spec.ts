@@ -35,8 +35,8 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 1000 }], ['ph
       await expect(chat.getByText('انجام شد', { exact: true })).toBeVisible();
       await expect(chat.getByText('ذخیره شد', { exact: true })).toBeVisible();
       await expect(chat.getByText('پاسخ ذخیره‌شده')).toBeVisible();                           // the agent's own words, as they were
-      await page.locator('.run-activity-details summary').click();
-      await expect(page.getByLabel('Tool activity')).toContainText('یک اسکریپت در محیط امن اجرا شد');
+      await page.getByRole('button', { name: /^چطور پاسخ داد/ }).click();
+      await expect(page.getByLabel('گام‌های این پاسخ')).toContainText('یک اسکریپت در محیط امن اجرا شد');
       await shot(page, `m6-design-done-fa-${name}`);
       expect(await noSideways(page), 'no sideways scroll').toBe(true);
     } finally { await events.close(); }

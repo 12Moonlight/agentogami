@@ -151,10 +151,12 @@ test('embedded questions preserve activity and answer through the trusted Chat c
     await expect(page.getByRole('button', { name: 'A short report (Recommended)', exact: true })).toBeVisible();
     await expect(page.getByText('Saved', { exact: true })).toHaveCount(1);
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-    // The run is over, so the steps fold; the closed step's note waits behind the summary until it is opened.
-    await expect(page.getByLabel('Tool activity')).toBeHidden();
-    await page.locator('.run-activity-details summary').click();
-    await expect(page.getByLabel('Tool activity')).toContainText('Run ended');
+    // The run is over, so the steps fold to "How it answered" under the answer; the closed step waits behind it until it is opened.
+    // The turn completed, so the step whose end the page never saw says its outcome was not shown (never a done tick).
+    await expect(page.getByLabel('Tool activity')).toHaveCount(0);
+    await expect(page.getByLabel('Steps of this answer')).toHaveCount(0);
+    await page.getByRole('button', { name: /^How it answered 1 step/ }).click();
+    await expect(page.getByLabel('Steps of this answer')).toContainText('Outcome not shown');
     await page.getByRole('button', { name: 'A short report (Recommended)', exact: true }).dblclick();
     await expect(page).toHaveURL(new RegExp(`/workspaces/${workspace}/agent/try\\?try_run=question-next`));
     await expect(page.getByText('Here is your short report.', { exact: true })).toBeVisible();
@@ -410,9 +412,10 @@ test('live tool cards collapse, use friendly verbs, pause for approvals and clos
       return page.getByText('Stopped by you', { exact: true }).count();
     }).toBe(1);
     await expect(page.getByText('Stopped by you', { exact: true })).toBeVisible();
-    // This person opened the list themselves earlier (the summary click above), so their own toggle wins and it stays open.
-    await expect(page.getByLabel('Tool activity')).toBeVisible();
-    await expect(page.getByLabel('Tool activity')).toContainText('Run ended');
+    // A turn with a failed or cut-off step keeps its steps in plain sight: "How it answered" starts open.
+    await expect(page.getByLabel('Steps of this answer')).toBeVisible();
+    await expect(page.getByLabel('Steps of this answer')).toContainText('Failed');
+    await expect(page.getByLabel('Steps of this answer')).toContainText('Run ended');
     await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   } finally { await events.close(); }
 });
@@ -601,10 +604,9 @@ test('reload mid-run shows the final answer and Stop closes the active tool with
     await expect(page.getByLabel('Tool activity')).toContainText('In progress');
     await page.getByRole('button', { name: 'Stop', exact: true }).dblclick();
     await expect(page.getByText('Stopped by you', { exact: true })).toBeVisible();
-    // The run is over, so the steps fold; the closed step's note waits behind the summary until it is opened.
-    await expect(page.getByLabel('Tool activity')).toBeHidden();
-    await page.locator('.run-activity-details summary').click();
-    await expect(page.getByLabel('Tool activity')).toContainText('Run ended');
+    // The run was stopped with a step cut off, so "How it answered" starts open with that step in plain sight.
+    await expect(page.getByLabel('Tool activity')).toHaveCount(0);
+    await expect(page.getByLabel('Steps of this answer')).toContainText('Run ended');
     await expect(page.getByText('Work before Stop', { exact: true })).toBeVisible();
     await expect(page.getByText('Saved', { exact: true })).toBeVisible();
     await expect(page.getByText('Ephemeral first viewer', { exact: true })).toHaveCount(0);
@@ -688,8 +690,10 @@ test('P60 a finished Try answer lists its sources: a page is a link, a document 
   const link = list.getByRole('link', { name: 'https://example.test/pricing/', exact: true });
   await expect(link).toHaveAttribute('href', 'https://example.test/pricing/');
   await expect(link).toHaveAttribute('target', '_blank');
-  await expect(list.getByText('support-faq.md', { exact: true })).toBeVisible();
-  await expect(list.getByRole('link', { name: 'support-faq.md', exact: true }), 'a document is not a link').toHaveCount(0);
+  // a document reads by its title (the chat page's readable name), the full file name in its title attribute
+  await expect(list.getByText('support-faq', { exact: true })).toBeVisible();
+  await expect(list.getByText('support-faq', { exact: true })).toHaveAttribute('title', 'support-faq.md');
+  await expect(list.getByRole('link', { name: 'support-faq', exact: true }), 'a document is not a link').toHaveCount(0);
 });
 
 test('P60 a finished Try answer that cited nothing shows no sources list', async ({ page }) => {

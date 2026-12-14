@@ -1,0 +1,92 @@
+/* "How it answered" under an agent's answer (AnswerTrace.tsx), the same in Try it, User chats and the designer's finished turns.
+   Semantic tokens only, so light and dark follow the theme and the palette can change underneath; logical properties only, so Persian
+   mirrors. Rows are 44 px tall to tap and wrap on a phone instead of scrolling sideways. */
+.answer-trace { display: grid; gap: var(--s-1); min-width: 0; color: var(--muted-foreground); }
+
+.answer-trace-summary { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-1); justify-self: start; max-inline-size: 100%; min-block-size: 2.75rem;
+  margin: 0; margin-inline-start: calc(-1 * var(--s-2)); padding: var(--s-1) var(--s-2); border: 0; border-radius: var(--radius-md); background: none;
+  color: var(--muted-foreground); font: inherit; font-size: var(--text-sm); font-variant-numeric: tabular-nums; text-align: start; }
+button.answer-trace-summary { cursor: pointer; }
+button.answer-trace-summary:hover { background: var(--surface-2); color: var(--foreground); }
+button.answer-trace-summary::after { content: ""; display: inline-block; inline-size: .875rem; block-size: .875rem; margin-inline-start: var(--s-1);
+  background: var(--subtle-foreground); transform: rotate(-90deg); transition: transform var(--dur-base) var(--ease-out-quart);
+  -webkit-mask: var(--chevron-down) center / contain no-repeat; mask: var(--chevron-down) center / contain no-repeat; }
+[dir="rtl"] button.answer-trace-summary::after { transform: rotate(90deg); }
+button.answer-trace-summary[aria-expanded="true"]::after { transform: none; }
+.answer-trace-name { color: var(--foreground); font-weight: var(--weight-strong); }
+.answer-trace-part { display: inline-flex; align-items: center; gap: 0 var(--s-1); }
+.answer-trace-sep { color: var(--subtle-foreground); }
+
+.answer-trace-panel { display: grid; gap: var(--s-2); min-width: 0; padding: var(--s-2); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  background: var(--bg-sunken); }
+
+/* The numbered rail: each row owns the line under its own mark, so the rail stays continuous through an open row. */
+.answer-trace-steps { display: grid; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.answer-trace-step { position: relative; min-width: 0; }
+.answer-trace-step:not(:last-child)::after { content: ''; position: absolute; inset-inline-start: calc(var(--s-1) + 1.5rem + var(--s-2) + .6875rem - .5px);
+  inset-block: 2.25rem -.25rem; inline-size: 1px; background: var(--border); pointer-events: none; }
+.answer-trace-row { display: grid; grid-template-columns: 1.5rem 1.375rem minmax(0, 1fr) auto; align-items: start; column-gap: var(--s-2); inline-size: 100%;
+  min-block-size: 2.75rem; padding: var(--s-2) var(--s-1); border: 0; border-radius: var(--radius-md); background: none; color: inherit; font: inherit; text-align: start; }
+button.answer-trace-row { cursor: pointer; }
+button.answer-trace-row:hover { background: var(--surface-2); }
+button.answer-trace-row[aria-expanded="true"] { background: var(--surface-1); }
+.answer-trace-summary:focus-visible, .answer-trace-row:focus-visible, .answer-source > a:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.answer-trace-number { padding-block-start: .125rem; color: var(--subtle-foreground); font-size: var(--text-xs); font-variant-numeric: tabular-nums; text-align: end; }
+
+/* A 22 px round mark holding the kind of work; its tone says how it went and a small corner badge repeats it. Words carry the state. */
+.answer-trace-mark { position: relative; display: grid; place-items: center; inline-size: 1.375rem; block-size: 1.375rem; border-radius: 50%;
+  background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border); color: var(--muted-foreground); }
+.answer-trace-mark svg.lucide { inline-size: .875rem; block-size: .875rem; }
+.answer-trace-step[data-state="failed"] > .answer-trace-row .answer-trace-mark { background: var(--destructive-soft); color: var(--destructive-text); box-shadow: none; }
+.answer-trace-step[data-state="skipped"] > .answer-trace-row .answer-trace-mark,
+.answer-trace-step[data-state="waiting"] > .answer-trace-row .answer-trace-mark { background: var(--warning-soft); color: var(--warning-text); box-shadow: none; }
+.answer-trace-step[data-kind="thought"] > .answer-trace-row .answer-trace-mark,
+.answer-trace-step[data-kind="answer"] > .answer-trace-row .answer-trace-mark { background: var(--ai-soft); color: var(--ai-text); box-shadow: none; }
+.answer-trace-badge { position: absolute; inset-inline-end: -.25rem; inset-block-end: -.25rem; display: grid; place-items: center; inline-size: .625rem; block-size: .625rem;
+  border-radius: 50%; box-shadow: 0 0 0 1.5px var(--bg-sunken); color: var(--surface-1); }
+.answer-trace-badge svg { inline-size: .4375rem; block-size: .4375rem; }
+.answer-trace-step[data-state="done"] > .answer-trace-row .answer-trace-badge { background: var(--success); }
+.answer-trace-step[data-state="failed"] > .answer-trace-row .answer-trace-badge { background: var(--destructive); }
+.answer-trace-step[data-state="skipped"] > .answer-trace-row .answer-trace-badge,
+.answer-trace-step[data-state="waiting"] > .answer-trace-row .answer-trace-badge { background: var(--warning); }
+
+.answer-trace-text { display: grid; min-width: 0; }
+.answer-trace-title { color: var(--foreground); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.answer-trace-step[data-kind="thought"] .answer-trace-title, .answer-trace-step[data-kind="answer"] .answer-trace-title { color: var(--muted-foreground); }
+.answer-trace-detail { overflow: hidden; color: var(--muted-foreground); font-family: var(--font-mono); font-size: var(--text-xs); text-overflow: ellipsis; white-space: nowrap;
+  unicode-bidi: plaintext; }
+.answer-trace-meta { display: inline-flex; flex-wrap: wrap; justify-content: end; gap: 0 var(--s-2); padding-block-start: .125rem; font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums; }
+.answer-trace-step[data-state="failed"] > .answer-trace-row .answer-trace-state { color: var(--destructive-text); }
+.answer-trace-step[data-state="skipped"] > .answer-trace-row .answer-trace-state,
+.answer-trace-step[data-state="waiting"] > .answer-trace-row .answer-trace-state { color: var(--warning-text); }
+.answer-trace-time { color: var(--muted-foreground); }
+
+/* What a step opens to: "Sent" and "Came back" in a mono block, bounded, wrapped, never wider than the pane. */
+.answer-trace-open { min-width: 0; padding-block: 0 var(--s-2); padding-inline: calc(var(--s-1) + 1.5rem + 1.375rem + 2 * var(--s-2)) var(--s-1); }
+.answer-trace-details { display: grid; gap: var(--s-2); min-width: 0; }
+.answer-trace-block { display: grid; gap: var(--s-1); min-width: 0; }
+.answer-trace-label { margin: 0; color: var(--muted-foreground); font-size: var(--text-xs); font-weight: var(--weight-strong); }
+.answer-trace-details pre { margin: 0; max-block-size: 14rem; overflow: auto; padding: var(--s-2) var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-md);
+  background: var(--code-bg); color: var(--foreground); font-family: var(--font-mono); font-size: var(--text-xs); white-space: pre-wrap; overflow-wrap: anywhere;
+  unicode-bidi: plaintext; }
+.answer-trace-note { margin: 0; color: var(--muted-foreground); font-size: var(--text-xs); overflow-wrap: anywhere; }
+.answer-trace-tool { margin: 0; font-size: var(--text-xs); }
+.answer-trace-tool code, .answer-trace-note code { font-family: var(--font-mono); unicode-bidi: isolate; }
+.answer-trace-children { padding-block-start: var(--s-1); }
+.answer-trace-children .answer-trace-open { padding-inline-start: var(--s-3); }
+
+/* Sources: small chips under the answer. */
+.answer-sources { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); min-width: 0; }
+.answer-sources-title { margin: 0; color: var(--muted-foreground); font-size: var(--text-xs); font-weight: var(--weight-strong); }
+.answer-sources-list { display: flex; flex-wrap: wrap; gap: var(--s-1); margin: 0; padding: 0; list-style: none; min-width: 0; }
+.answer-source { min-width: 0; max-inline-size: 100%; }
+.answer-source > a, .answer-source > span { display: inline-block; max-inline-size: min(18rem, 100%); overflow: hidden; padding: .125rem var(--s-2); border: 1px solid var(--border);
+  border-radius: 999px; background: var(--surface-2); color: var(--foreground); font-size: var(--text-xs); text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+.answer-source > a { color: var(--primary-text); text-decoration: none; }
+.answer-source > a:hover { border-color: var(--primary); text-decoration: underline; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .answer-trace-panel { animation: answer-trace-in .16s ease-out; }
+}
+@keyframes answer-trace-in { from { opacity: 0; transform: translateY(-2px); } }

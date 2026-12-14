@@ -33,13 +33,15 @@ import enModels from './messages/models.en.json';
 import faModels from './messages/models.fa.json';
 import enOperator from './messages/operator.en.json';
 import faOperator from './messages/operator.fa.json';
+import enTrace from './messages/trace.en.json';
+import faTrace from './messages/trace.fa.json';
 import { extensionMessages } from '../extensions/messages';
 
 // One message set per language, kept in part files by area (base, shell and Home, the Agent page, runs, the appliance's
 // owner console, the admin panel, Connect, billing, webhooks) so that the areas can be edited side by side. A key in two parts takes the later part. Every English
 // key should also exist in Persian; the language check in e2e/e2e-b-persian.spec.ts reads both sets and lists a missing one.
-const en = { ...enBase, ...enShell, ...enAgent, ...enRun, ...enHome, ...enConsole, ...enAdmin, ...enConnect, ...enBilling, ...enWebhooks, ...enRedesign, ...enTeam, ...enModels, ...enOperator };
-const fa = { ...faBase, ...faShell, ...faAgent, ...faRun, ...faHome, ...faConsole, ...faAdmin, ...faConnect, ...faBilling, ...faWebhooks, ...faRedesign, ...faTeam, ...faModels, ...faOperator };
+const en = { ...enBase, ...enShell, ...enAgent, ...enRun, ...enHome, ...enConsole, ...enAdmin, ...enConnect, ...enBilling, ...enWebhooks, ...enRedesign, ...enTeam, ...enModels, ...enOperator, ...enTrace };
+const fa = { ...faBase, ...faShell, ...faAgent, ...faRun, ...faHome, ...faConsole, ...faAdmin, ...faConnect, ...faBilling, ...faWebhooks, ...faRedesign, ...faTeam, ...faModels, ...faOperator, ...faTrace };
 export const messageSets = { en, fa } as const;
 export type MessageKey = keyof typeof en;
 // A registered Studio extension's words (src/extensions) come first, so they never replace one of Studio's own.

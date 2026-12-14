@@ -12,6 +12,7 @@ import { Badge, Button, EmptyState, ErrorState, Field, Loader, SegmentedControl 
 import { hasMessage, useLanguage, useText, type MessageKey } from '../i18n';
 import { useNumber } from './hostPhrases';
 import { TurnCalls } from './TurnCalls';
+import { SourceChips } from './AnswerTrace';
 import { ImportCard } from './cards/ImportCard';
 import { useDownloadView } from '../hooks/useDownloadView';
 import { ConversationsStrip } from './ConversationsStrip';
@@ -390,7 +391,7 @@ function Detail({ workspaceId, team, picked, tags, onAsk, onBack }: { workspaceI
             <ol className="conversations-turns" aria-label={t('conversations.turns.label')}>{conversation.turns.map(turn =>
               <li key={turn.run_id} className="conversations-turn">
                 <Turn turn={turn} tags={tags} started={conversation.channel === 'schedule' || conversation.channel === 'webhook'} />
-                <TurnCalls workspaceId={workspaceId} source={picked.source} sessionId={picked.sessionId} runId={turn.run_id} />
+                <TurnCalls workspaceId={workspaceId} source={picked.source} sessionId={picked.sessionId} runId={turn.run_id} sourceCount={turn.sources.length} />
               </li>)}</ol>
           </>}
   </article>;
@@ -417,14 +418,8 @@ function Turn({ turn, tags, started = false }: { turn: StudioTurn; tags: Readonl
     {/* The agent's answer is shown rendered, as the chat page shows it (proof round 1); markup is off (StreamingMarkdown: html false) */}
     {turn.answer !== '' && <div dir="auto" className="bidi-auto conversations-text conversations-answer"><StreamingMarkdown text={turn.answer} /></div>}
     {turn.agent_estimate && <Estimate estimate={turn.agent_estimate} tags={tags} />}
-    {turn.sources.length > 0 && <div className="conversations-sources">
-      <p className="conversations-label">{t('conversations.sources')}</p>
-      <ul>{turn.sources.map((source, index) => <li key={`${index}:${source.url ?? source.title}`}>
-        {/* Copied from the chat page's sources list (ChatView.tsx): a link only for an http(s) address, else plain text. */}
-        {source.url && /^https?:\/\//i.test(source.url)
-          ? <a href={source.url} target="_blank" rel="noopener noreferrer" dir="auto" className="conversations-source-link">{source.title || source.url}</a>
-          : <span dir="auto" className="bidi-auto">{source.title}</span>}
-      </li>)}</ul></div>}
+    {/* Where the answer came from, as chips (the trace's look); a link only for an http(s) address, else plain text. */}
+    <SourceChips sources={turn.sources} label={t('conversations.sources')} />
     {turn.ratings.length > 0 && <ul className="conversations-ratings" aria-label={t('conversations.ratings')}>
       {turn.ratings.map((rating, index) => <Rating key={`${index}:${rating.at}`} rating={rating} />)}</ul>}
     {turn.review_state && <p><Badge tone="neutral">{t(reviewStates[turn.review_state])}</Badge></p>}

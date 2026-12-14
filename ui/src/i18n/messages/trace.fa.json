@@ -1,0 +1,12 @@
+{
+  "trace.title": "چطور پاسخ داد",
+  "trace.steps": "{n} گام",
+  "trace.sources": "{n} منبع",
+  "trace.seconds": "{s} ثانیه",
+  "trace.list": "گام‌های این پاسخ",
+  "trace.sent": "فرستاده شد",
+  "trace.back": "برگشت",
+  "trace.tool": "از یک ابزار استفاده کرد",
+  "trace.toolNow": "استفاده از یک ابزار",
+  "trace.answer": "پاسخ را نوشت"
+}

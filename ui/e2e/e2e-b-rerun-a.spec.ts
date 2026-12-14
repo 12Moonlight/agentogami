@@ -350,7 +350,7 @@ for (const status of ['completed', 'failed', 'cancelled'] as const) {
       if (status === 'completed') {
         await expect(page.getByText(/Finished/)).toHaveCount(0);   // case-sensitive: the strip's "Your designer finished its turn" is no bubble
         await expect(page.locator('p[aria-label="Run activity"]')).toHaveCount(0);
-      } else await expect(page.locator('p[aria-label="Run activity"]')).toContainText('Ended');
+      } else await expect(page.getByRole('button', { name: /^How it answered 1 step/ })).toBeVisible();   // the ended turn's trace, not a live line
       await expect(page.getByText(/Activity paused/)).toHaveCount(0);
       if (status === 'failed') await expect(page.getByText('Saved', { exact: true })).toHaveCount(0);
       else {

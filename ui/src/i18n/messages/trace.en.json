@@ -1,0 +1,14 @@
+{
+  "trace.title": "How it answered",
+  "trace.steps": "{n} steps",
+  "trace.steps.one": "{n} step",
+  "trace.sources": "{n} sources",
+  "trace.sources.one": "{n} source",
+  "trace.seconds": "{s} s",
+  "trace.list": "Steps of this answer",
+  "trace.sent": "Sent",
+  "trace.back": "Came back",
+  "trace.tool": "Used a tool",
+  "trace.toolNow": "Using a tool",
+  "trace.answer": "Wrote the answer"
+}
