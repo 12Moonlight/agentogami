@@ -1,7 +1,7 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { PHONE, persian, shot } from './e2e-b-lib';
 
-// Models & Providers (/settings/models), the Account menu row and the command palette entry, the self-hosted first-run card on Home,
+// Models (/settings/models), the Account menu row and the command palette entry, the self-hosted first-run card on Home,
 // the agent header's model pill and Settings' capability-driven model card, and the provider-aware Usage section. The host is mocked
 // at the network edge with the response shapes of hosts/provider_api.py; every write is recorded so a test can check what was sent.
 
@@ -140,24 +140,24 @@ async function noSideScroll(page: Page) {
 test('a saved key that can no longer be read is not counted as connected; its card says to enter it again', async ({ page }) => {
   await host(page, { view: { configured_count: 1, providers: providers('cloud').providers.map(item => item.id === 'openai' ? { ...item, key_unreadable: true } : item) } });
   await page.goto('/settings/models');
-  await expect(page.getByRole('heading', { level: 1, name: 'Models & Providers' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Models' })).toBeVisible();
   await expect(page.getByText('Managed', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('1 connected')).toHaveCount(0);
-  await page.getByRole('tab', { name: 'Your API keys' }).click();
   await expect(page.getByText('The saved key can no longer be read on this server. Enter it again to use it.')).toBeVisible();
 });
 
-test('cloud: the page shows managed models ready, the key cards and no local tab', async ({ page }) => {
+test('cloud: the page shows managed models ready, the key cards and no local section', async ({ page }) => {
   await host(page);
   await page.goto('/settings/models');
-  await expect(page.getByRole('heading', { level: 1, name: 'Models & Providers' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Models' })).toBeVisible();
   await expect(page.getByText('1 connected')).toBeVisible();
   await expect(page.getByText('Managed models are ready')).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Local models' })).toHaveCount(0);
-  await page.getByRole('tab', { name: 'Your API keys' }).click();
+  await expect(page.getByRole('heading', { name: 'Models on this machine' })).toHaveCount(0);
   await expect(page.getByText('Your plan includes 25,000 runs a month on your own keys.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Manage key: OpenAI' })).toBeVisible();
   await expect(page.getByText('•••• a9F2')).toBeVisible();
+  await expect(page.getByText('Last test: OK · 412 ms')).toBeHidden();   // the timing waits under the card's Details
+  await page.locator('.models-provider', { hasText: 'OpenAI' }).getByText('Details', { exact: true }).click();
   await expect(page.getByText('Last test: OK · 412 ms')).toBeVisible();
 });
 
@@ -233,28 +233,44 @@ test('workspace defaults: only served models are offered, there is no reranker c
   const state = await host(page);
   await page.goto('/settings/models');
   await expect(page.getByLabel('Reranker')).toHaveCount(0);
-  await expect(page.getByText('Works well for the brain')).toBeVisible();
-  const brain = page.getByLabel('Brain model'), agent = page.getByLabel('Agent model'), embedding = page.getByLabel('Embedding model');
+  await expect(page.getByText('Works well for the designer')).toBeVisible();
+  const brain = page.getByLabel('The designer builds and tests with'), agent = page.getByLabel('New agents answer with'), embedding = page.getByLabel('Knowledge search uses');
   await expect(brain.locator('option')).toHaveText(['Deployment default (Claude Sonnet 4.6)', 'Claude Sonnet 4.6 · Managed']);
   await expect(agent.locator('option', { hasText: 'Claude Opus' })).toHaveCount(0);    // in the catalog, not served here
   await expect(agent.locator('option', { hasText: 'o3-mini' })).toHaveCount(1);        // the person's own connected key
   await expect(agent.locator('option', { hasText: 'Claude Haiku' })).toHaveCount(0);   // Anthropic is not connected
   await expect(embedding.locator('option', { hasText: 'text-embedding-3-small' })).toHaveCount(0);   // not served, though OpenAI is connected
-  await expect(page.getByText('Applies to new knowledge indexes; an existing index keeps its model until re-indexed.')).toBeVisible();
+  await expect(page.getByText('Applies to new knowledge bases; an existing one keeps its model until it is re-indexed.')).toBeVisible();
   await embedding.selectOption('');
   await page.getByRole('button', { name: 'Save defaults' }).click();
   await expect(page.getByText('Defaults saved')).toBeVisible();
   expect(state.writes.find(write => write.path === '/api/providers/defaults')?.body).toEqual({ default_embedding: '' });
 });
 
+test('the page leads with plain words: one card per provider, who uses which model, and the model names under Details', async ({ page }) => {
+  await host(page);
+  await page.goto('/settings/models');
+  await expect(page.getByRole('heading', { name: 'Managed models', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your own keys' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Who uses which model' })).toBeVisible();
+  await expect(page.locator('.models-provider')).toHaveCount(4);   // OpenRouter, Anthropic, OpenAI, Cohere: no tabs to open
+  await expect(page.locator('.models-provider', { hasText: 'Cohere' })).toContainText('Used for: Search ranking');
+  await expect(page.getByRole('tab')).toHaveCount(0);
+  const fold = page.locator('.models-defaults-card .fold');
+  await expect(fold.getByText('claude-sonnet-4-6').first()).toBeHidden();
+  await fold.getByText('Details for developers: model names and sizes').click();
+  await expect(fold.getByText('claude-sonnet-4-6').first()).toBeVisible();
+  await expect(fold.getByText('Reads up to 200,000 tokens').first()).toBeVisible();
+});
+
 test('a refused default shows the message from the host next to the field it names', async ({ page }) => {
   await host(page, { refuse: { code: 'model_not_served', field: 'default_brain_model', message: 'Not a chat model this deployment serves.' } });
   await page.goto('/settings/models');
-  await page.getByLabel('Brain model').selectOption('');
+  await page.getByLabel('The designer builds and tests with').selectOption('');
   await page.getByRole('button', { name: 'Save defaults' }).click();
   const alert = page.locator('.models-defaults [role="alert"]');
   await expect(alert).toHaveText('Not a chat model this deployment serves.');
-  await expect(page.getByLabel('Brain model').locator('xpath=ancestor::div[contains(@class,"ui-field")]/following-sibling::*[1]')).toHaveText(
+  await expect(page.getByLabel('The designer builds and tests with').locator('xpath=ancestor::div[contains(@class,"ui-field")]/following-sibling::*[1]')).toHaveText(
     'Not a chat model this deployment serves.');
 });
 
@@ -267,12 +283,12 @@ test('a knowledge base on an older embedding model shows a re-index action', asy
   expect(state.writes.find(write => write.path.endsWith('/reindex'))?.body).toEqual({ index_name: 'default', target_embedding_model: 'managed:baai/bge-m3', target_dimensions: 1024 });
 });
 
-test('Account menu and command palette open Models & Providers; no fifth rail item', async ({ page }) => {
+test('Account menu and command palette open Models; no fifth rail item', async ({ page }) => {
   await host(page);
   await page.goto('/agents');
   await expect(page.locator('.shell-rail-primary > *')).toHaveCount(3);
   await page.getByRole('button', { name: 'User menu' }).click();
-  const row = page.locator('#user-settings').getByRole('link', { name: /Models & Providers/ });
+  const row = page.locator('#user-settings').getByRole('link', { name: /Models/ });
   await expect(row).toContainText('1 connected');
   await row.click();
   await expect(page).toHaveURL(/\/settings\/models$/);
@@ -289,7 +305,7 @@ test('self-hosted with nothing configured: Home shows the first-run card, dismis
   await expect(setup).toBeVisible();
   await setup.getByRole('link', { name: 'Find local models' }).click();
   await expect(page).toHaveURL(/\/settings\/models\?tab=local$/);
-  await expect(page.getByRole('tab', { name: 'Local models', selected: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Models on this machine' })).toBeVisible();
   await page.getByRole('button', { name: 'Find models: Ollama (Local)' }).click();
   await expect(page.getByText('qwen3-14b')).toBeVisible();
   await expect(page.getByText('No tools')).toBeVisible();
@@ -319,7 +335,14 @@ test('agent header pill and Settings model card follow the catalog capabilities'
   await expect(page).toHaveURL(new RegExp(`/workspaces/${WS}/agent/settings#agent-model$`));
   const cardBox = page.getByRole('region', { name: 'Model & thinking' });
   await expect(cardBox.getByRole('button', { name: 'Off' })).toBeVisible();
+  // the developer fields wait behind Details: a business user meets the model and its thinking first
+  await expect(cardBox.getByLabel('Temperature')).toBeHidden();
+  await expect(cardBox.getByLabel('Longest answer (tokens)')).toBeHidden();
+  await expect(cardBox.getByText('Uses tools')).toBeHidden();
+  await cardBox.getByText('Details', { exact: true }).click();
   await expect(cardBox.getByLabel('Temperature')).toBeVisible();
+  await expect(cardBox.getByLabel('Longest answer (tokens)')).toHaveValue('8192');
+  await expect(cardBox.getByText('Prompt cache')).toBeVisible();
   await expect(cardBox.getByLabel('Context window (tokens)')).toHaveCount(0);
   await expect(cardBox.getByLabel('Model').locator('option', { hasText: 'Claude Opus' })).toHaveCount(0);   // not served here
   // o3-mini: reasoning cannot be turned off and it takes no temperature
@@ -356,8 +379,8 @@ test('local models are offered only while their local server is connected', asyn
   const local = (status: string) => ({ view: { providers: providers('self_hosted').providers.map(item => item.id === 'ollama' ? { ...item, status } : item) } });
   await host(page, { mode: 'self_hosted', ...local('unconfigured') });
   await page.goto('/settings/models');
-  await expect(page.getByLabel('Agent model').locator('option', { hasText: 'o3-mini' })).toHaveCount(1);
-  await expect(page.getByLabel('Agent model').locator('option', { hasText: 'qwen3' })).toHaveCount(0);   // the Local tab says "Not connected"
+  await expect(page.getByLabel('New agents answer with').locator('option', { hasText: 'o3-mini' })).toHaveCount(1);
+  await expect(page.getByLabel('New agents answer with').locator('option', { hasText: 'qwen3' })).toHaveCount(0);   // the Local tab says "Not connected"
   await page.goto(`/workspaces/${WS}/agent/settings`);
   const cardBox = page.getByRole('region', { name: 'Model & thinking' });
   await expect(cardBox.getByLabel('Model').locator('option', { hasText: 'o3-mini' })).toHaveCount(1);
@@ -365,7 +388,7 @@ test('local models are offered only while their local server is connected', asyn
   await page.unrouteAll({ behavior: 'ignoreErrors' });
   await host(page, { mode: 'self_hosted', ...local('connected') });
   await page.goto('/settings/models');
-  await expect(page.getByLabel('Agent model').locator('option', { hasText: 'qwen3' })).toHaveCount(1);
+  await expect(page.getByLabel('New agents answer with').locator('option', { hasText: 'qwen3' })).toHaveCount(1);
   await page.goto(`/workspaces/${WS}/agent/settings`);
   await expect(page.getByRole('region', { name: 'Model & thinking' }).getByLabel('Model').locator('option', { hasText: 'qwen3' })).toHaveCount(1);
 });
@@ -396,6 +419,7 @@ test('a local model shows its context window; extra settings appear only in the 
   await host(page, { mode: 'self_hosted', agent: { model_id: 'ollama:qwen3-14b', wire_model_id: 'qwen3-14b', provider: 'ollama', billing_mode: 'local', thinking_level: null } });
   await page.goto(`/workspaces/${WS}/agent/settings`);
   const cardBox = page.getByRole('region', { name: 'Model & thinking' });
+  await cardBox.getByText('Details', { exact: true }).click();
   await expect(cardBox.getByLabel('Context window (tokens)')).toBeVisible();
   await expect(cardBox.getByRole('group', { name: 'Thinking' })).toHaveCount(0);
   await expect(page.getByLabel('Extra provider settings (JSON)')).toHaveCount(0);
@@ -463,7 +487,7 @@ test('an older host (404) hides the menu row, the pill and the usage section, an
   await expect(page.getByRole('region', { name: 'Models and tokens' })).toHaveCount(0);
   await page.getByRole('button', { name: 'User menu' }).click();
   await expect(page.locator('#user-settings')).toBeVisible();
-  await expect(page.locator('#user-settings').getByRole('link', { name: /Models & Providers/ })).toHaveCount(0);
+  await expect(page.locator('#user-settings').getByRole('link', { name: /Models/ })).toHaveCount(0);
   await page.goto(`/workspaces/${WS}/agent/settings`);
   await expect(page.getByRole('heading', { name: 'Settings', level: 2 })).toBeVisible();
   await expect(page.getByRole('link', { name: /^Model:/ })).toHaveCount(0);
@@ -494,7 +518,7 @@ for (const theme of ['light', 'warm', 'dark'] as const) {
       await page.setViewportSize(size);
       await page.addInitScript(value => { try { localStorage.setItem('agentogami_theme', value); } catch { /* optional */ } }, theme);
       await host(page, { locked: [{ index_name: 'default', model_id: 'text-embedding-3-small', dimensions: 1536 }] });
-      await page.goto('/settings/models?tab=keys');
+      await page.goto('/settings/models');
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       await expect(page.getByRole('button', { name: 'Manage key: OpenAI' })).toBeVisible();
       await noSideScroll(page);
@@ -522,11 +546,11 @@ test('Persian: the page reads right to left with Persian words, at 390 px and 14
   await host(page, { mode: 'self_hosted' });
   for (const size of [PHONE, { width: 1440, height: 900 }]) {
     await page.setViewportSize(size);
-    await page.goto('/settings/models?tab=keys');
+    await page.goto('/settings/models');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-    await expect(page.getByRole('heading', { level: 1, name: 'مدل‌ها و ارائه‌دهندگان' })).toBeVisible();
-    await expect(page.getByRole('tab', { name: 'مدل‌های محلی' })).toBeVisible();
-    await expect(page.getByLabel('مدل بردارسازی')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'مدل‌ها' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'مدل‌های روی این دستگاه' })).toBeVisible();
+    await expect(page.getByLabel('جست‌وجوی دانش از این مدل استفاده می‌کند')).toBeVisible();
     await noSideScroll(page);
     await shot(page, `models-fa-${size.width}`);
   }

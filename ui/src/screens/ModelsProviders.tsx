@@ -14,14 +14,14 @@ import { useBillingOn } from '../hooks/useBilling';
 import { modelChoices, providerName, useModelCatalog, useProvidersView } from '../hooks/useProviders';
 import { useNumber } from '../components/hostPhrases';
 import { isAuthFailure, SignInNeeded } from '../components/SignInNeeded';
-import { Badge, Button, Dialog, EmptyState, ErrorState, Field, IconTile, Loader, Tabs, Toast } from '../components/ui/primitives';
+import { Badge, Button, Dialog, EmptyState, ErrorState, Field, IconTile, Loader, Toast } from '../components/ui/primitives';
+import { Fold } from '../components/Fold';
 import { useLanguage, useText, type MessageKey } from '../i18n';
 import { whole } from '../components/billingFormat';
 import { ProbeSteps } from '../components/ProbeSteps';
 import { ProviderStatusBadge } from '../components/ProviderStatusBadge';
 import './ModelsProviders.css';
 
-type Tab = 'managed' | 'keys' | 'local';
 type Say = (text: string) => void;
 
 /** `/settings/models`: the workspace's model providers (managed models, the person's own API keys, local models on a self-hosted
@@ -32,7 +32,7 @@ export function ModelsProviders() {
   const view = useProvidersView();
   const catalog = useModelCatalog();
   const [toast, setToast] = useState('');
-  const [search, setSearch] = useSearchParams();
+  const [search] = useSearchParams();
   // provider keys, the defaults, a provider test and local discovery are the owner's: a builder reads this page
   const builder = useAuth().builder;
 
@@ -46,12 +46,15 @@ export function ModelsProviders() {
 
   const data = view.data;
   const local = data.deployment_mode === 'self_hosted';
-  const wanted = search.get('tab');
-  const fallback: Tab = local && !data.managed_ready ? 'keys' : 'managed';
-  const tab: Tab = wanted === 'keys' || wanted === 'managed' || (wanted === 'local' && local) ? wanted : fallback;
-  const setTab = (next: string) => setSearch(previous => { const copy = new URLSearchParams(previous); copy.set('tab', next); return copy; }, { replace: true });
+  const wanted = search.get('tab');   // a link to one part of the page (the first-run card opens `?tab=local`): scrolled to below
+  // a self-hosted install with no managed models starts with the keys, as the first thing it needs
+  const keysFirst = local && !data.managed_ready;
+  const managed = <ManagedPanel key="managed" view={data} />;
+  const keys = <KeysPanel key="keys" view={data} say={setToast} onRefreshed={() => setToast(t('models.refreshed'))} />;
+  const here = <LocalPanel key="local" view={data} say={setToast} />;
 
   return <section className="models-page" aria-label={t('models.title')}>
+    <ScrollTo target={wanted === 'keys' || (wanted === 'local' && local) ? `models-${wanted}` : ''} />
     <header className="models-head">
       <div>
         <h1>{t('models.title')}</h1>
@@ -61,22 +64,24 @@ export function ModelsProviders() {
     </header>
     {builder && <p className="models-assure models-assure--plain" role="note"><ShieldCheck aria-hidden="true" strokeWidth={1.75} />
       <span>{t('models.ownerOnly')}</span></p>}
-
-    <section className="models-section" aria-labelledby="models-connect">
-      <div className="models-section-head">
-        <div><h2 id="models-connect">{t('models.connect.title')}</h2><p>{t('models.connect.note')}</p></div>
-        <RefreshCatalog onDone={() => setToast(t('models.refreshed'))} />
+    <div className="models-layout">
+      <div className="models-main">
+        {keysFirst ? [keys, here, managed] : [managed, keys, ...(local ? [here] : [])]}
       </div>
-      <Tabs label={t('models.connect.title')} value={tab} onChange={setTab} tabs={[
-        { value: 'managed', label: t('models.tab.managed'), content: <ManagedPanel view={data} /> },
-        { value: 'keys', label: t('models.tab.keys'), content: <KeysPanel view={data} say={setToast} /> },
-        ...(local ? [{ value: 'local', label: t('models.tab.local'), content: <LocalPanel view={data} say={setToast} /> }] : []),
-      ]} />
-    </section>
-
-    {catalog.data && <WorkspaceDefaults view={data} models={catalog.data.models} say={setToast} />}
+      {catalog.data && <aside className="models-aside"><WorkspaceDefaults view={data} models={catalog.data.models} say={setToast} /></aside>}
+    </div>
     {toast && <Toast message={toast} onDismiss={() => setToast('')} />}
   </section>;
+}
+
+/** Brings one part of the page into view once, when the address names it (the page is no longer in tabs). */
+function ScrollTo({ target }: { target: string }) {
+  useEffect(() => {
+    if (!target) return;
+    const frame = requestAnimationFrame(() => document.getElementById(target)?.scrollIntoView?.({ block: 'start' }));
+    return () => cancelAnimationFrame(frame);
+  }, [target]);
+  return null;
 }
 
 function RefreshCatalog({ onDone }: { onDone: () => void }) {
@@ -98,19 +103,23 @@ function ManagedPanel({ view }: { view: ProvidersView }) {
   const [title, text]: [MessageKey, MessageKey] = view.managed_ready
     ? cloud ? ['models.managed.readyCloud', 'models.managed.readyCloud.text'] : ['models.managed.readySelf', 'models.managed.readySelf.text']
     : ['models.managed.none', 'models.managed.none.text'];
-  return <div className="models-panel">
+  return <section className="models-section" id="models-managed" aria-labelledby="models-managed-title">
+    <div className="models-section-head">
+      <div><h2 id="models-managed-title">{t('models.tab.managed')}</h2></div>
+    </div>
     <article className="models-feature">
       <IconTile icon={view.managed_ready ? ShieldCheck : Cpu} tone={view.managed_ready ? 'success' : 'primary'} />
       <div>
         <h3>{t(title)}</h3>
         <p>{t(text)}</p>
+        {view.managed_ready && <p className="models-uses">{(['llm', 'embedding'] as const).map(slot => <span key={slot} className="models-use">{t(`models.slot.${slot}` as MessageKey)}</span>)}</p>}
       </div>
       {view.managed_ready && <Badge mark tone="success">{t('models.card.ready')}</Badge>}
     </article>
-  </div>;
+  </section>;
 }
 
-function KeysPanel({ view, say }: { view: ProvidersView; say: Say }) {
+function KeysPanel({ view, say, onRefreshed }: { view: ProvidersView; say: Say; onRefreshed: () => void }) {
   const t = useText();
   const { language } = useLanguage();
   const num = useNumber();
@@ -119,7 +128,11 @@ function KeysPanel({ view, say }: { view: ProvidersView; say: Say }) {
   const opener = useRef<HTMLButtonElement | null>(null);
   const cards = view.providers.filter(card => card.needs_key);
   const owner = !useAuth().builder;
-  return <div className="models-panel">
+  return <section className="models-section" id="models-keys" aria-labelledby="models-keys-title">
+    <div className="models-section-head">
+      <div><h2 id="models-keys-title">{t('models.tab.keys')}</h2><p>{t('models.connect.note')}</p></div>
+      <RefreshCatalog onDone={onRefreshed} />
+    </div>
     {!view.byok_allowed ? <div className="models-notice" role="note">
       <KeyRound aria-hidden="true" strokeWidth={1.75} />
       <div><strong>{t('models.keys.notInPlan.title')}</strong><p>{t('models.keys.notInPlan.text')}</p></div>
@@ -129,33 +142,37 @@ function KeysPanel({ view, say }: { view: ProvidersView; say: Say }) {
     {view.byok_allowed && typeof view.byok_included_runs === 'number' && <p className="models-assure models-assure--plain">
       {t('models.keys.included', { total: whole(language, view.byok_included_runs) })}</p>}
     <div className="models-grid">
-      {cards.map(card => <article key={card.id} className="models-provider" data-connected={card.status === 'connected' || undefined}>
-        <div className="models-provider-top">
-          <h3 dir="auto">{card.name}</h3>
-          {card.key_unreadable
-            ? <Badge mark tone="warning">{t('models.card.reenter')}</Badge>
-            : <Badge mark={card.status === 'connected'} tone={card.status === 'connected' ? 'success' : 'neutral'}>
-              {t(card.status === 'connected' ? 'models.card.connected' : 'models.card.notConnected')}</Badge>}
-        </div>
-        <p className="models-slots">{card.slots.map(slot => t(`models.slot.${slot}` as MessageKey)).join(' · ')}</p>
-        {card.key_unreadable && <p className="settings-note" role="note">{t('models.card.unreadable')}</p>}
-        <div className="models-provider-foot">
-          <span className="models-provider-meta">
-            {card.key_suffix && <span className="mono" dir="ltr">•••• {card.key_suffix}</span>}
-            {card.source === 'env' && <span>{t('models.card.fromEnv')}</span>}
-            {card.last_probe_status && <span>{typeof card.last_probe_ms === 'number'
-              ? t('models.card.lastTestMs', { status: probeWord(t, card.last_probe_status), ms: num(card.last_probe_ms) })
-              : t('models.card.lastTest', { status: probeWord(t, card.last_probe_status) })}</span>}
-          </span>
-          {owner && view.byok_allowed && card.source !== 'env' && <Button variant={card.status === 'connected' ? 'secondary' : 'primary'}
-            aria-label={`${t(card.status === 'connected' ? 'models.card.manage' : 'models.card.connect')}: ${card.name}`}
-            onClick={event => { opener.current = event.currentTarget; setOpen(card); }}>
-            {t(card.status === 'connected' ? 'models.card.manage' : 'models.card.connect')}</Button>}
-        </div>
-      </article>)}
+      {cards.map(card => {
+        const connected = card.status === 'connected';
+        const timing = card.last_probe_status ? (typeof card.last_probe_ms === 'number'
+          ? t('models.card.lastTestMs', { status: probeWord(t, card.last_probe_status), ms: num(card.last_probe_ms) })
+          : t('models.card.lastTest', { status: probeWord(t, card.last_probe_status) })) : '';
+        return <article key={card.id} className="models-provider" data-connected={connected || undefined}>
+          <div className="models-provider-top">
+            <IconTile icon={KeyRound} tone={connected ? 'success' : 'primary'} />
+            <h3 dir="auto">{card.name}</h3>
+            {card.key_unreadable
+              ? <Badge mark tone="warning">{t('models.card.reenter')}</Badge>
+              : <Badge mark={connected} tone={connected ? 'success' : 'neutral'}>{t(connected ? 'models.card.connected' : 'models.card.notConnected')}</Badge>}
+          </div>
+          <p className="models-slots"><span>{t('models.card.usedFor')}</span> {card.slots.map(slot => t(`models.slot.${slot}` as MessageKey)).join(' · ')}</p>
+          {card.key_unreadable && <p className="settings-note" role="note">{t('models.card.unreadable')}</p>}
+          <div className="models-provider-foot">
+            <span className="models-provider-meta">
+              {card.key_suffix && <span className="mono" dir="ltr">•••• {card.key_suffix}</span>}
+              {card.source === 'env' && <span>{t('models.card.fromEnv')}</span>}
+            </span>
+            {owner && view.byok_allowed && card.source !== 'env' && <Button variant={connected ? 'secondary' : 'primary'}
+              aria-label={`${t(connected ? 'models.card.manage' : 'models.card.connect')}: ${card.name}`}
+              onClick={event => { opener.current = event.currentTarget; setOpen(card); }}>
+              {t(connected ? 'models.card.manage' : 'models.card.connect')}</Button>}
+          </div>
+          {timing && <Fold summary={t('models.details')}><span>{timing}</span></Fold>}
+        </article>;
+      })}
     </div>
     <KeyDialog card={open} onClose={() => setOpen(null)} say={say} returnFocus={opener as RefObject<HTMLButtonElement>} />
-  </div>;
+  </section>;
 }
 
 /** A probe outcome in plain words ("ok" and the failure kinds the host reports). */
@@ -247,12 +264,14 @@ function KeyDialog({ card, onClose, say, returnFocus }: { card: ProviderCard | n
 function LocalPanel({ view, say }: { view: ProvidersView; say: Say }) {
   const t = useText();
   const cards = view.providers.filter(card => !card.needs_key);
-  return <div className="models-panel">
-    <p className="models-assure"><HardDrive aria-hidden="true" strokeWidth={1.75} /><span>{t('models.local.note')}</span></p>
+  return <section className="models-section" id="models-local" aria-labelledby="models-local-title">
+    <div className="models-section-head">
+      <div><h2 id="models-local-title">{t('models.tab.local')}</h2><p>{t('models.local.note')}</p></div>
+    </div>
     <div className="models-grid models-grid--wide">
       {cards.map(card => <LocalCard key={card.id} card={card} say={say} />)}
     </div>
-  </div>;
+  </section>;
 }
 
 function LocalCard({ card, say }: { card: ProviderCard; say: Say }) {
@@ -282,11 +301,12 @@ function LocalCard({ card, say }: { card: ProviderCard; say: Say }) {
   }
   return <article className="models-provider models-provider--local" data-connected={card.status === 'connected' || undefined}>
     <div className="models-provider-top">
+      <IconTile icon={HardDrive} tone={card.status === 'connected' ? 'success' : 'primary'} />
       <h3 dir="auto">{card.name}</h3>
       <Badge mark={card.status === 'connected'} tone={card.status === 'connected' ? 'success' : 'neutral'}>
         {t(card.status === 'connected' ? 'models.card.connected' : 'models.card.notConnected')}</Badge>
     </div>
-    <p className="models-slots">{card.slots.map(slot => t(`models.slot.${slot}` as MessageKey)).join(' · ')}</p>
+    <p className="models-slots"><span>{t('models.card.usedFor')}</span> {card.slots.map(slot => t(`models.slot.${slot}` as MessageKey)).join(' · ')}</p>
     <Field label={t('models.local.url')} hint={card.id === 'ollama' ? t('models.local.dockerHint') : undefined}>
       {(id, describedBy) => <input id={id} aria-describedby={describedBy} dir="ltr" className="mono" value={address} onChange={event => setAddress(event.target.value)} />}
     </Field>
@@ -319,6 +339,7 @@ type DefaultField = 'default_brain_model' | 'default_llm' | 'default_embedding';
 function WorkspaceDefaults({ view, models, say }: { view: ProvidersView; models: CatalogModel[]; say: Say }) {
   const owner = !useAuth().builder;
   const t = useText();
+  const { language } = useLanguage();
   const num = useNumber();
   const cache = useQueryClient();
   const revision = useApiAuthRevision();
@@ -343,7 +364,7 @@ function WorkspaceDefaults({ view, models, say }: { view: ProvidersView; models:
   const label = (model: CatalogModel) => `${model.display_name} · ${providerName(model.provider, view, managed)}`;
   const servedOptions = (ids: string[], current: string) => <>
     {current && !ids.includes(current) && <option value={current}>{t('models.defaults.unknownModel', { id: current })}</option>}
-    {ids.map(id => { const size = entryOf(id)?.dimensions; return <option key={id} value={id}>{nameOf(id)} · {managed}{size ? ` · ${t('models.local.dims', { n: num(size) })}` : ''}</option>; })}
+    {ids.map(id => <option key={id} value={id}>{nameOf(id)} · {managed}</option>)}
   </>;
   // The agent list: the served rows, then the person's own models (a connected key or a local server)
   const ownModels = modelChoices(models.filter(model => model.kind === 'llm' && billingModeOf(model.provider) !== 'managed'), view, null);
@@ -377,10 +398,15 @@ function WorkspaceDefaults({ view, models, say }: { view: ProvidersView; models:
   const stale = effectiveEmbedding ? (defaults.data?.locked_indexes ?? []).filter(index => index.model_id !== effectiveEmbedding
     && index.model_id !== tail(effectiveEmbedding)) : [];
   const ownLabel = (id: string | undefined) => id ? t('models.defaults.deployment', { model: nameOf(id) }) : t('models.defaults.deploymentPlain');
-  return <section className="models-section" aria-labelledby="models-defaults">
-    <div className="models-section-head">
-      <div><h2 id="models-defaults">{t('models.defaults.title')}</h2><p>{t('models.defaults.note')}</p></div>
-    </div>
+  // The developer words of the three choices (the model's own id and how much it reads), for the "Details" fold
+  const detailRows: { label: string; id: string }[] = [
+    { label: t('models.defaults.brain'), id: draft.default_brain_model || own?.brain_model || '' },
+    { label: t('models.defaults.agent'), id: draft.default_llm },
+    { label: t('models.defaults.embedding'), id: draft.default_embedding || own?.embedding || '' },
+  ].filter(row => row.id);
+  return <section className="models-defaults-card" aria-labelledby="models-defaults">
+    <h2 id="models-defaults">{t('models.defaults.title')}</h2>
+    <p className="models-defaults-note">{t('models.defaults.note')}</p>
     <div className="models-defaults">
       <Field label={t('models.defaults.brain')} hint={t('models.defaults.brain.hint')}>
         {(id, describedBy) => <select id={id} aria-describedby={describedBy} disabled={!owner} value={draft.default_brain_model} onChange={set('default_brain_model')}>
@@ -407,6 +433,16 @@ function WorkspaceDefaults({ view, models, say }: { view: ProvidersView; models:
     {brain && brain.kind === 'llm' && (brain.capabilities.tools
       ? brain.verified_for_brain && <p className="models-assure models-assure--plain"><Check aria-hidden="true" strokeWidth={1.75} />{t('models.defaults.brainVerified')}</p>
       : <p role="note" className="models-notice models-notice--warning models-notice--inline">{t('models.defaults.brainNoTools')}</p>)}
+    {detailRows.length > 0 && <Fold summary={t('models.details.developers')}>
+      <dl className="models-detail-list">
+        {detailRows.map(row => { const entry = entryOf(row.id); return <div key={row.label}>
+          <dt>{row.label}</dt>
+          <dd><span className="mono" dir="ltr">{entry?.wire_model_id || tail(row.id)}</span>
+            {typeof entry?.context_window === 'number' && <span>{t('agentModel.cap.window', { n: whole(language, entry.context_window) })}</span>}
+            {typeof entry?.dimensions === 'number' && <span>{t('models.local.dims', { n: num(entry.dimensions) })}</span>}</dd>
+        </div>; })}
+      </dl>
+    </Fold>}
     {error && !fields.includes(error.field as DefaultField) && <p role="alert" className="models-error">{error.text}</p>}
     {affected !== null && affected > 0 && <p role="status" className="models-assure models-assure--plain">{t('models.defaults.affected', { n: num(affected) })}</p>}
     {owner && <div className="models-save">

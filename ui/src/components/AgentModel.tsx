@@ -14,6 +14,7 @@ import { useLanguage, useText, type MessageKey } from '../i18n';
 import { whole } from './billingFormat';
 import { useLiveView } from './LivePanel';
 import { Badge, Button, Field, SegmentedControl } from './ui/primitives';
+import { Fold } from './Fold';
 import './AgentModel.css';
 
 /** The agent's model record (`null` on a host without the route). */
@@ -73,6 +74,7 @@ export function AgentModelCard({ workspaceId, onAsk }: { workspaceId: string; on
   const [error, setError] = useState('');
   const [modelError, setModelError] = useState(false);   // the refusal names the model field: shown under it
   const [saved, setSaved] = useState(false);
+  const [more, setMore] = useState(false);   // the Details fold; opened by itself when a field in it is not valid
   const recordKey = record.data ? JSON.stringify(record.data) : '';
   useEffect(() => { if (recordKey) setDraft(draftOf(JSON.parse(recordKey) as AgentModel)); }, [recordKey]);
   if (!record.data || !catalog.data || !view.data || !draft) return null;
@@ -124,8 +126,7 @@ export function AgentModelCard({ workspaceId, onAsk }: { workspaceId: string; on
 
   return <section id="agent-model" className="settings-block agent-model" aria-labelledby="agent-model-title">
     <header>
-      <span aria-hidden="true" className="ui-icon-tile"><Cpu /></span>
-      <div><h3 id="agent-model-title">{t('agentModel.title')}</h3><p className="settings-note">{t('agentModel.note')}</p></div>
+      <h3 id="agent-model-title">{t('agentModel.title')}</h3><p className="settings-note">{t('agentModel.note')}</p>
     </header>
     {live?.status === 'live' && live.model_change_pending && <p role="note" className="settings-note">{t('agentModel.liveRefresh')}</p>}
     {current.stale_tests && <div role="note" className="agent-model-stale">
@@ -142,30 +143,35 @@ export function AgentModelCard({ workspaceId, onAsk }: { workspaceId: string; on
         </select>}
       </Field>
       {modelError && error && <p role="alert" className="agent-model-error agent-model-wide">{error}</p>}
-      {caps && <p className="agent-model-caps agent-model-wide">
-        {caps.tools && <Badge>{t('agentModel.cap.tools')}</Badge>}
-        {caps.vision && <Badge>{t('agentModel.cap.vision')}</Badge>}
-        {caps.prompt_caching && <Badge>{t('agentModel.cap.cache')}</Badge>}
-        {typeof chosen?.context_window === 'number' && <Badge>{t('agentModel.cap.window', { n: num(chosen.context_window) })}</Badge>}
-      </p>}
       {levels.length > 0 && <div className="ui-field agent-model-wide" role="group" aria-labelledby="agent-model-thinking">
         <span id="agent-model-thinking" className="agent-model-label">{t('agentModel.thinking')}</span>
         <SegmentedControl value={shownLevel} onChange={value => { setSaved(false); setDraft({ ...draft, thinking: value }); }}
           options={levels.map(level => ({ value: level, label: t(`agentModel.thinking.${level}` as MessageKey) }))} />
       </div>}
-      {caps?.temperature && <Field label={t('agentModel.temperature')} hint={t('agentModel.temperature.hint')}>
-        {(id, describedBy) => <input id={id} aria-describedby={describedBy} type="number" inputMode="decimal" min={0} max={2} step={0.1} dir="ltr"
-          value={draft.temperature} onChange={event => { setSaved(false); setDraft({ ...draft, temperature: event.target.value }); }} />}
-      </Field>}
-      <Field label={t('agentModel.maxOutput')} hint={t('agentModel.maxOutput.hint', { n: num(maxCap) })}>
-        {(id, describedBy) => <input id={id} aria-describedby={describedBy} type="number" inputMode="numeric" min={128} max={maxCap} step={1} dir="ltr"
-          value={draft.max_output} onChange={event => { setSaved(false); setDraft({ ...draft, max_output: event.target.value }); }} />}
-      </Field>
-      {caps?.num_ctx && <Field label={t('agentModel.numCtx')} hint={t('agentModel.numCtx.hint')}>
-        {(id, describedBy) => <input id={id} aria-describedby={describedBy} type="number" inputMode="numeric" min={2048} max={ctxCap} step={1024} dir="ltr"
-          value={draft.num_ctx} onChange={event => { setSaved(false); setDraft({ ...draft, num_ctx: event.target.value }); }} />}
-      </Field>}
     </div>
+    {/* the developer words: what the model can do, how long an answer may be, the temperature and a local model's window */}
+    <Fold summary={t('models.details')} open={more || invalid} onToggle={setMore} className="agent-model-details">
+      {caps && <p className="agent-model-caps">
+        {caps.tools && <Badge>{t('agentModel.cap.tools')}</Badge>}
+        {caps.vision && <Badge>{t('agentModel.cap.vision')}</Badge>}
+        {caps.prompt_caching && <Badge>{t('agentModel.cap.cache')}</Badge>}
+        {typeof chosen?.context_window === 'number' && <Badge>{t('agentModel.cap.window', { n: num(chosen.context_window) })}</Badge>}
+      </p>}
+      <div className="agent-model-grid">
+        {caps?.temperature && <Field label={t('agentModel.temperature')} hint={t('agentModel.temperature.hint')}>
+          {(id, describedBy) => <input id={id} aria-describedby={describedBy} type="number" inputMode="decimal" min={0} max={2} step={0.1} dir="ltr"
+            value={draft.temperature} onChange={event => { setSaved(false); setDraft({ ...draft, temperature: event.target.value }); }} />}
+        </Field>}
+        <Field label={t('agentModel.maxOutput')} hint={t('agentModel.maxOutput.hint', { n: num(maxCap) })}>
+          {(id, describedBy) => <input id={id} aria-describedby={describedBy} type="number" inputMode="numeric" min={128} max={maxCap} step={1} dir="ltr"
+            value={draft.max_output} onChange={event => { setSaved(false); setDraft({ ...draft, max_output: event.target.value }); }} />}
+        </Field>
+        {caps?.num_ctx && <Field label={t('agentModel.numCtx')} hint={t('agentModel.numCtx.hint')}>
+          {(id, describedBy) => <input id={id} aria-describedby={describedBy} type="number" inputMode="numeric" min={2048} max={ctxCap} step={1024} dir="ltr"
+            value={draft.num_ctx} onChange={event => { setSaved(false); setDraft({ ...draft, num_ctx: event.target.value }); }} />}
+        </Field>}
+      </div>
+    </Fold>
     {error && !modelError && <p role="alert" className="agent-model-error">{error}</p>}
     <div className="settings-actions agent-model-actions">
       <Link className="ui-button ui-button--quiet" to="/settings/models">{t('agentModel.workspaceDefaults')}</Link>

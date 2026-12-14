@@ -1,6 +1,8 @@
 /* the operator's spending limits form. Tokens only; nothing here moves by itself. */
 .caps-form { display: grid; gap: 1rem; max-width: 40rem; }
-.caps-form h2 { margin-top: .5rem; }
+.caps-form h2 { margin-top: .5rem; font-size: var(--text-md); font-weight: var(--weight-strong); }
+/* a heading starts a section: a hairline above it, as in an agent's Settings */
+.caps-form > h2 { margin-top: .75rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
 .caps-source { color: var(--muted-foreground); font-size: var(--text-sm); }
 .caps-today { padding: 1rem 1.25rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); box-shadow: var(--elevation-card); display: grid; gap: .25rem; }
 .caps-form .caps-today h2 { margin-top: 0; font-size: var(--text-md); }

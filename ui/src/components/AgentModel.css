@@ -15,7 +15,8 @@
 .agent-model-grid { align-items: start; }
 .agent-model-grid input { height: 2.5rem; min-height: 2.5rem; }
 .agent-model-label { font-weight: var(--weight-medium); }
-.agent-model-caps { display: flex; flex-wrap: wrap; gap: .375rem; margin: -.25rem 0 0; }
+.agent-model-caps { display: flex; flex-wrap: wrap; gap: .375rem; margin: 0; }
+.agent-model-details { margin-top: -.25rem; }
 .agent-model-actions { align-items: center; justify-content: flex-end; }
 .agent-model-actions > a { margin-inline-end: auto; }
 .agent-model-saved { color: var(--success-text); font-size: var(--text-sm); }

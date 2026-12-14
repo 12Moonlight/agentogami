@@ -1,0 +1,13 @@
+/* The "Details" fold. Tokens only; the arrow follows the page direction. */
+.fold { min-width: 0; }
+.fold > summary { display: inline-flex; align-items: center; gap: .375rem; min-height: 2rem; cursor: pointer; list-style: none; color: var(--muted-foreground);
+  font-size: var(--text-sm); font-weight: var(--weight-medium); border-radius: var(--radius-sm); }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::before { content: ""; width: .4rem; height: .4rem; border-inline-end: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg); transition: transform var(--dur-fast) var(--ease-out-quart); }
+[dir="rtl"] .fold > summary::before { transform: rotate(45deg); }
+.fold[open] > summary::before { transform: rotate(45deg); }
+.fold > summary:hover { color: var(--foreground); }
+.fold > summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.fold-body { display: grid; gap: .75rem; padding-block: .5rem .25rem; color: var(--muted-foreground); font-size: var(--text-sm); }
+@media (prefers-reduced-motion: reduce) { .fold > summary::before { transition: none; } }
