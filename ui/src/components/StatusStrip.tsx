@@ -171,7 +171,9 @@ export function useStripFacts(workspaceId: string, { follow = false }: { follow?
   // (a build with a higher limit put live, or 00:00 UTC)
   const inbox = useQuery({ queryKey: ['live-inbox', revision], enabled: serving || outNow, retry: false, queryFn: ({ signal }) => liveInboxClient.read(signal),
     refetchInterval: query => query.state.data?.agents.some(agent => agent.workspace_id === workspaceId && agent.day_limit) ? DAY_LIMIT_READ_MS : false });
-  const numbers = useQuery({ queryKey: ['strip-numbers', revision, workspaceId], enabled: serving, retry: false,
+  // The same read (and cache entry) as User Chats' own numbers for this week (ConversationsStrip): when that tab reads a new conversation,
+  // this line counts it too, without a reload (QA walk 2026-12-14: the header said 0 while User Chats listed 1).
+  const numbers = useQuery({ queryKey: ['numbers', revision, workspaceId, 'this_week'], enabled: serving, retry: false,
     queryFn: ({ signal }) => readNumbers(workspaceId, 'this_week', signal) });
   const turn = useTurnFacts(workspaceId);
   // Proof round 2, bug 4: whether a live team agent's team chat needs one restart is the live view's fact (the strip says it, the card does it)

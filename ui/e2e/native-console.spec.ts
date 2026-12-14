@@ -705,6 +705,99 @@ test('P60 a finished Try answer that cited nothing shows no sources list', async
   await expect(page.getByText('Sources', { exact: true })).toHaveCount(0);
 });
 
+// QA walk 2026-12-14, bug 1: an answer that used no tools showed only "Done · Saved", in Live preview and on Try & runs, while User chats
+// showed "How it answered" for the same kind of answer. The page watched the run end and saw no tool record in its events, so it can say so.
+test('a watched Try answer that used no tools shows "How it answered", and keeps it when the next question is asked', async ({ page }) => {
+  await shell(page);
+  let status = 'running';
+  await page.route('**/api/workspaces/*/agent/runs/native-run', route => route.fulfill({ json: status === 'completed' ? result : { ...result, status, output: null } }));
+  await page.route('**/api/workspaces/*/agent/runs/second-run', route => route.fulfill({ json: { ...result, run_id: 'second-run', output: 'We deliver on Saturdays.' } }));
+  const started = ['native-run', 'second-run'];
+  await page.route('**/api/workspaces/*/agent/runs', route => route.request().method() === 'POST'
+    ? route.fulfill({ status: 202, json: { run_id: started.shift() } }) : route.fallback());
+  const events = await stream(page);
+  try {
+    await page.goto(`/workspaces/${workspace}/try`);
+    await page.getByRole('textbox', { name: 'Message your agent', exact: true }).fill('Are you open on Monday?');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await events.connected(1);
+    events.emit('run.claimed', {}, 1);
+    await expect(page.getByLabel('Run activity')).toBeVisible();
+    status = 'completed';
+    events.emit('run.completed', {}, 2);
+    await expect(page.getByText('Your saved answer.', { exact: true })).toBeVisible();
+    const trace = page.getByRole('button', { name: /^How it answered/ });
+    await expect(trace).toHaveCount(1);
+    await trace.click();
+    await expect(page.getByText('The agent used no tools for this answer.', { exact: true })).toBeVisible();
+    // The next question: the answer above it keeps its trace. The new one was opened after it ended (no events seen): nothing is made up.
+    await page.getByRole('textbox', { name: 'Message your agent', exact: true }).fill('Do you deliver on Saturdays?');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(page.getByText('We deliver on Saturdays.', { exact: true })).toBeVisible();
+    const earlier = page.locator('.native-prior-turn');
+    await expect(earlier.getByText('Your saved answer.', { exact: true })).toBeVisible();
+    await expect(earlier.getByRole('button', { name: /^How it answered/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^How it answered/ })).toHaveCount(1);
+  } finally { await events.close(); }
+});
+
+test('a Try answer opened after it ended does not claim it used no tools', async ({ page }) => {
+  await shell(page);
+  await page.route('**/api/workspaces/*/agent/runs/native-run', route => route.fulfill({ json: result }));
+  await page.goto(`/workspaces/${workspace}/try?run=native-run`);
+  await expect(page.getByText('Your saved answer.', { exact: true })).toBeVisible();
+  await expect(page.getByText('The agent used no tools for this answer.', { exact: true })).toHaveCount(0);
+});
+
+test('pictures: a watched answer with its trace, Reset chat in view, and Talk to Brain › Try & runs', async ({ page }) => {
+  const dir = process.env.SHOT_DIR;
+  test.skip(!dir, 'pictures only when SHOT_DIR is set');
+  for (const [width, height, theme] of [[1440, 900, 'light'], [390, 844, 'light'], [1440, 900, 'dark']] as const) {
+    await page.setViewportSize({ width, height });
+    await page.addInitScript(value => { localStorage.setItem('agentogami_theme', value); }, theme);
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });   // the panel's fade-in is not caught half way
+    await shell(page);
+    let status = 'running';
+    await page.unroute('**/api/workspaces/*/agent/runs/native-run');
+    await page.route('**/api/workspaces/*/agent/runs/native-run', route => route.fulfill({ json: status === 'completed'
+      ? { ...result, output: 'We are closed on Mondays. We are open Tuesday to Sunday, 7:00 to 15:00.' } : { ...result, status, output: null } }));
+    await page.unroute('**/api/workspaces/*/agent/runs');
+    await page.route('**/api/workspaces/*/agent/runs', route => route.request().method() === 'POST'
+      ? route.fulfill({ status: 202, json: { run_id: 'native-run' } }) : route.fallback());
+    const events = await stream(page);
+    try {
+      await page.goto(`/workspaces/${workspace}/try`);
+      await page.getByRole('textbox', { name: 'Message your agent', exact: true }).fill('Are you open on Monday morning?');
+      await page.getByRole('button', { name: 'Send', exact: true }).click();
+      await events.connected(1);
+      events.emit('run.claimed', {}, 1);
+      await expect(page.getByLabel('Run activity')).toBeVisible();
+      await page.waitForTimeout(1300);   // a picture only: a working time worth showing on the trace line
+      status = 'completed';
+      events.emit('run.completed', {}, 2);
+      await page.getByRole('button', { name: /^How it answered/ }).click();
+      await expect(page.getByText('The agent used no tools for this answer.', { exact: true })).toBeVisible();
+      await page.screenshot({ path: `${dir}/try-page-trace-${width}-${theme}.png` });
+    } finally { await events.close(); }
+  }
+});
+
+// QA walk 2026-12-14, bug 2: "Reset chat" sat under the message box after an answer: the conversation did not follow its end.
+test('the Try conversation follows its end, so the newest answer and Reset chat are in view above the message box', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 640 });
+  await shell(page);
+  const long = Array.from({ length: 12 }, (_, at) => `Paragraph ${at + 1} of a long answer about delivery days and fees.`).join('\n\n');
+  await page.route('**/api/workspaces/*/agent/runs/native-run', route => route.fulfill({ json: { ...result, output: long } }));
+  await page.goto(`/workspaces/${workspace}/try?run=native-run`);
+  await expect(page.getByText('Paragraph 12 of a long answer about delivery days and fees.', { exact: true })).toBeAttached();
+  const reset = page.getByRole('button', { name: 'Reset chat', exact: true });
+  await expect.poll(() => reset.evaluate(element => {
+    const scroller = element.closest('.native-console-scroll')!.getBoundingClientRect();
+    const box = element.getBoundingClientRect();
+    return box.top >= scroller.top && box.bottom <= scroller.bottom;
+  }), { message: 'Reset chat is whole inside the conversation, not under the message box' }).toBe(true);
+});
+
 // Design review v3: the Try message box (inside the aura) has no resize handle and grows with its text, up to its limit.
 test('the Try message box has no resize handle and grows with its text, up to a limit', async ({ page }) => {
   await shell(page);

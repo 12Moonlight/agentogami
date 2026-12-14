@@ -204,6 +204,8 @@ function AgentWorkspace({ workspaceId }: { workspaceId: string }) {
     <nav aria-label="Breadcrumb" className="shell-breadcrumb"><ol>
       <li><Link to="/">{t('agent.breadcrumb.agents')}</Link></li>
       <li><Link to={`${root}design${search}`} dir="auto" className="bidi-auto">{name ?? <PendingName />}</Link></li>
+      {/* the try page belongs to Talk to Brain (its tab stays marked as the section): the trail says so, with the way back */}
+      {destination.kind === 'try' && <li><Link to={`${root}design${search}`}>{t(TAB_WORDS.design as MessageKey)}</Link></li>}
       <li><span aria-current="page">{current.label}</span></li>
     </ol></nav>
     {/* New look: one identity row (the agent's tile, its name with the model it answers with, what it does in one line, and the page's
@@ -221,7 +223,7 @@ function AgentWorkspace({ workspaceId }: { workspaceId: string }) {
       </div>
       {/* Studio redesign slice 2: the true state, in place of the version badges; the header's Go live holds the go-live click. */}
       <StatusStrip workspaceId={workspaceId} onFill={fillComposer} goLiveInHeader /></header>
-    <AgentTabs current={destination.kind === 'try' ? 'design' : tab} items={shown.map(item => ({ ...item, href: `${root}${item.key}${search}` }))} />
+    <AgentTabs current={tab} section={destination.kind === 'try' ? 'design' : undefined} items={shown.map(item => ({ ...item, href: `${root}${item.key}${search}` }))} />
     <div className="agent-page-content" data-placement={placement} data-tab={tab}>
       <div className="agent-main" hidden={tab === 'design'}>
         <div className="agent-tab-content" data-wide={tab === 'use' || undefined} hidden={tab === 'design' || tab === 'try'}>

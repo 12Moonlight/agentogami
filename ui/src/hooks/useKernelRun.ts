@@ -21,8 +21,14 @@ type RunView = { result: RunResult | null; text: string; textBreak?: boolean; re
    * after the run ended), e.g. `provider_auth`; null when none was given. */
   failureReason: string | null;
   /** How old the run was (ms) when this page first saw an event of it: its own `ts`, not the page load. 0 until an event arrives. */
-  headStartMs: number };
-const initial = (): RunView => ({ result: null, text: '', tools: [], loading: true, error: '', connection: 'connecting', checking: false, stopping: false, failure: null, failureReason: null, headStartMs: 0 });
+  headStartMs: number;
+  /** True only when this page's event stream carried the run to its end and held no record of a tool call (`toolRecords`): the stream
+   * replays the durable events from the start, and every call leaves one of them, so the run used no tools. False when the page did
+   * not see the end (a turn opened after it ended): then nothing is known. */
+  noTools: boolean };
+const initial = (): RunView => ({ result: null, text: '', tools: [], loading: true, error: '', connection: 'connecting', checking: false, stopping: false, failure: null, failureReason: null, headStartMs: 0, noTools: false });
+/** The durable events a tool call leaves: a read's audit, a refusal, or a write's admission and attempt. */
+const toolRecords = new Set<EventType>(['tool.audited', 'tool.denied', 'operation.admitted', 'operation.attempt']);
 
 // Names are generated EventType keys. Exhaustiveness makes a new durable event
 // an explicit cursor-listener decision; live frames never advance this cursor.
@@ -49,6 +55,7 @@ export function useKernelRun(workspaceId: string, runId: string, resultReader = 
     let attempts = 0;
     let terminal = false;
     let readRevision = 0;
+    let calls = 0;   // durable tool records seen on the stream (`toolRecords`)
     // The run's age when this page first saw it, less the time it waited for the person's approval before that (replayed events):
     // that wait is not work, and the live page does not count it either.
     let firstStamp: number | null = null, seenAt = 0, waitedBefore = 0, askedAt: number | null = null;
@@ -141,6 +148,7 @@ export function useKernelRun(workspaceId: string, runId: string, resultReader = 
         // 05.35: reload reconstructs from cursor zero; reconnect retains this
         // projection while reading only the suffix. A cancel request is durable
         // intent, never a terminal result or permission to restart the run.
+        if (toolRecords.has(name)) calls++;
         if (name === 'run.cancel_requested') setView(old => ({ ...old, stopping: true }));
         if (name === 'tool.denied') {
           // Owner request 2026-10-21 (timeline): a refused call is a step too. The payload is the ToolDenial record (contracts.py):
@@ -160,7 +168,7 @@ export function useKernelRun(workspaceId: string, runId: string, resultReader = 
         }
         if (terminals.has(name)) {
           close(); closeTools('Run ended');
-          setView(old => ({ ...old, checking: true, connection: 'closed' }));
+          setView(old => ({ ...old, checking: true, connection: 'closed', noTools: calls === 0 }));
           void read();
         } else if (['approval.requested', 'approval.decided', 'run.resume_requested', 'run.claimed', 'segment.started',
           'segment.ended', 'run.interrupted', 'operation.outcome', 'operation.resolved'].includes(name)) {

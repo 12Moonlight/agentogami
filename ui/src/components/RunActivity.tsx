@@ -9,7 +9,7 @@ import { KIND_ICONS, toolKind } from './toolKinds';
 import { hasMessage, translate, useLanguage, useText, type MessageKey } from '../i18n';
 import { useNumber } from './hostPhrases';
 import { AnswerTrace } from './AnswerTrace';
-import { traceFromTools } from './traceRows';
+import { traceFromTools, type TraceStep } from './traceRows';
 import './RunActivity.css';
 
 // Ported from codex@a956835d codex-rs/tui/src/status_indicator_widget.rs:76
@@ -117,14 +117,30 @@ export function Mark({ state, tool }: { state: LiveTool['state'] | 'thought' | '
   </span>;
 }
 
+/** A finished answer's "How it answered", as it was when its turn ended: what the console keeps for an answer once the next question
+ * is asked (the live view is gone then, and a turn opened after it ended knows less). `noTools`: the page saw the run end and no tool. */
+export type FinishedTrace = { steps: TraceStep[]; seconds?: number; sources?: number; noTools: boolean };
+
+/** "How it answered" of a finished answer the console keeps (an earlier turn of the same chat), folded. */
+export function KeptTrace({ trace }: { trace: FinishedTrace }) {
+  const t = useText();
+  return <AnswerTrace steps={trace.steps} seconds={trace.seconds} sources={trace.sources}>
+    {trace.noTools && <p className="answer-trace-note">{t('conversations.calls.empty')}</p>}</AnswerTrace>;
+}
+
 /** reference frontend/src/components/chat/ToolCallCard.tsx:ToolCallCard and WorkspaceSteps.tsx (ideas, not code: reference has no
  * licence file, so nothing is copied): identity by call, a rail of one-line steps, a spinner on the running one, details shut until
  * the row is clicked, the latest steps on show while live and a summary line once the turn is over.
  * Server-redacted previews and raw tool names show only in Advanced: the one switch in the user menu (05.27).
  * `waiting` is true while an approval card is open for this run: the saved status can lag a moment behind the card (M1, e2e lane B),
  * so the line follows the card as well as the status, and the timer stops with it. */
-export function RunActivity({ tools, status, connected, checking, waiting = false, headStartMs = 0, brain = false, readTotal, fold, traceSlot, sourceCount }: {
+export function RunActivity({ tools, status, connected, checking, waiting = false, headStartMs = 0, brain = false, readTotal, fold, traceSlot, sourceCount,
+  noTools = false, onTrace }: {
   tools: LiveTool[]; status: string; connected: boolean; checking: boolean; waiting?: boolean;
+  /** The page saw this run end and no tool call in its events (`useKernelRun`'s `noTools`): a completed answer's trace says it used none. */
+  noTools?: boolean;
+  /** Told the finished answer's trace once the turn has completed, so the caller can keep it under the answer after this view is gone. */
+  onTrace?: (trace: FinishedTrace) => void;
   /** How many documents this run was asked to read (the brain chat knows: it sent them). With it the working line says "Reading 3 of 8". */
   readTotal?: number;
   /** The caller folded a completed turn under its reply: its trace line ("How it answered · 2 steps · 3 s · Saved") carries `saved`, the
@@ -229,6 +245,18 @@ export function RunActivity({ tools, status, connected, checking, waiting = fals
     return () => window.clearTimeout(timer);
   }, [brain, working, status]);
   const avatarState = celebrating ? 'done' : working ? (streaming ? 'speaking' : 'thinking') : 'idle';
+  // The finished trace: the working time this page saw (a time it never saw, a turn opened after it ended, is left out rather than shown
+  // as 0); "used no tools" only for a completed run whose end and every tool record the page saw.
+  const seenMs = activeMs + headStartMs;
+  const traceTime = seenMs >= 1000 ? seenMs / 1000 : undefined;
+  const none = noTools && tools.length === 0 && status === 'completed';
+  const finished = mode === 'ended' && status === 'completed';
+  const report = useRef(onTrace); report.current = onTrace;
+  useEffect(() => {
+    if (!finished || !report.current) return;
+    report.current({ steps: traceFromTools(foldedSteps(tools), { marks: marks.current, endMs: activeMs, answered: true }), seconds: traceTime,
+      sources: sourceCount, noTools: none });
+  }, [finished, tools, traceTime, sourceCount, none]);
   const rows = timeline(tools, marks.current, activeMs, working, tool => label(tool, false));
   // The count names steps, not the "Thought for" rows between them; when only thoughts would be hidden nothing is cut.
   const hiddenSteps = rows.slice(0, Math.max(0, rows.length - LIVE_ROWS)).filter(item => item.kind !== 'thought').length;
@@ -295,10 +323,9 @@ export function RunActivity({ tools, status, connected, checking, waiting = fals
     // steps. A completed turn's closed steps read "outcome not shown" (never done); a turn that ended otherwise keeps "Run ended".
     // A failed, refused or cut-off step is never folded away: such a trace starts open (the one rule is `foldableSteps`, shared with Studio).
     // The time is the working time this page saw; a time it never saw (a turn opened after it ended) is left out rather than shown as 0.
-    const ms = activeMs + headStartMs;
     const trace = <AnswerTrace steps={traceFromTools(status === 'completed' ? foldedSteps(tools) : tools, { marks: marks.current, endMs: activeMs, answered: status === 'completed' })}
-      seconds={ms >= 1000 ? ms / 1000 : undefined} sources={sourceCount} advanced={advanced} extra={fold?.saved ?? undefined}
-      defaultOpen={!foldableSteps(tools, status)} />;
+      seconds={traceTime} sources={sourceCount} advanced={advanced} extra={fold?.saved ?? undefined}
+      defaultOpen={!foldableSteps(tools, status)}>{none && <p className="answer-trace-note">{t('conversations.calls.empty')}</p>}</AnswerTrace>;
     const done = brain && celebrating
       ? <p className="run-activity-now"><span className="run-avatar" aria-hidden="true"><AgentAvatar size={32} label="" state="done" levelRef={levelRef} /></span>
         <span>{t('run.activity.finished')}</span></p> : null;
