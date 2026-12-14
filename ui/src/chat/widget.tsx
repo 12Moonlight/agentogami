@@ -1,3 +1,4 @@
+import { MessageCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import { ChatApi, ChatError, type ChatConfig, type Identity } from './api';
@@ -44,7 +45,7 @@ function Widget({ api }: { api: ChatApi }) {
   if (!config) return null;
   const words = messagesFor(pageLanguage(config.language, navigator.language));
   return <>
-    {!open && <button type="button" className="ui-button ui-button--primary chat-launcher" onClick={() => setOpen(true)}>{words.open}</button>}
+    {!open && <button type="button" className="ui-button ui-button--primary chat-launcher" onClick={() => setOpen(true)}><MessageCircle aria-hidden="true" strokeWidth={1.75} />{words.open}</button>}
     <div className="chat-panel" hidden={!open}>
       <ChatView api={api} config={config} variant="widget" onClose={() => setOpen(false)} />
     </div>

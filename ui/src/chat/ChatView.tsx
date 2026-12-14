@@ -1,4 +1,4 @@
-import { MessageCircle, Paperclip, SquarePen, Square, ThumbsDown, ThumbsUp, X } from 'lucide-react';
+import { FileText, Globe, Paperclip, SquarePen, Square, ThumbsDown, ThumbsUp, X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { StreamingMarkdown } from '../components/ui/StreamingMarkdown';
 import { ChatApi, ChatError, randomKey, readHandoff, type AttachedFile, type AttachRefusal, type ChatConfig, type HandoffView, type Rating, type RunView, type Source } from './api';
@@ -44,6 +44,8 @@ function readStarters(value: unknown, limit: number): string[] {
   if (!Array.isArray(value)) return [];
   return value.filter((each): each is string => typeof each === 'string' && each.trim() !== '' && each.length <= limit).map(each => each.trim()).slice(0, 4);
 }
+/** The first letter of the agent's name, for the round tile beside it (the page has no picture to show). */
+function initialOf(title: string): string { return Array.from(title.trim())[0]?.toLocaleUpperCase() ?? '?'; }
 const stamp = (value: unknown): number | undefined => typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 const id = (value: unknown, pattern: RegExp): string | undefined => typeof value === 'string' && pattern.test(value) ? value : undefined;
 /** Why a failed message failed, as the host names it (hosts/delivery_widget.py, the run's `failure`): a reason only the agent's
@@ -158,6 +160,7 @@ export function ChatView({ api, config, variant, onClose, team }: {
   const [attached, setAttached] = useState<AttachedFile[]>([]);
   const [attaching, setAttaching] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
   const next = useRef(turns.reduce((top, turn) => Math.max(top, turn.id), 0) + 1)  // past every stored id, not just the count (the log keeps the last 40);
   const abort = useRef<AbortController | null>(null);
   const log = useRef<HTMLDivElement>(null);
@@ -382,6 +385,14 @@ export function ChatView({ api, config, variant, onClose, team }: {
     setComment('');
   };
 
+  // the field is one line until the visitor writes more: it grows with the text (up to its max-height in chat.css), and shrinks back when sent
+  useLayoutEffect(() => {
+    const node = field.current;
+    if (!node) return;
+    node.style.height = 'auto';
+    // a hidden field (the widget's closed panel) measures 0: leave its height to the stylesheet then
+    node.style.height = node.scrollHeight > 0 ? `${node.scrollHeight + node.offsetHeight - node.clientHeight}px` : '';
+  }, [input]);
   const submit = () => {
     const text = input.trim();
     if (!text || busy) return;
@@ -418,6 +429,7 @@ export function ChatView({ api, config, variant, onClose, team }: {
   const newest = turns.length - 1;   // the check-in is asked under the newest turn only, when it is a finished answer
   return <section className={`chat-surface chat-${variant}`} dir={direction} lang={language} aria-label={config.title}>
     <header className="chat-header">
+      <span className="chat-avatar" aria-hidden="true">{initialOf(config.title)}</span>
       <h1 className="chat-title">{config.title}</h1>
       <div className="chat-header-actions">
         {turns.length > 0 && <button type="button" className="ui-button ui-button--quiet chat-new" disabled={sending} onClick={restart} title={words.newConversation}>
@@ -427,7 +439,7 @@ export function ChatView({ api, config, variant, onClose, team }: {
     </header>
     <div className="chat-log" role="log" aria-label={words.messagesLabel} aria-live="polite" ref={log} onScroll={onScroll}>
       {turns.length === 0 && <div className="chat-welcome">
-        <span className="chat-welcome-icon" aria-hidden="true"><MessageCircle strokeWidth={1.75} /></span>
+        <span className="chat-avatar chat-avatar--large" aria-hidden="true">{initialOf(config.title)}</span>
         <p className="chat-empty">{words.empty}</p>
         {starters.length > 0 && <ul className="chat-starters" aria-label={words.startersLabel}>
           {starters.map(text => <li key={text}><button type="button" className="ui-button chat-starter" dir="auto" disabled={busy} onClick={() => void ask(text)}>{text}</button></li>)}
@@ -468,8 +480,8 @@ export function ChatView({ api, config, variant, onClose, team }: {
                 // Each title is isolated (bdi): a Persian name with numbers in it keeps its order in either layout direction.
                 return <li key={`${index}:${source.url ?? source.title}`} className="chat-source">
                   {source.url && /^https?:\/\//i.test(source.url)
-                    ? <a href={source.url} target="_blank" rel="noopener noreferrer" className="chat-source-link" title={source.title}><bdi dir="auto">{title}</bdi></a>
-                    : <span className="chat-source-name" title={source.title}><bdi dir="auto">{title}</bdi></span>}
+                    ? <a href={source.url} target="_blank" rel="noopener noreferrer" className="chat-source-link" title={source.title}><Globe aria-hidden="true" strokeWidth={1.75} /><bdi dir="auto">{title}</bdi></a>
+                    : <span className="chat-source-name" title={source.title}><FileText aria-hidden="true" strokeWidth={1.75} /><bdi dir="auto">{title}</bdi></span>}
                 </li>;
               })}
             </ul>
@@ -502,7 +514,6 @@ export function ChatView({ api, config, variant, onClose, team }: {
       </ol>
     </div>
     <p className="chat-status" role="status">{status}</p>
-    {feedbackOn && <p className="chat-notice">{words.feedbackNotice}</p>}
     {note && <p className="chat-note" role="alert">{note}</p>}
     {attached.length > 0 && <ul className="chat-files chat-files--pending" aria-label={words.filesLabel}>
       {attached.map(file => <li key={file.ref} className="chat-file"><Paperclip aria-hidden="true" strokeWidth={1.75} /><bdi dir="auto">{file.name}</bdi>
@@ -518,12 +529,13 @@ export function ChatView({ api, config, variant, onClose, team }: {
           aria-label={attaching ? words.attaching : words.attach} disabled={busy || attaching || attached.length >= files.max_files}
           onClick={() => picker.current?.click()}><Paperclip aria-hidden="true" strokeWidth={1.75} /></button>
       </>}
-      <textarea id={`chat-input-${variant}`} className="chat-input" dir="auto" rows={2} value={input} placeholder={words.placeholder}
+      <textarea id={`chat-input-${variant}`} ref={field} className="chat-input" dir="auto" rows={1} value={input} placeholder={words.placeholder}
         onChange={event => setInput(event.target.value)} onKeyDown={onKey} />
       {pending ? <button type="button" className="ui-button chat-send chat-stop" onClick={stop}><Square aria-hidden="true" strokeWidth={1.75} />{words.stop}</button>
         : <button type="submit" className="ui-button ui-button--primary chat-send" disabled={busy || !input.trim()}>
           {busy ? words.sending : words.send}
         </button>}
     </form>
+    {feedbackOn && <p className="chat-notice">{words.feedbackNotice}</p>}
   </section>;
 }

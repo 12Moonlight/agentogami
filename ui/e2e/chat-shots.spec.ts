@@ -24,7 +24,7 @@ const copy = {
     sources: [{ title: '615_تأثیر_فناوری.pdf', url: null }, { title: 'آلمان-960920.docx', url: null }, { title: 'https://www.example.test/pricing/', url: 'https://www.example.test/pricing/' }] as Source[],
     starters: ['هزینهٔ طرح چقدر است؟', 'چطور شروع کنم؟', 'آیا هر زمان می‌توانم لغو کنم؟'] },
 };
-const viewports = [['1280', { width: 1280, height: 800 }], ['390', { width: 390, height: 844 }]] as const;
+const viewports = [['1440', { width: 1440, height: 800 }], ['390', { width: 390, height: 844 }]] as const;
 
 async function prepare(page: Page, theme: 'light' | 'dark', size: { width: number; height: number }) {
   await page.addInitScript(value => localStorage.setItem('agentogami_theme', value), theme);
@@ -103,9 +103,9 @@ test.describe('widget', () => {
     const words = copy[lang];
     test.describe(`widget, ${lang}`, () => {
       test.use({ locale: words.locale });
-      for (const [width, theme] of [['1280', 'light'], ['1280', 'dark'], ['390', 'light']] as const) {
+      for (const [width, theme] of [['1440', 'light'], ['1440', 'dark'], ['390', 'light']] as const) {
         test(`widget open (${lang}, ${theme}, ${width})`, async ({ page }) => {
-          await page.setViewportSize(width === '1280' ? { width: 1280, height: 800 } : { width: 390, height: 844 });
+          await page.setViewportSize(width === '1440' ? { width: 1440, height: 800 } : { width: 390, height: 844 });
           await page.emulateMedia({ colorScheme: theme });
           await mockHost(page, { corsOrigin: SHOP, result: { answer: words.answer, citations: words.sources }, events: activity('search', 'started') + activity('search', 'done') + activity('read', 'started') + activity('read', 'done') + refresh,
             config: { public_key: 'pk_fixture_0123456789ab', starters: words.starters, title: lang === 'en' ? 'Shop helper' : 'دستیار فروشگاه' } });

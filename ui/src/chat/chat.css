@@ -9,29 +9,36 @@
    is each element's own containing width, so the header, the log, the status line and the composer all line up. */
 .chat-surface { --chat-gutter: max(1rem, calc((100% - 48rem) / 2)); display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; background: var(--background); color: var(--foreground); font-family: var(--font-sans); font-size: var(--text-sm); }
 .chat-surface:lang(fa) { line-height: var(--leading-fa); }
-.chat-header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-shrink: 0; padding: .5rem var(--chat-gutter); border-bottom: 1px solid var(--border); background: var(--surface-1); }
-.chat-title { flex: 1; min-width: 0; margin: 0; font-size: var(--text-md); font-weight: 600; overflow-wrap: anywhere; }
+.chat-header { display: flex; align-items: center; gap: .75rem; flex-shrink: 0; padding: .625rem var(--chat-gutter); border-bottom: 1px solid var(--border); background: var(--surface-1); }
+/* The agent's initial on a rounded tile: the page has no picture of it, so the first letter of its name stands in. */
+.chat-avatar { display: grid; place-items: center; flex: none; width: 2.25rem; height: 2.25rem; border-radius: var(--radius-lg); background: var(--primary); color: var(--primary-foreground); font-size: var(--text-md); font-weight: var(--weight-title); line-height: 1; user-select: none; }
+.chat-avatar--large { width: 3.5rem; height: 3.5rem; border-radius: var(--radius-xl); font-size: var(--text-xl); box-shadow: var(--glow-primary); }
+.chat-title { flex: 1; min-width: 0; margin: 0; font-size: var(--text-md); font-weight: var(--weight-title); line-height: var(--leading-tight); overflow-wrap: anywhere; }
 .chat-header-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .25rem; }
 .chat-new, .chat-close { white-space: nowrap; }
 /* In the widget's narrow panel the header keeps room for the title: the button is its icon (its name stays for readers and as a tooltip). */
 .chat-widget .chat-new-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .chat-widget .chat-new { position: relative; padding-inline: .625rem; }
-.chat-log { flex: 1; min-height: 0; overflow-y: auto; padding: 1.25rem var(--chat-gutter); }
+.chat-log { flex: 1; min-height: 0; overflow-y: auto; padding: 1.25rem var(--chat-gutter); background: var(--chat-bg); }
 /* The empty state: a welcome line, and the starter questions as buttons. */
 .chat-welcome { display: grid; justify-items: center; gap: 1rem; margin: clamp(1.5rem, 8vh, 4rem) 0 1rem; text-align: center; }
-.chat-welcome-icon { display: grid; place-items: center; width: 3rem; height: 3rem; border: 1px solid var(--primary-line); border-radius: var(--radius-lg); background: var(--primary-soft); color: var(--primary-text); }
-.chat-welcome-icon svg { width: 1.5rem; height: 1.5rem; }
-.chat-empty { margin: 0; color: var(--foreground); font-size: var(--text-lg); font-weight: 600; overflow-wrap: anywhere; }
+.chat-empty { margin: 0; color: var(--foreground); font-size: var(--text-lg); font-weight: var(--weight-strong); line-height: var(--leading-tight); overflow-wrap: anywhere; }
 .chat-starters { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; max-width: 40rem; min-width: 0; margin: 0; padding: 0; list-style: none; }
 .chat-starters li { display: flex; min-width: 0; max-width: 100%; }
-.chat-starter { min-height: 2.75rem; max-width: 100%; justify-content: flex-start; text-align: start; font-weight: var(--weight-medium); white-space: normal; overflow-wrap: anywhere; unicode-bidi: plaintext; }
+.chat-starter { min-height: 2.75rem; max-width: 100%; justify-content: flex-start; padding-inline: 1rem; border-color: var(--border-strong); border-radius: var(--radius-2xl); background: var(--surface-1); color: var(--foreground); text-align: start; font-weight: var(--weight-medium); white-space: normal; overflow-wrap: anywhere; unicode-bidi: plaintext; transition: background var(--dur-fast) var(--ease-out-quart), border-color var(--dur-fast) var(--ease-out-quart); }
+.chat-starter:hover:not(:disabled) { border-color: var(--primary-line); background: var(--primary-soft); }
 .chat-turns { display: grid; gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
 .chat-turn { display: grid; gap: .375rem; min-width: 0; }
 .chat-turn--you { justify-items: end; }
 .chat-turn--agent { justify-items: start; }
-.chat-who { color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 600; }
-.chat-bubble { max-width: 100%; min-width: 0; padding: .75rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); overflow-wrap: anywhere; text-align: start; }
-.chat-turn--you .chat-bubble { max-width: min(100%, 36rem); background: var(--primary-soft); border-color: var(--primary-line); color: var(--foreground); }
+/* Who spoke: the agent's name is a small quiet label above its card; the visitor's own messages need none (kept for screen readers). */
+.chat-who { color: var(--muted-foreground); font-size: var(--text-sm); font-weight: var(--weight-strong); }
+.chat-turn--you .chat-who { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* An answer is a readable card at the body size (--text-md, 16 px: the type scale has no 15 px); the visitor's message is a solid bubble in the main colour. */
+.chat-bubble { max-width: 100%; min-width: 0; padding: .75rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-xl); border-start-start-radius: var(--radius-sm); background: var(--surface-1); box-shadow: var(--elevation-card); font-size: var(--text-md); line-height: var(--leading-body); overflow-wrap: anywhere; text-align: start; }
+.chat-surface:lang(fa) .chat-bubble { line-height: var(--leading-fa); }
+@media (min-width: 640px) { .chat-bubble { padding: .875rem 1.125rem; } }
+.chat-turn--you .chat-bubble { max-width: min(100%, 36rem); border-color: transparent; border-radius: var(--radius-xl); border-end-end-radius: var(--radius-sm); background: var(--primary); box-shadow: none; color: var(--primary-foreground); }
 .chat-plain { margin: 0; white-space: pre-wrap; unicode-bidi: plaintext; }
 .chat-stopped { margin: 0; color: var(--muted-foreground); }
 .chat-failed-action { margin: .5rem 0 0; }
@@ -85,32 +92,46 @@
 /* P39 / item 7: the sources of an answer. Logical properties only. A title is a page address or a file name of unknown direction:
    each sits in its own isolated run (`<bdi dir="auto">`), so a Persian name with numbers in it keeps its order in either layout
    direction, and a long one wraps inside the column instead of widening the page. */
-.chat-sources { display: grid; gap: .25rem; max-width: 100%; min-width: 0; }
-.chat-sources-title { margin: 0; color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 600; }
-.chat-sources-list { display: grid; gap: .125rem; margin: 0; padding: 0; list-style: none; min-width: 0; }
-.chat-source { min-width: 0; font-size: var(--text-sm); overflow-wrap: anywhere; text-align: start; }
+.chat-sources { display: grid; gap: .375rem; max-width: 100%; min-width: 0; }
+.chat-sources-title { margin: 0; color: var(--muted-foreground); font-size: var(--text-sm); font-weight: var(--weight-strong); }
+.chat-sources-list { display: flex; flex-wrap: wrap; gap: .375rem; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.chat-source { display: flex; min-width: 0; max-width: 100%; font-size: var(--text-sm); overflow-wrap: anywhere; text-align: start; }
 .chat-source bdi { unicode-bidi: isolate; }
-.chat-source-link { display: inline-block; min-height: 1.5rem; color: var(--primary-text); text-decoration: underline; }
+/* a source is a small chip: the page's title, linking to the page; a document (no link) is the same chip, quieter. */
+.chat-source-link, .chat-source-name { display: inline-flex; align-items: center; gap: .375rem; min-width: 0; max-width: 100%; min-height: 2rem; padding: .25rem .75rem; border: 1px solid var(--border-strong); border-radius: var(--radius-2xl); background: var(--surface-1); font-weight: var(--weight-medium); line-height: var(--leading-tight); }
+.chat-source-link { color: var(--primary-text); text-decoration: none; transition: background var(--dur-fast) var(--ease-out-quart), border-color var(--dur-fast) var(--ease-out-quart); }
+.chat-source-link:hover { border-color: var(--primary-line); background: var(--primary-soft); }
+.chat-source-link:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.chat-source svg { flex: none; width: .875rem; height: .875rem; }
 .chat-source-name { color: var(--muted-foreground); }
-.chat-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; max-width: 100%; margin-inline-start: -.5rem; }
+/* Copy, Helpful, Not helpful: one quiet row under the answer. A finger still gets a full-size target on a touch screen. */
+.chat-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .125rem; max-width: 100%; margin-inline-start: -.5rem; color: var(--muted-foreground); }
+.chat-actions .ui-button { color: var(--muted-foreground); font-size: var(--text-sm); font-weight: var(--weight-regular); }
+.chat-actions .ui-button:hover { color: var(--foreground); }
+.chat-actions svg { width: .9375rem; height: .9375rem; }
 .chat-rate { max-width: 100%; }
 .chat-rate-buttons, .chat-comment-actions, .chat-checkin { display: flex; flex-wrap: wrap; gap: .5rem; }
 .chat-checkin { align-items: center; }
 .chat-checkin-ask { color: var(--muted-foreground); font-size: var(--text-sm); }
-.chat-thumb, .chat-copy { min-height: 2.75rem; padding-inline: .625rem; }
-.chat-thanks, .chat-notice { margin: 0; color: var(--muted-foreground); font-size: var(--text-sm); }
-.chat-notice { padding: 0 var(--chat-gutter) .5rem; }
+.chat-thumb, .chat-copy { min-height: 2.25rem; padding-inline: .625rem; }
+@media (pointer: coarse) { .chat-thumb, .chat-copy { min-height: 2.75rem; } }
+.chat-thanks { margin: 0; color: var(--muted-foreground); font-size: var(--text-sm); }
+/* the footer: one small line under the composer */
+.chat-notice { flex-shrink: 0; margin: 0; padding: 0 var(--chat-gutter) max(.625rem, env(safe-area-inset-bottom)); background: var(--surface-1); color: var(--subtle-foreground); font-size: var(--text-sm); text-align: center; }
 .chat-comment { display: grid; gap: .5rem; }
 .chat-comment-label { color: var(--muted-foreground); font-size: var(--text-sm); }
-.chat-status { min-height: 1.25rem; margin: 0; padding: 0 var(--chat-gutter); color: var(--muted-foreground); font-size: var(--text-sm); }
+.chat-status { flex-shrink: 0; min-height: 1.25rem; margin: 0; padding: 0 var(--chat-gutter); background: var(--chat-bg); color: var(--muted-foreground); font-size: var(--text-sm); }
 .chat-note { margin: 0; padding: .5rem var(--chat-gutter); color: var(--destructive-text); background: var(--destructive-soft); }
-.chat-composer { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .5rem; flex-shrink: 0; padding: .75rem var(--chat-gutter); border-top: 1px solid var(--border); background: var(--surface-1); }
+/* The composer stays at the bottom of the page (the log above it is what scrolls): a 46 px field and a send button. */
+.chat-composer { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .5rem; flex-shrink: 0; padding: .75rem var(--chat-gutter) .5rem; border-top: 1px solid var(--border); background: var(--surface-1); }
+.chat-composer:last-child { padding-block-end: max(.75rem, env(safe-area-inset-bottom)); }
 .chat-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.chat-input { resize: none; width: 100%; min-height: 2.75rem; max-height: 8rem; padding: .625rem .75rem; border: 1px solid var(--input); border-radius: .5rem; background: var(--background); color: var(--foreground); unicode-bidi: plaintext; text-align: start; }
-.chat-send { align-self: stretch; }
+.chat-input { resize: none; width: 100%; min-height: 2.875rem; max-height: 8rem; padding: .6875rem 1rem; border: 1px solid var(--input); border-radius: var(--radius-xl); background: var(--background); color: var(--foreground); line-height: var(--leading-tight); unicode-bidi: plaintext; text-align: start; }
+.chat-input:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; border-color: var(--primary); }
+.chat-send { align-self: end; min-height: 2.875rem; padding-inline: 1.25rem; border-radius: var(--radius-xl); }
 .chat-composer--files { grid-template-columns: auto minmax(0, 1fr) auto; }
 /* a visitor's documents: the ones attached for the next message (each with its remove button) and the ones a question carried */
-.chat-attach { align-self: stretch; min-width: 2.75rem; padding-inline: .5rem; }
+.chat-attach { align-self: end; min-height: 2.875rem; min-width: 2.875rem; padding-inline: .5rem; }
 .chat-attach svg, .chat-file svg { width: 1rem; height: 1rem; flex-shrink: 0; }
 .chat-files { display: flex; flex-wrap: wrap; gap: .375rem; margin: .375rem 0 0; padding: 0; list-style: none; }
 .chat-files--pending { margin: 0; padding: .5rem var(--chat-gutter) 0; border-top: 1px solid var(--border); background: var(--surface-1); }
@@ -118,8 +139,9 @@
 .chat-file-remove { min-height: 2rem; min-width: 2rem; padding: 0; }
 .chat-send:disabled { background: var(--surface-3); border-color: var(--border); color: var(--muted-foreground); }
 .chat-page { height: 100dvh; }
-.chat-launcher { min-height: 3rem; padding: .5rem 1.25rem; border-radius: 1.5rem; box-shadow: 0 2px 8px var(--scrim); }
-.chat-panel { display: flex; flex-direction: column; width: min(24rem, calc(100vw - 2rem)); height: min(36rem, calc(100dvh - 6rem)); border: 1px solid var(--border); border-radius: .75rem; overflow: hidden; box-shadow: 0 4px 16px var(--scrim); }
+.chat-launcher { display: inline-flex; align-items: center; gap: .5rem; min-height: 3rem; padding: .5rem 1.25rem; border-radius: var(--radius-2xl); box-shadow: var(--elevation-pop); }
+.chat-launcher svg { width: 1.25rem; height: 1.25rem; flex: none; }
+.chat-panel { display: flex; flex-direction: column; width: min(24rem, calc(100vw - 2rem)); height: min(36rem, calc(100dvh - 6rem)); border: 1px solid var(--border); border-radius: var(--radius-xl); overflow: hidden; box-shadow: var(--elevation-modal); }
 .chat-panel[hidden] { display: none; }
 @media (max-width: 640px) {
   .chat-panel { position: fixed; inset: 0; width: 100vw; height: 100dvh; border: 0; border-radius: 0; }
