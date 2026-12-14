@@ -14,6 +14,7 @@ import re
 from dataclasses import dataclass
 from types import MappingProxyType
 
+import yaml
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic_ai.messages import ToolCallPart, ToolReturnPart
 
@@ -48,6 +49,65 @@ class Skill:
 _FRONT_RE = re.compile(r"\A---\s*\n(.*?)\n---\s*\n?(.*)\Z", re.DOTALL)
 
 
+_BLOCK_SCALAR = frozenset({">", "|", ">-", "|-", ">+", "|+"})
+_READ_AS_TEXT = ("name", "description", "family", "tools")
+
+
+def _plain_front_matter(front: str) -> dict[str, str]:
+    """One `key: value` per line, and an indented line continues the key above it. This is the reader for front matter
+    that is not valid YAML (most often a description with an unquoted colon); it also refuses a key written twice."""
+    meta: dict[str, str] = {}
+    key = None
+    for raw in front.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if raw[0] in " \t" and key is not None:
+            meta[key] = line if meta[key] in _BLOCK_SCALAR else f"{meta[key]} {line}".strip()
+            continue
+        if ":" not in line:
+            continue
+        name, _, value = line.partition(":")
+        key = name.strip().lower().replace("-", "_")
+        if key in meta:
+            raise ValueError("duplicate skill metadata")
+        meta[key] = value.strip().strip("'\"")
+    return meta
+
+
+def front_matter(front: str) -> dict[str, str]:
+    """The text between a SKILL.md's `---` lines as `key -> text`, for every reader of a skill (loader, check, admin page).
+
+    Read as the Agent Skills format describes it (agentskills.io, "Adding skills support"): YAML first, so a description
+    may be wrapped, folded (`>-`) or quoted; front matter that is not valid YAML falls back to the plain line reader.
+    Every scalar stays text (`name: 123` is the text `123`). A description is never shortened without a word: where
+    YAML would end it at ` #` (a comment), the skill is refused with the way to fix it.
+    """
+    # Ported from hermes-agent@0a374d167 agent/skill_utils.py:parse_frontmatter, with changes: BaseLoader (scalars
+    # stay text and nothing but text, lists and maps is built), duplicate keys and a cut description refuse.
+    plain = _plain_front_matter(front)
+    try:
+        loaded = yaml.load(front, Loader=yaml.BaseLoader)  # noqa: S506 - BaseLoader builds str, list and dict only
+    except yaml.YAMLError:
+        return plain
+    if not isinstance(loaded, dict):
+        return plain
+    meta: dict[str, str] = {}
+    for raw_key, value in loaded.items():
+        key = str(raw_key).strip().lower().replace("-", "_")
+        if key in meta:
+            raise ValueError("duplicate skill metadata")
+        if isinstance(value, str):
+            meta[key] = " ".join(value.split()) if "\n" in value else value.strip()
+        elif key in _READ_AS_TEXT:
+            raise ValueError("invalid skill metadata: name, description, family and tools are each one text value")
+    written, read = plain.get("description", ""), meta.get("description", "")
+    if written.startswith(read) and written[len(read):].lstrip().startswith("#"):
+        raise ValueError("invalid skill metadata: the description would be cut at ' #', which YAML reads as a comment; "
+                         "put the description in quotes")
+    return meta
+
+
 SkillSnapshot = (tuple[bytes, bool] | tuple[bytes, bool, tuple[tuple[str, bytes], ...]]
                  | tuple[bytes, bool, tuple[tuple[str, bytes], ...], tuple[tuple[str, bytes], ...], str])
 
@@ -66,16 +126,7 @@ def discover_skills(snapshots: tuple[SkillSnapshot, ...]) -> tuple[Skill, ...]:
         if match is None:
             raise ValueError("skill frontmatter is required")
         front, body = match.group(1), match.group(2).strip()
-        meta = {}
-        for line in front.splitlines():
-            line = line.strip()
-            if not line or line.startswith("#") or ":" not in line:
-                continue
-            key, _, value = line.partition(":")
-            key = key.strip().lower().replace("-", "_")
-            if key in meta:
-                raise ValueError("duplicate skill metadata")
-            meta[key] = value.strip().strip("'\"")
+        meta = front_matter(front)
         name, description = meta.get("name", ""), meta.get("description", "")
         if (not 1 <= len(name) <= 64 or any(ord(char) < 32 for char in name)
                 or not 1 <= len(description) <= 1024 or not body or name in found):
