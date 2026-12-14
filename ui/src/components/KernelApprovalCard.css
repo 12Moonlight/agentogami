@@ -8,6 +8,11 @@
 .approval-decision > p { flex: 1 1 12rem; min-width: 0; margin: 0; color: var(--muted-foreground); font-size: var(--text-sm); }
 .approval-decision .ui-actions { margin-top: 0; margin-inline-start: auto; }
 .approval-decision > .ui-error, .approval-decision > [role="alert"] { flex-basis: 100%; }
+/* A narrow phone: the four decisions are two rows of two (not four rows of one), so the row is short enough for the
+   few lines of room a small screen leaves under the page header. */
+@media (max-width: 420px) {
+  .approval-decision .ui-actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin-inline-start: 0; }
+}
 
 /* the email's body keeps its own lines, so the client reads the message as it will be sent */
 .approval-email-body { white-space: pre-wrap; }

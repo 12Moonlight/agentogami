@@ -41,7 +41,7 @@ export function AgentAdvanced({ workspaceId, section, onAsk }: { workspaceId: st
       {section === 'files' && <OpsDocs wsId={workspaceId} />}
       {section === 'checks' && <ChecksTab workspaceId={workspaceId} />}
       {section === 'activity' && <ActivityTab workspaceId={workspaceId} />}
-      {section === 'developers' && <p>{t('connect.developers.moved')} <Link to={`/workspaces/${encodeURIComponent(workspaceId)}/agent/use${search}`}>{t('settings.reach.link')}</Link></p>}
+      {section === 'developers' && <p className="settings-reach-line">{t('connect.developers.moved')} <Link to={`/workspaces/${encodeURIComponent(workspaceId)}/agent/use${search}`}>{t('settings.reach.link')}</Link></p>}
       {section === 'webhooks' && <WebhooksPanel workspaceId={workspaceId} />}
       {section === 'feedback' && <FeedbackSettings workspaceId={workspaceId} />}
       {section === 'key' && <OpsVault wsId={workspaceId} />}
