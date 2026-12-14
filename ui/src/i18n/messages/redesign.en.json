@@ -182,6 +182,8 @@
   "advanced.webhooks": "Webhooks",
   "advanced.feedback": "Feedback settings",
   "advanced.key": "Manual key",
+  "advanced.intro": "Technical details about this agent. You do not need them to run it.",
+  "advanced.back": "Back to Settings",
   "record.go_liveN": "You put version {n} live",
   "record.go_live": "You put the built version live",
   "record.switchN": "You switched to version {n}",

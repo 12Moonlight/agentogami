@@ -27,6 +27,7 @@ import { RunOutcomeNotice } from '../components/RunOutcomeNotice';
 import { isAuthFailure } from '../components/SignInNeeded';
 import { keptWorkInput, requiredWork, SwitchToWork, type WorkControls } from '../components/SwitchToWork';
 import { SavedBadge } from '../components/SavedBadge';
+import './RunConsole.css';
 
 const EXAMPLES_SHOWN = 3;
 
@@ -268,7 +269,8 @@ function WorkspaceConsole({ workspaceId, authRevision, embedded, starters = [], 
         {typeof location.state?.questionReply !== 'string' && <SentFiles names={sentFiles} />}</Card>}
       {onItsWay && !sentText && <Card aria-label="Your message" aria-busy="true"><StreamingMarkdown text={onItsWay} /><SentFiles names={onItsWayFiles} />
         <p role="status" className="ui-secondary">{busy ? t('console.sending') : t('console.notSentYet')}</p></Card>}
-      {!runId && !onItsWay && priorTurns.length === 0 && <div aria-label="Starter questions" className="native-starters">{examples.slice(0, moreExamples ? examples.length : EXAMPLES_SHOWN).map(question =>
+      {!runId && !onItsWay && priorTurns.length === 0 && <div aria-label="Starter questions" className="native-starters">
+        <p className="native-starters-title">{t('console.startersTitle')}</p>{examples.slice(0, moreExamples ? examples.length : EXAMPLES_SHOWN).map(question =>
         <Button key={question} dir="auto" onClick={() => { setText(question); composer.current?.focus(); }}>{question}</Button>)}
         {examples.length > EXAMPLES_SHOWN && <Button variant="quiet" aria-expanded={moreExamples} onClick={() => setMoreExamples(value => !value)}>
           {moreExamples ? t('try.fewerExamples') : t('try.moreExamples')}</Button>}</div>}
@@ -336,7 +338,7 @@ function NativeTurn({ workspaceId, runId, onRequestChanges, runParameter, onResu
   // M5: an interrupted run is not working (no timer, no Stop); it offers Resume.
   const idle = data.status === 'interrupted';
   const cited = data.status === 'completed' && typeof outcome.content === 'string' ? data.citations : null;
-  return <Card aria-label="Agent response">
+  return <Card aria-label="Agent response" data-status={data.status}>
     {/* Live, the steps stream in above the answer; once the turn is over they become "How it answered" under it (traceSlot). */}
     {!idle && (!outcome.terminal || view.tools.length > 0) && <RunActivity tools={view.tools} status={data.status}
       connected={view.connection === 'open'} checking={view.checking} waiting={asking} headStartMs={view.headStartMs}

@@ -15,6 +15,7 @@ import { AgentModelPill } from '../components/AgentModel';
 import { destinationOf, movedSearch, TAB_WORDS, TABS } from '../components/agentDestinations';
 import { TrySampleData } from '../components/TrySampleData';
 import { readStarters } from '../api/qualityClient';
+import { readPurpose } from '../api/purposeClient';
 import { RunConsole } from './RunConsole';
 import { useBreakpoint } from '../hooks/useBreakpoint';
 import { shownAgentName } from '../hooks/agentName';
@@ -33,6 +34,22 @@ import '../chat/bidi.css';
 /** A bar where the agent's name will be, while the Agents list is being read (a status for a screen reader, no words on screen). */
 function PendingName({ label }: { label?: string }) {
   return label ? <span role="status" aria-label={label} className="agent-page-name-pending" /> : <span aria-hidden="true" className="agent-page-name-pending" />;
+}
+
+/** The agent's tile: the first letter of its name on the action colour's soft tint (a picture, not a word: the name is the title beside it). */
+function AgentTile({ name }: { name: string | null }) {
+  const letter = name ? Array.from(name.trim())[0]?.toLocaleUpperCase() ?? '' : '';
+  return <span className="agent-page-tile" aria-hidden="true" dir="auto">{letter}</span>;
+}
+
+/** What the agent does, in one line: the designer's recorded understanding of its purpose (the same read as the purpose question, so
+ * the cache is shared). Shown only when there is one; a read that fails or is not allowed shows nothing (it is a description, not a state). */
+function AgentPurpose({ workspaceId }: { workspaceId: string }) {
+  const revision = useApiAuthRevision();
+  const purpose = useQuery({ queryKey: ['purpose', revision, workspaceId], retry: false, queryFn: ({ signal }) => readPurpose(workspaceId, signal) });
+  const text = purpose.data?.understanding?.trim();
+  if (!text) return null;
+  return <p className="agent-page-purpose bidi-auto" dir="auto" translate="no" title={text}>{text}</p>;
 }
 
 /** 05.25 / ,. Hermes DESIGN.md:46-62: durable destinations,
@@ -185,8 +202,18 @@ function AgentWorkspace({ workspaceId }: { workspaceId: string }) {
       <li><Link to={`${root}design${search}`} dir="auto" className="bidi-auto">{name ?? <PendingName />}</Link></li>
       <li><span aria-current="page">{current.label}</span></li>
     </ol></nav>
-    <header className="agent-page-heading"><div className="agent-page-title"><h1 dir="auto" className="bidi-auto" aria-busy={name === null}>{name ?? <PendingName label={t('agent.finding')} />}</h1>
-      <AgentModelPill workspaceId={workspaceId} /></div>
+    {/* New look: one identity row (the agent's tile, its name with the model it answers with, what it does in one line, and the page's
+        own action at the end), then the true state and the one thing to do now as a quiet line under it, not a box. */}
+    <header className="agent-page-heading">
+      <div className="agent-page-identity">
+        <AgentTile name={name} />
+        <div className="agent-page-names">
+          <div className="agent-page-title"><h1 dir="auto" className="bidi-auto" aria-busy={name === null}>{name ?? <PendingName label={t('agent.finding')} />}</h1>
+            <AgentModelPill workspaceId={workspaceId} /></div>
+          <AgentPurpose workspaceId={workspaceId} />
+        </div>
+        {tab !== 'design' && tab !== 'try' && <div className="agent-page-actions">{askButton}</div>}
+      </div>
       {/* Studio redesign slice 2: the true state and the one thing the person can do now, in place of the version badges. */}
       <StatusStrip workspaceId={workspaceId} onFill={fillComposer} /></header>
     <AgentTabs current={destination.kind === 'try' ? 'design' : tab} items={shown.map(item => ({ ...item, href: `${root}${item.key}${search}` }))} />
@@ -204,7 +231,6 @@ function AgentWorkspace({ workspaceId }: { workspaceId: string }) {
           {destination.kind === 'advanced' && <AgentAdvanced workspaceId={workspaceId} section={destination.section} onAsk={askBrain} />}
         </div>
         {destination.kind === 'try' && <div className="agent-try-pane"><RunConsole embedded starters={starters.data?.questions} intro={tryIntro} /></div>}
-        {tab !== 'design' && tab !== 'try' && askButton}
       </div>
       {overlayOpen && <div className="agent-brain-scrim" aria-hidden="true" onClick={toggle} />}
       <div id="agent-brain-pane" className="agent-brain-pane" data-placement={placement} hidden={!brainShown}

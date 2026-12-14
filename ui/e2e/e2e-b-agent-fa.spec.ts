@@ -117,7 +117,7 @@ test('M6b Persian Try & runs at phone width: Persian words, a 16px gutter for ev
   await expect(sample.getByRole('heading', { name: 'امتحان با دادهٔ نمونه' })).toBeVisible();
   await expect(sample).toContainText('ساختگی');
   await expect(sample.getByRole('table', { name: 'Sample orders' })).toContainText('pending');       // the data is the host's, as it is
-  await expect(pane).toContainText('دستیار ساخته‌شدهٔ ذخیره‌شده را می‌توانید در زیر امتحان کنید.');
+  await expect(pane).toContainText('همان چیزی را بپرسید که مشتریانتان می‌پرسند. هیچ‌چیز از اینجا به آن‌ها نمی‌رسد.');
   await expect(page.getByRole('region', { name: 'Customer feedback' })).toHaveCount(0);   // slice 5: the switch is Advanced › Feedback settings
   await shot(page, 'm6-try-fa-phone');
   expect(await noSideways(page)).toBe(true);

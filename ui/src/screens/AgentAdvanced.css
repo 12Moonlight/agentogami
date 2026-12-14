@@ -1,0 +1,26 @@
+/* New look for Advanced: a quiet side column (what this place is, the sections as a plain list with the chosen one tinted, the way back),
+   and a body of sections separated by space, not boxes. Tokens only; logical properties. AgentSettings.css keeps the base grid. */
+.agent-page .agent-advanced { grid-template-columns: 14rem minmax(0, 1fr); gap: 2rem; padding-block: .5rem 3rem; }
+.agent-advanced-side { position: sticky; top: 1rem; display: grid; gap: .75rem; align-content: start; min-width: 0; }
+.agent-page .agent-advanced-nav { position: static; gap: .125rem; }
+.agent-page .agent-advanced-nav a { min-height: 2.25rem; padding: .375rem .75rem; border-radius: var(--radius-md); color: var(--muted-foreground); text-decoration: none; }
+.agent-page .agent-advanced-nav a:hover { background: var(--bg-sunken); color: var(--foreground); }
+.agent-page .agent-advanced-nav a[aria-current="page"] { background: var(--primary-soft); color: var(--primary-text); font-weight: var(--weight-strong); }
+.agent-advanced-intro { margin: 0; padding-inline: .75rem; color: var(--subtle-foreground); font-size: var(--text-xs); line-height: var(--leading-body); }
+.agent-advanced-back { justify-self: start; padding-inline: .75rem; color: var(--primary-text); font-size: var(--text-sm); text-decoration: none; }
+.agent-advanced-back:hover { text-decoration: underline; text-underline-offset: .2em; }
+.agent-page .agent-advanced-body { gap: 1.25rem; }
+.agent-page .agent-advanced-body > h2, .agent-page .agent-advanced-body > * > h2:first-child { font-size: var(--text-lg); font-weight: var(--weight-strong); }
+/* a touch screen keeps a 44 px hit area on every menu entry and on the way back */
+@media (pointer: coarse) {
+  .agent-page .agent-advanced-nav a, .agent-advanced-back { min-height: 2.75rem; display: flex; align-items: center; }
+}
+@media (max-width: 760px) {
+  .agent-page .agent-advanced { grid-template-columns: 1fr; gap: 1rem; }
+  .agent-advanced-side { position: static; }
+  .agent-page .agent-advanced-nav { display: flex; flex-wrap: wrap; gap: .25rem; }
+  .agent-page .agent-advanced-nav a { min-height: 2.75rem; border: 1px solid var(--border); border-radius: 999px; }
+  .agent-page .agent-advanced-nav a[aria-current="page"] { border-color: var(--primary-line); }
+  .agent-advanced-intro, .agent-advanced-back { padding-inline: 0; }
+  .agent-advanced-back { display: none; }
+}

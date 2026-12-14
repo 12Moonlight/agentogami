@@ -369,6 +369,7 @@
   "console.yourAgent": "Your agent",
   "console.manage": "Manage agent",
   "console.starterDefault": "What can you help me with?",
+  "console.startersTitle": "Try a question your customers might ask, or write your own.",
   "console.retryNote": "Retry checks your original message. Any edited text stays as a draft until that message is confirmed.",
   "console.sources": "Sources",
   "console.messageLabel": "Message your agent",

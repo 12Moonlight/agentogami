@@ -229,7 +229,9 @@ export function ConversationsTab({ workspaceId, onAsk }: { workspaceId: string; 
                 description={t(first?.signals === false ? 'conversations.unsure.offText' : 'conversations.unsure.unknownText')} />
               : unsure && inUse === 1 && filters.chip === 'all' ? <EmptyState title={t('conversations.unsure.empty')} description={t('conversations.unsure.emptyText')} />
               : <EmptyState title={t('conversations.empty')} description={filtered ? t('conversations.emptyFiltered') : selfRun ? t('conversations.container.text') : t('conversations.emptyText')}>
-                {filtered && <Button onClick={clear}>{t('conversations.clear')}</Button>}</EmptyState>)
+                {filtered ? <Button onClick={clear}>{t('conversations.clear')}</Button>
+                  // one way to make the first one: try the agent (its try-outs are listed here as Test)
+                  : !selfRun && <Link className="ui-button ui-button--secondary" to={`/workspaces/${encodeURIComponent(workspaceId)}/agent/try`}>{t('conversations.emptyTry')}</Link>}</EmptyState>)
               : <ul className="conversations-list" aria-label={t('tab.conversations')}>{rows.map(row =>
                 <li key={`${row.source}:${row.session_id}`}><Row row={row} team={team} tags={tagList ?? []} picked={picked?.source === row.source && picked.sessionId === row.session_id}
                   paysIn={first?.pays_in ?? 'currency'} currency={first?.currency ?? null} onPick={() => choose(row)} /></li>)}</ul>}
@@ -406,8 +408,10 @@ const reviewStates = { new: 'conversations.review.new', drafted: 'conversations.
 function Turn({ turn, tags, started = false }: { turn: StudioTurn; tags: ReadonlyArray<ConversationTagOut>; started?: boolean }) {
   const t = useText();
   return <>
-    <p className="conversations-label">{t(started ? 'conversations.instruction' : 'conversations.question')}</p>
-    <p dir="auto" className="bidi-auto conversations-text">{turn.question}</p>
+    <div className="conversations-asked" data-started={started || undefined}>
+      <p className="conversations-label">{t(started ? 'conversations.instruction' : 'conversations.question')}</p>
+      <p dir="auto" className="bidi-auto conversations-text">{turn.question}</p>
+    </div>
     {typeof turn.data === 'string' && <div className="conversations-data" role="group" aria-label={t('conversations.data')}>
       <p className="conversations-label">{t('conversations.data')}</p>
       <pre dir="ltr"><code>{turn.data}</code></pre>

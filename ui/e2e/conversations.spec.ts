@@ -641,8 +641,11 @@ test('T05.58d Persian: the tab, the chips and the labels are Persian, right to l
   await expect(pane.getByText(question, { exact: true })).toHaveAttribute('dir', 'auto');
   // the answer is rendered (proof round 1): its block reads in the answer's own direction
   await expect(pane.locator('.conversations-answer', { hasText: answer })).toHaveAttribute('dir', 'auto');
-  const inPane = await gaps(pane.getByText(question, { exact: true }));
-  expect(inPane.right, 'the question sits at the right edge in the transcript').toBeLessThan(inPane.left);
+  // new look: the question is a bubble as wide as its words, so the words fill it; they read right to left and start at its right edge
+  const asked = pane.getByText(question, { exact: true });
+  expect(await asked.evaluate(node => getComputedStyle(node).direction), 'the question reads right to left').toBe('rtl');
+  const inPane = await gaps(asked);
+  expect(inPane.right, 'the question sits at the right edge of its bubble').toBeLessThanOrEqual(inPane.left);
   for (const word of ['پرسش', 'پاسخ', 'منابع']) await expect(pane.getByText(word, { exact: true })).toBeVisible();
   await expect(pane.getByRole('list', { name: 'امتیازها', exact: true })).toBeVisible();
   await expect(pane.getByText('آخرین ۱ نوبت از ۳ نوبت نمایش داده می‌شود.', { exact: true })).toBeVisible();   // Persian digits inside the sentence

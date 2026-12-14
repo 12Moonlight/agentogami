@@ -481,9 +481,9 @@ test('T05.25b Ask the brain shares the Design draft and uncertain retry, remembe
   expect(posts).toHaveLength(2);
 });
 
-// Design review v3: the agent's title, the first tab's label and the page content start on one left edge; the Try column is as wide as
-// the other tabs' content (64 rem), so switching tabs does not move the column.
-test('the agent title and the first tab label share one start edge, and the Try page is as wide as the other tabs', async ({ page }) => {
+// Design review v3, new look: the agent's header (its tile, then the title) and the first tab's label start on one left edge; the Try
+// column is as wide as the other tabs' content (64 rem), so switching tabs does not move the column.
+test('the agent header and the first tab label share one start edge, and the Try page is as wide as the other tabs', async ({ page }) => {
   await fixture(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/workspaces/${wid}/agent/conversations`);
@@ -494,7 +494,7 @@ test('the agent title and the first tab label share one start edge, and the Try 
     const firstTab = document.querySelector('.agent-tabs a')!;
     const textLeft = Array.from(firstTab.childNodes).map(child => { const range = document.createRange(); range.selectNodeContents(child); return range.getBoundingClientRect().left; })
       .filter(value => value > 0)[0] ?? left(firstTab);
-    return { title: left(document.querySelector('.agent-page-heading h1')), tabText: textLeft };
+    return { title: left(document.querySelector('.agent-page-identity')), tabText: textLeft };
   });
   expect(Math.abs(edges.title - edges.tabText), JSON.stringify(edges)).toBeLessThanOrEqual(1);
   await page.goto(`/workspaces/${wid}/agent/try`);

@@ -182,6 +182,8 @@
   "advanced.webhooks": "وب‌هوک‌ها",
   "advanced.feedback": "تنظیمات بازخورد",
   "advanced.key": "کلید دستی",
+  "advanced.intro": "جزئیات فنی این دستیار. برای کار با دستیار به آن‌ها نیازی ندارید.",
+  "advanced.back": "بازگشت به تنظیمات",
   "record.go_liveN": "نسخهٔ {n} را فعال کردید",
   "record.go_live": "نسخهٔ ساخته‌شده را فعال کردید",
   "record.switchN": "به نسخهٔ {n} رفتید",
