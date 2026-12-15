@@ -476,6 +476,21 @@ def test_a_verified_denial_matches_the_whole_sentence_not_a_part_of_it():
     assert all(not _is_verified(sentence) for sentence in _sentences("By default it only reads; connector writes are not made into tools yet."))
 
 
+def test_every_built_in_playbook_and_linked_file_reaches_the_designer_whole():
+    # a playbook cut to its first 1,500 characters was followed as if it were the whole: every SKILL.md and linked file
+    # the brain ships, in every profile, is under the result limit of the tool that returns it, with room for the label
+    from pydantic_ai.messages import ToolReturnPart
+    from agentogami.capabilities.skills.loader import INVOKE_SKILL, SKILL_VIEW
+    from agentogami.kernel.dispatch.spill import result_limit, result_tokens
+    seen = 0
+    for path in sorted((BRAIN / "skills").rglob("*.md")):
+        spec = INVOKE_SKILL if path.name == "SKILL.md" else SKILL_VIEW
+        part = ToolReturnPart(tool_name=spec.name, content=path.read_text("utf-8"), tool_call_id="call-1")
+        assert result_tokens(part, untrusted=spec.untrusted) + 1_500 <= result_limit(spec), path
+        seen += 1
+    assert seen >= 20
+
+
 # ---- SK-A1: the six built-in playbooks pass the skill lint an owner's brain skill passes ----------------------------------
 
 # The two older playbooks are longer than the 900-word bound the two ones keep (test_prompt_p11.py); they are listed here,

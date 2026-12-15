@@ -147,6 +147,13 @@ class TestKernelOwnedDefaults:
         assert (QUALITY_RESULT_TOKENS, QUALITY_RESULT_BYTES) == (25_000, 24_000)
         assert read_agent_quality.spec.max_result_tokens == QUALITY_RESULT_TOKENS
 
+    def test_a_skills_text_is_returned_whole_up_to_25_000_bytes(self) -> None:
+        # REFERENCE-PARAMETERS "A skill's text as the agent gets it" row (PROPOSED, ws_read's bound)
+        from agentogami.capabilities.skills import loader
+        from agentogami.capabilities.tasks.file_text import READ_RESULT_TOKENS
+        assert loader.SKILL_RESULT_TOKENS == READ_RESULT_TOKENS == 25_000
+        assert loader.INVOKE_SKILL.max_result_tokens == loader.SKILL_VIEW.max_result_tokens == loader.SKILL_RESULT_TOKENS
+
     def test_a_reading_sends_at_most_10_pages_to_the_rendering_service(self) -> None:
         # REFERENCE-PARAMETERS "A chosen page with no text without JavaScript" row, reused from WEB_SEARCHES_PER_RUN.
         from agentogami.capabilities.knowledge.ingest import MAX_RENDERED_BYTES, MAX_RENDERED_PAGES

@@ -219,7 +219,13 @@ class _Invoke(BaseModel):
     name: str = Field(min_length=1, max_length=64)
 
 
-INVOKE_SKILL = ToolSpec(name="invoke_skill", version="1", input_model=_Invoke,
+# PROPOSED (docs/REFERENCE-PARAMETERS.md "A skill's text as the agent gets it"): the result limit of the two tools that
+# return a skill's text, one unit a byte of the result as sent, reused from ws_read's bound. A skill is a procedure, and
+# the start of a procedure is not one: under the 10,000 default a body over about 1,600 words was replaced by its first
+# 1,500 characters and a reference. 25,000 admits a body of the size the Agent Skills guidance allows (about 5,000 tokens).
+SKILL_RESULT_TOKENS = 25_000
+
+INVOKE_SKILL = ToolSpec(name="invoke_skill", version="1", input_model=_Invoke, max_result_tokens=SKILL_RESULT_TOKENS,
                         effect=EffectClass.READ, scopes=frozenset(), approval=ApprovalNever(), untrusted=True)
 
 # The answer to a second load of a skill whose unchanged text the model still sees. Pattern from
@@ -316,7 +322,7 @@ class _View(BaseModel):
     file_path: str = Field(max_length=512)
 
 
-SKILL_VIEW = ToolSpec(name="skill_view", version="1", input_model=_View,
+SKILL_VIEW = ToolSpec(name="skill_view", version="1", input_model=_View, max_result_tokens=SKILL_RESULT_TOKENS,
                       effect=EffectClass.READ, scopes=frozenset(), approval=ApprovalNever(), untrusted=True)
 
 
