@@ -19,6 +19,7 @@
   "use.widget.address": "Embed snippet",
   "use.widget.off": "The chat box uses your public link. Turn the public link on in the Chat page card first.",
   "use.widget.none": "Not set up yet. Open the how-to to set it up.",
+  "use.widget.stopped": "The agent is stopped. The chat box shows on your website again when you start it.",
   "use.api.title": "API",
   "use.api.line": "Your own software calls the agent in the OpenAI format.",
   "use.api.address": "API base URL",

@@ -307,24 +307,32 @@ export function ConnectNotReady({ workspaceId, state, onStarted }: { workspaceId
   </div>;
 }
 
+/** The connect answer (`GET .../connect`), read again each time the agent's live state moves (started, stopped, failed). A start or a stop
+ * answers "starting" or "stopping" before the server's connect answer has changed, so a read at the click alone keeps the old state; the
+ * live view is asked again every 3 s while it moves, and its settled state is what makes the API and MCP cards follow. */
+export function useConnectView(workspaceId: string) {
+  const revision = useApiAuthRevision();
+  const live = useLiveView(workspaceId);
+  const connect = useQuery({ queryKey: ['connect', revision, workspaceId], retry: false, queryFn: ({ signal }) => readConnect(workspaceId, signal) });
+  const liveStatus = live.data?.status;
+  const seen = useRef(liveStatus);
+  const { refetch } = connect;
+  useEffect(() => {
+    const before = seen.current;
+    seen.current = liveStatus;
+    if (before !== undefined && before !== liveStatus) void refetch();   // not the first answer: only a move
+  }, [liveStatus, refetch]);
+  return connect;
+}
+
 /**  phase 1 (decision 8): where a person gets what their software needs to call this
  * agent. It shows the host's answer and nothing else: the five states of `GET .../connect`, and in `ready` the address, the keys, the limits,
  * the examples and a "Test connection". A key's secret is shown once. An internal agent has no developer keys. */
 export function ConnectPanel({ workspaceId, headingLevel = 3, showTitle = true }: { workspaceId: string; headingLevel?: 2 | 3; showTitle?: boolean }) {
   const t = useText();
-  const revision = useApiAuthRevision();
-  const live = useLiveView(workspaceId);
-  const connect = useQuery({ queryKey: ['connect', revision, workspaceId], retry: false, queryFn: ({ signal }) => readConnect(workspaceId, signal) });
+  const connect = useConnectView(workspaceId);
   const [secret, setSecret] = useState('');
   const view = connect.data;
-  // When the agent's own state moves (it was started again), the connect answer is read again.
-  const liveStatus = live.data?.status;
-  const seen = useRef(liveStatus);
-  useEffect(() => {
-    const before = seen.current;
-    seen.current = liveStatus;
-    if (before !== undefined && before !== liveStatus) void connect.refetch();   // not the first answer: only a move
-  }, [liveStatus, connect]);
   const H = `h${headingLevel}` as 'h2' | 'h3';
   const heading = !showTitle ? null : <H><Plug aria-hidden="true" strokeWidth={1.75} />{t('connect.title')}</H>;
   const label = t('connect.title');

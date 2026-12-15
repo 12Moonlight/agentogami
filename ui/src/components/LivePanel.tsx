@@ -271,6 +271,7 @@ export function LivePanel({ workspaceId, onAsk, part }: { workspaceId: string; o
 </>
           : unpublished ? <p>{unpublished}</p>
           : view && answering && view.public_link === 'off' ? <p>{t('live.public.widgetOff')}</p>
+          : view?.status === 'stopped' ? <p>{t('use.widget.stopped')}</p>
           : <><p>{t('agent.where.widgetNone')}</p>
             {onAsk && <div className="spec-review-actions"><Button onClick={() => onAsk(t('agent.where.widgetRequest'))}>{t('agent.where.widgetAsk')}</Button></div>}</>}
         {/* shown while live, and after a failed Start (so a list that failed can be changed or cleared); hidden while it starts. */}

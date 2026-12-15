@@ -1,13 +1,13 @@
 import { BookOpen, Cable, ExternalLink, Globe, MessageSquare, Server, SquareTerminal, type LucideIcon } from 'lucide-react';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { readConnect, type ConnectView } from '../api/developerKeysClient';
+import { useQueryClient } from '@tanstack/react-query';
+import { type ConnectView } from '../api/developerKeysClient';
 import { startLive, stopLive, teamChatPath, type LiveView } from '../api/goLiveClient';
 import { useApiAuthRevision } from '../hooks/useApiAuthRevision';
 import { useAgentLimits } from '../hooks/useAgentLimits';
 import { useText, type MessageKey } from '../i18n';
-import { ConnectNotReady, connectErrorKey, CopyValue, Examples, Keys, Limits, McpExamples, TestConnection } from './ConnectPanel';
+import { ConnectNotReady, connectErrorKey, CopyValue, Examples, Keys, Limits, McpExamples, TestConnection, useConnectView } from './ConnectPanel';
 import { PublicLinkSwitch, TeamChatAccess } from './LiveAccess';
 import { StopAgentButton } from './StopAgentButton';
 import { LivePanel, useLiveView } from './LivePanel';
@@ -129,7 +129,8 @@ function WidgetCard({ view, onHow }: { view: LiveView | undefined; onHow: () => 
   return <Card id="widget" icon={Globe} title={t('use.widget.title')} line={t('use.widget.line')} state={state} onHow={onHow}>
     {!view ? <Loader label={t('agent.where.loading')} />
       : state.on ? <CopyValue label={t('use.widget.address')} value={view.snippet!} copyLabel={t('live.copy')} code />
-      : <p className="use-note">{view.configured && view.status === 'live' && view.public_link === 'off' ? t('use.widget.off') : t('use.widget.none')}</p>}
+      : <p className="use-note">{view.configured && view.status === 'live' && view.public_link === 'off' ? t('use.widget.off')
+        : view.status === 'stopped' ? t('use.widget.stopped') : t('use.widget.none')}</p>}
   </Card>;
 }
 
@@ -188,9 +189,8 @@ function McpBody({ workspaceId, view, onChanged, onOpenApi }: { workspaceId: str
 
 export function UseYourAgent({ workspaceId, onAsk }: { workspaceId: string; onAsk?: (text: string) => void }) {
   const t = useText();
-  const revision = useApiAuthRevision();
   const live = useLiveView(workspaceId);
-  const connect = useQuery({ queryKey: ['connect', revision, workspaceId], retry: false, queryFn: ({ signal }) => readConnect(workspaceId, signal) });
+  const connect = useConnectView(workspaceId);
   const spending = useAgentLimits(workspaceId);
   // `?how=api` opens the how-to on that way (a link in a guide, or the one the Connect address used to be)
   const [params] = useSearchParams();
