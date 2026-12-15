@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
+import { shot } from './e2e-b-lib';
 
 // a live customer agent's own chat page and widget, served by the platform under /agents/<slug>/ (hosts/agent_gateway.py,
 // the visitor's door): /agents/<slug>/<file> is the agent's own /<file>, /agents/<slug>/widget/v1/... its public channel. The spec
@@ -36,7 +37,7 @@ test.beforeAll(() => {
 /** The gateway (and, at `AGENT`, the agent's own address): the built files and the public channel, under `prefix`. Every request
  * to `origin` outside `prefix` is recorded and refused. */
 async function serve(page: Page, origin: string, prefix: string, run: Record<string, unknown> = { state: 'done',
-  answer: 'Fresh bread every morning.', citations: [] }) {
+  answer: 'Fresh bread every morning.', citations: [] }, title = config.title) {
   const outside: string[] = [];
   const asked: string[] = [];
   const cors = { 'Access-Control-Allow-Origin': SHOP, Vary: 'Origin' };
@@ -54,7 +55,7 @@ async function serve(page: Page, origin: string, prefix: string, run: Record<str
       return route.fulfill({ status: 404, body: 'Not found' });
     }
     const rest = url.pathname.slice(prefix.length);
-    if (rest === 'widget/v1/config') return route.fulfill({ json: config, headers: cors });
+    if (rest === 'widget/v1/config') return route.fulfill({ json: { ...config, title }, headers: cors });
     if (rest === 'widget/v1/session') return route.fulfill({ status: 201, json: { token: 'wst1.fixture.token',
       expires_at: Math.floor(Date.now() / 1000) + 3600, identified: false } });
     if (rest === 'widget/v1/messages') return route.fulfill({ status: 202, json: { run_id: 'run_fixture', conversation_id: 'c'.repeat(24) } });
@@ -139,5 +140,32 @@ for (const [failure, sentence] of [['unavailable', 'This assistant cannot answer
     await expect(log).toContainText(sentence, { timeout: 15_000 });
     for (const word of ['key', 'Models', 'provider', 'owner']) await expect(log).not.toContainText(word);
     await expect(log.getByRole('link')).toHaveCount(0);
+  });
+}
+
+for (const title of ['Bakery Customer Assistant', 'Bakery Customer Assistant for the Old Town and the Riverside Market Stalls on Weekends']) {
+  test(`on a phone the chat page's header keeps the agent's name to one or two lines once a conversation started (${title.length} letters)`, async ({ page }) => {
+    // QA walk 2026-12-14: beside "New conversation" the name wrapped to three lines at 390 px
+    await page.setViewportSize({ width: 390, height: 844 });
+    await serve(page, PLATFORM, `/agents/${SLUG}/`, undefined, title);
+    await page.goto(`${PLATFORM}/agents/${SLUG}/chat`);
+    await page.getByRole('textbox').fill('Do you deliver on Sundays?');
+    await page.getByRole('button', { name: 'Send' }).click();
+    await expect(page.getByRole('log')).toContainText('Fresh bread every morning.', { timeout: 15_000 });
+    const restart = page.getByRole('button', { name: 'New conversation' });
+    await expect(restart).toBeVisible();
+    const heading = page.getByRole('heading', { level: 1, name: title });
+    const box = await heading.evaluate(node => ({ height: node.getBoundingClientRect().height, line: parseFloat(getComputedStyle(node).lineHeight),
+      cut: node.scrollHeight > node.clientHeight + 1 }));
+    const lines = Math.round(box.height / box.line);
+    expect(lines, 'the name takes one or two lines').toBeLessThanOrEqual(2);
+    if (title.length < 30) expect(lines, 'a usual name fits on one line').toBe(1);
+    else expect(box.cut, 'a very long name ends in an ellipsis').toBe(true);
+    // the header row stays one row: the button sits beside the name, inside the page
+    const [name, button] = await Promise.all([heading.boundingBox(), restart.boundingBox()]);
+    expect(button!.x + button!.width).toBeLessThanOrEqual(390);
+    expect(Math.abs((button!.y + button!.height / 2) - (name!.y + name!.height / 2))).toBeLessThan(12);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await shot(page, `public-chat-header-390-${title.length}`);
   });
 }

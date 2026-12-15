@@ -380,5 +380,13 @@
   "golive.menu.get.api": "API",
   "golive.menu.get.mcp": "MCP",
   "golive.menu.get.hint": "وقتی نسخه‌ای فعال شود آماده است.",
-  "golive.menu.goLiveShortN": "فعال کردن · نسخهٔ {n}"
+  "golive.menu.goLiveShortN": "فعال کردن · نسخهٔ {n}",
+  "golive.slot.none": "طرح شما دستیار فعال ندارد.",
+  "golive.slot.fullOne": "طرح شما {n} دستیار فعال دارد و {name} از آن استفاده می‌کند.",
+  "golive.slot.full": "طرح شما {n} دستیار فعال دارد و همه در حال استفاده‌اند: {names}.",
+  "golive.slot.how": "برای فعال کردن این دستیار، اول یکی از دستیارهای فعال را متوقف کنید یا طرحی با دستیارهای فعال بیشتر انتخاب کنید.",
+  "golive.slot.stop": "توقف {name}",
+  "golive.slot.plans": "دیدن طرح‌ها",
+  "strip.slotFull": "آماده است، اما دستیارهای فعال طرح شما همه در حال استفاده‌اند",
+  "dock.slotFull": "دستیارهای فعال پر است"
 }

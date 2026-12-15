@@ -129,6 +129,8 @@ function useDockWords(facts: StripFacts) {
   return (target: Target) => target === 'key' && facts.key ? t('dock.keyFor', { name: facts.key })
     : target === 'build' && facts.approval === 'other' ? t('dock.ask')
     : target === 'golive' && facts.teamRestart && facts.live?.status === 'live' ? t('dock.restart')
+    // the plan's live agents are in use: the card says why and the two ways forward, never a Go live that ends in a refusal
+    : target === 'golive' && facts.slotFull ? t('dock.slotFull')
     // a stopped agent's card offers Start again, never "Go live" (it went live before)
     : target === 'golive' && facts.live?.status === 'stopped' ? t('strip.do.startAgain') : t(DOCK_WORDS[target]);
 }

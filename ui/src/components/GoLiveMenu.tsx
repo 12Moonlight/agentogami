@@ -5,6 +5,8 @@ import { teamChatPath } from '../api/goLiveClient';
 import { useText, type MessageKey } from '../i18n';
 import { GoLiveGives } from './cards/GoLiveCard';
 import { useGoLive } from './cards/useGoLive';
+import { useLiveSlot, type LiveSlot } from '../hooks/useLiveSlot';
+import { LiveSlotNote } from './LiveSlotNote';
 import { useHostText, useNumber } from './hostPhrases';
 import { existsOf, goLiveHeader, type HeaderGoLive, type Words } from './nextStep';
 import { useAgentNext, useStripFacts } from './StatusStrip';
@@ -27,6 +29,8 @@ export function GoLiveMenu({ workspaceId }: { workspaceId: string }) {
   const read = useAgentNext(workspaceId).data !== undefined;
   const state = goLiveHeader(facts);
   const action = useGoLive(workspaceId, { enabled: facts.built !== null });
+  // the plan's live agents all in use by other agents: the menu says so in place of a Go live the plan would refuse
+  const slot = useLiveSlot(workspaceId);
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -58,7 +62,7 @@ export function GoLiveMenu({ workspaceId }: { workspaceId: string }) {
   // keeps its few buttons for the conversation
   if (state.kind === 'none') return null;
 
-  const tone = state.kind === 'ready' || state.kind === 'newer' ? 'primary' : state.kind === 'live' ? 'live' : 'quiet';
+  const tone = (state.kind === 'ready' && !slot.full) || state.kind === 'newer' ? 'primary' : state.kind === 'live' ? 'live' : 'quiet';
   const liveNow = facts.live?.status === 'live';
   const builtFacts = facts.built ? existsOf({ ...facts, live: null }).slice(1) : [];
   // the timeline: what is live, what is built, and the one next click
@@ -84,7 +88,7 @@ export function GoLiveMenu({ workspaceId }: { workspaceId: string }) {
         <ol className="golive-steps">
           <Step done={liveNow} title={t('golive.menu.step.live')}>{liveLine}</Step>
           <Step done={Boolean(facts.built)} title={t('golive.menu.step.built')}>{builtLine}</Step>
-          <Step next title={t('golive.menu.step.next')}><NextClick state={state} workspaceId={workspaceId} action={action} /></Step>
+          <Step next title={t('golive.menu.step.next')}><NextClick state={state} workspaceId={workspaceId} action={action} slot={slot} onLeave={() => close(false)} /></Step>
         </ol>
         <div className="golive-get">
           <h3>{t('golive.menu.get')}</h3>
@@ -120,7 +124,9 @@ function triggerLabel(state: HeaderGoLive, t: ReturnType<typeof useText>, num: R
 }
 
 /** The one next click, from the Go live card's own action and read: never a second implementation of it. */
-function NextClick({ state, workspaceId, action }: { state: HeaderGoLive; workspaceId: string; action: ReturnType<typeof useGoLive> }) {
+function NextClick({ state, workspaceId, action, slot, onLeave }: {
+  state: HeaderGoLive; workspaceId: string; action: ReturnType<typeof useGoLive>; slot: LiveSlot; onLeave: () => void;
+}) {
   const t = useText();
   const num = useNumber();
   const host = useHostText();
@@ -134,6 +140,8 @@ function NextClick({ state, workspaceId, action }: { state: HeaderGoLive; worksp
     if (refused) return <p role="status" dir="auto" className="bidi-auto">{t('live.route.refused')}</p>;
     // the click is recorded; the strip's read catches up in a moment
     if (card.deliver.clicked) return <p role="status">{t('strip.goingLive')}</p>;
+    // a first Go live needs a live slot; a newer version of a live agent keeps its own
+    if (state.kind === 'ready' && slot.full) return <LiveSlotNote slot={slot} onLeave={onLeave} />;
     if (!ready) return <Blocked reasons={[...new Set([...card.deliver.reasons, ...card.blockers].map(host.phrase))]} />;
     const approved = card.approval.approved;
     const n = state.version;
@@ -153,7 +161,8 @@ function NextClick({ state, workspaceId, action }: { state: HeaderGoLive; worksp
     const startable = Boolean(view?.can_start && (view.status === 'failed' || view.status === 'stopped'));
     return <>
       <p>{t(state.kind === 'failed' ? 'strip.couldNotStart' : 'strip.stopped')}</p>
-      {startable && view && <Button variant="primary" data-autofocus disabled={busy} aria-busy={busy || undefined} onClick={() => void action.restart(view)}>{t('live.start')}</Button>}
+      {startable && slot.full ? <LiveSlotNote slot={slot} onLeave={onLeave} />
+      : startable && view && <Button variant="primary" data-autofocus disabled={busy} aria-busy={busy || undefined} onClick={() => void action.restart(view)}>{t('live.start')}</Button>}
       {errorLine}
     </>;
   }

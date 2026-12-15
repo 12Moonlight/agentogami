@@ -6,6 +6,7 @@ import type { AgentNext, Cost, HomeAgent } from '../api/generated';
 import { stateOf, type StateWord } from './nextStep';
 import { useApiAuthRevision } from '../hooks/useApiAuthRevision';
 import { useAuth } from '../hooks/useAuth';
+import { useLiveSlot } from '../hooks/useLiveSlot';
 import { Badge, Button, Card } from './ui/primitives';
 import { useText, type MessageKey } from '../i18n';
 import { shownAgentName } from '../hooks/agentName';
@@ -51,6 +52,7 @@ export function AgentHomeCard({ agent, onRefresh, children, copyEnabled = false,
   const [error, setError] = useState(false);
   const [copying, setCopying] = useState(false);
   const builder = useAuth().builder;   // copying an agent is the owner's
+  const slotFull = useLiveSlot(agent.workspace_id).full && agent.status !== 'live';   // its Go live would be refused: the plan's live agents are in use
   const inFlight = useRef(false);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
@@ -94,7 +96,8 @@ export function AgentHomeCard({ agent, onRefresh, children, copyEnabled = false,
     {newerWaits && <p className="ui-secondary">{t('home.status.newerReady')}</p>}
     {agent.status === 'live' && weekly !== null && <p className="home-agent-fact">{t('home.fact.weekly', { n: weekly })}</p>}
     {needs && <Link className="home-agent-needs" to={`/workspaces/${encodeURIComponent(agent.workspace_id)}/agent/design`}>
-      <span aria-hidden="true" className="home-agent-dot home-agent-dot--needs_you" />{t('home.needs', { what: stopped && needs === 'golive' ? t('strip.do.startAgain') : t(`dock.${needs}` as MessageKey) })}</Link>}
+      <span aria-hidden="true" className="home-agent-dot home-agent-dot--needs_you" />{t('home.needs', { what: needs === 'golive' && slotFull ? t('dock.slotFull')
+        : stopped && needs === 'golive' ? t('strip.do.startAgain') : t(`dock.${needs}` as MessageKey) })}</Link>}
     {!advanced ? null : agent.spend ? <div className="mono home-agent-spend"><p>{amount('home.spent', agent.spend.settled)}</p>
       {agent.spend.held.amount > 0 && <p>{amount('home.held', agent.spend.held)}</p>}</div> : <p className="ui-secondary">{t('home.spendUnavailable')}</p>}
     {editing ? <form className="home-agent-rename" onSubmit={event => { event.preventDefault(); void rename(); }}>

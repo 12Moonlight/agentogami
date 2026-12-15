@@ -64,7 +64,8 @@
   .golive-pop { position: fixed; z-index: 45; inset-block: auto 0; inset-inline: 0; width: auto; max-height: 85vh; max-height: 85dvh; overflow-y: auto;
     padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom)); border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
   .golive-close { min-height: 2.75rem; min-width: 2.75rem; }
-  .golive-way { min-height: 2.75rem; }
+  /* every tile fills its column (the phone rule that gives the header's links a finger's hit area makes links inline-flex, index.css B7) */
+  .golive-get .golive-way { display: flex; width: 100%; min-height: 2.75rem; }
   .golive-step-body .ui-button { min-height: 2.75rem; }
 }
 @media (prefers-reduced-motion: reduce) { .golive-pop { animation: none; } .golive-trigger .golive-chevron { transition: none; } }

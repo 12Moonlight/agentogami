@@ -16,6 +16,7 @@ import { StartersForm } from './StartersForm';
 import { UploadsForm } from './UploadsForm';
 import { PublicLinkSwitch, TeamChatAccess } from './LiveAccess';
 import { LiveReason } from './LiveReason';
+import { StopAgentButton } from './StopAgentButton';
 import { liveErrorLine } from './liveErrorLine';
 import './SpecReviewCard.css';
 import './LivePanel.css';
@@ -244,7 +245,7 @@ export function LivePanel({ workspaceId, onAsk, part }: { workspaceId: string; o
           {!cardShows && !live && view.status === 'not_live' && <p>{build.number !== null ? t('agent.where.chatNotVersion', { n: num(build.number) }) : t('agent.where.chatNot')}</p>}
           {!cardShows && !live && view.status === 'not_live' && <p><Link to={`/workspaces/${encodeURIComponent(workspaceId)}/agent/design`}>{t('agent.where.review')}</Link></p>}
           <div className="spec-review-actions">
-            {!cardShows && view.can_stop && <Button disabled={busy !== ''} onClick={() => void act('stop', () => stopLive(workspaceId))}>{t('live.stop')}</Button>}
+            {!cardShows && view.can_stop && <StopAgentButton disabled={busy !== ''} onStop={() => act('stop', () => stopLive(workspaceId))} />}
             {(view.can_refresh || ((view.refresh === 'reverted' || view.refresh === 'mixed') && view.can_start)) && <Button variant="primary" disabled={busy !== ''}
               onClick={() => { setRefreshed(false); setAskRefresh(true); }}>{t(view.can_refresh ? 'live.refresh' : 'live.refresh.again')}</Button>}
             {!cardShows && view.can_start && view.refresh !== 'reverted' && view.refresh !== 'mixed' && <Button variant="primary" disabled={busy !== ''} onClick={() => void act('start', () => startLive(workspaceId, view.allowed_origins))}>{t('live.start')}</Button>}

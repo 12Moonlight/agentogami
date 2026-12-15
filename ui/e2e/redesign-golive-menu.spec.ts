@@ -185,3 +185,120 @@ test('on a phone the menu is a bottom sheet over the page, and nothing scrolls s
   await page.keyboard.press('Escape');
   await expect(menu(page)).toHaveCount(0);
 });
+
+/** The plan's live slots and the account's other agents. `slots` is what `GET /api/billing/live-slots` answers (the host's own Go live check:
+ * an integer, `null` for an account the plan never limits, or 404 for a host without the route). The billing status always says the Free
+ * plan's `live_agents: 1`, as it does for an account the host never gates: Studio must not read it. Registered after the journey host. */
+const OTHER = 'ws_0ffice0000001';
+async function plan(page: Page, state: JourneyState, slots: number | null | 404, others: { workspace_id: string; name: string; status: string }[]) {
+  const catalog = { project: 'agentogami', currency: 'usd', unit: 'credits', free_plan: 'free', credits: { name: 'Credits', packs: [], expire_after_days: null, require_subscription: false },
+    plans: [{ key: 'free', name: 'Free', rank: 0, allowance: 1000, features: { live_agents: 1 }, prices: {}, trial_days: null, description: null }] };
+  const status = { account_id: 'acct-1', plan: catalog.plans[0], subscription: null, allowance: { plan: 'free', total: 1000, used: 0, remaining: 1000, window_start: null,
+    resets_at: null, suspended: false }, credits: 0, held: 0, available: 1000, unit: 'credits', features: { live_agents: 1 }, next_credit_expiry: null, trial_available: false };
+  await page.route('**/api/billing/plans', route => route.fulfill({ json: catalog }));
+  await page.route('**/api/billing/status', route => route.fulfill({ json: status }));
+  await page.route('**/api/billing/live-slots', route => slots === 404 ? route.fulfill({ status: 404, json: { detail: 'Not Found' } })
+    : route.fulfill({ json: { allowed: slots } }));
+  await page.route('**/api/home', route => route.fulfill({ json: { agents: [
+    { workspace_id: WS, name: 'Returns helper', status: state.step === 'live' ? 'live' : 'ready', version: 1, spend: null },
+    ...others.map(other => ({ ...other, version: 1, spend: null }))] } }));
+}
+
+test('the plan\'s live slot is used by another agent: the menu and the card say so before any click, name it, and offer no Go live', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const state = await journeyHost(page, 'built');
+  await plan(page, state, 1, [{ workspace_id: OTHER, name: 'Office assistant', status: 'live' }]);
+  await open(page, state, 'built');
+  state.posts.length = 0;
+  // no primary Go live anywhere on the page: the header's control is quiet
+  await expect(trigger(page)).toHaveAccessibleName('Go live');
+  await expect(trigger(page)).not.toHaveClass(/ui-button--primary/);
+  await trigger(page).click();
+  const next = menu(page).locator('.golive-step').nth(2);
+  await expect(next).toContainText('Your plan includes 1 live agent, and Office assistant is using it.');
+  await expect(menu(page).getByRole('button', { name: /go live/i })).toHaveCount(0);
+  // the two honest ways forward: the other agent's page (its Stop is there, with its own confirmation) and the plans
+  await expect(next.getByRole('link', { name: 'Stop Office assistant' })).toHaveAttribute('href', `/workspaces/${OTHER}/agent/use?stop=1`);
+  await expect(next.getByRole('link', { name: 'See plans' })).toHaveAttribute('href', '/settings/billing');
+  await page.keyboard.press('Escape');
+  // the Go live card says the same, in place of its button
+  await page.goto(`${agent}/design?sheet=tests`);
+  const card = page.locator('#origami-sheet').getByRole('region', { name: 'Go live' });
+  await expect(card).toContainText('Your plan includes 1 live agent, and Office assistant is using it.');
+  await expect(card.getByRole('button', { name: /go live/i })).toHaveCount(0);
+  await expect(card.getByRole('link', { name: 'Stop Office assistant' })).toBeVisible();
+  await expect(page.locator('.ui-button--primary:visible').filter({ hasText: /go live/i })).toHaveCount(0);
+  // the strip and its Needs you say it too
+  await expect(strip(page)).toContainText('your plan\'s live agents are in use');
+  await page.waitForTimeout(300);
+  expect(state.posts, 'nothing was posted: nothing is stopped or started for the person').toEqual([]);
+});
+
+for (const [why, slots] of [['an account the plan never limits (null)', null], ['a host without the live-slots route (404)', 404]] as const) {
+  test(`${why}, with another agent live: no warning, and the menu offers Go live as before`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const state = await journeyHost(page, 'built');
+    await plan(page, state, slots, [{ workspace_id: OTHER, name: 'Office assistant', status: 'live' }]);
+    await open(page, state, 'built');
+    await expect(strip(page)).toContainText('Ready to go live');
+    await expect(trigger(page)).toHaveClass(/ui-button--primary/);
+    await trigger(page).click();
+    await expect(menu(page).getByRole('button', { name: 'Approve and go live', exact: true })).toBeVisible();
+    await expect(menu(page)).not.toContainText('Office assistant');
+  });
+}
+
+test('with a live slot free (or no plan read) the menu offers Go live as before', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const state = await journeyHost(page, 'built');
+  await plan(page, state, 2, [{ workspace_id: OTHER, name: 'Office assistant', status: 'live' }, { workspace_id: 'ws_0ther0000002', name: 'Draft one', status: 'ready' }]);
+  await open(page, state, 'built');
+  await expect(trigger(page)).toHaveClass(/ui-button--primary/);
+  await trigger(page).click();
+  await expect(menu(page).getByRole('button', { name: 'Approve and go live', exact: true })).toBeVisible();
+  await expect(menu(page)).not.toContainText('live agent, and');
+});
+
+test('on a phone the header keeps a long name to two lines beside its Go live, and the bottom sheet\'s ways are an even two-column grid', async ({ page }) => {
+  // QA walk 2026-12-14 at 390 px: the header was crowded (the name, the model pill, the state and "Talk to your agent" squeezed) and the
+  // "What you get" tiles took their words' widths
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const name = 'Bakery Customer Assistant for the Old Town Market';
+  const state = await journeyHost(page, 'live');
+  await page.route('**/api/home', route => route.fulfill({ json: { agents: [{ workspace_id: WS, name, status: 'live', version: 1, spend: null }] } }));
+  await page.route(url => url.pathname.endsWith(`/${WS}/status`), route => route.fulfill({ json: { workspace_id: WS, client_agent_id: 'agent-1', name } }));
+  // the walk's state line: one conversation this week, and "Talk to your agent" (the public link is on)
+  await page.route(url => url.pathname.endsWith('/conversations/numbers'), route => route.fulfill({ json: { period: 'this_week', first_day: '2026-12-08',
+    last_day: '2026-12-14', live: { state: 'ok' }, raised_waiting: 0, numbers: { first_day: '2026-12-08', last_day: '2026-12-14', feedback: true, signals: true,
+      conversations: 1, unhappy: 0, first_word_calls: 1, first_word_p50_ms: 1800 } } }));
+  moveTo(state, 'live');
+  state.live = { ...state.live, public_link: 'on' };
+  await page.goto(`${agent}/use`);
+  const title = page.getByRole('heading', { level: 1 });
+  await expect(title).toHaveText(name, { timeout: 15_000 });
+  const lines = await title.evaluate(node => Math.round(node.getBoundingClientRect().height / parseFloat(getComputedStyle(node).lineHeight)));
+  expect(lines, 'the name takes one or two lines').toBeLessThanOrEqual(2);
+  const [named, go] = await Promise.all([title.boundingBox(), trigger(page).boundingBox()]);
+  expect(go!.y, 'Go live sits on the name\'s row').toBeLessThan(named!.y + named!.height);
+  // the identity row holds only the tile, the name and the actions: the model pill waits for Settings on a phone
+  await expect(page.locator('header.agent-page-heading .agent-model-pill')).toBeHidden();
+  // the state line keeps its words to two lines at most; its action takes the next row when they do not fit beside it
+  const talk = strip(page).getByRole('link', { name: 'Talk to your agent' });
+  await expect(talk).toBeVisible();
+  const happening = strip(page).locator('.status-strip-happening');
+  await expect(happening).toContainText('1 conversation this week');
+  expect(await happening.evaluate(node => Math.round(node.getBoundingClientRect().height / parseFloat(getComputedStyle(node).lineHeight)))).toBeLessThanOrEqual(2);
+  expect((await talk.boundingBox())!.x + (await talk.boundingBox())!.width).toBeLessThanOrEqual(390);
+  const [badge, words] = await Promise.all([strip(page).locator('.ui-badge').first().boundingBox(), happening.boundingBox()]);
+  const middle = badge!.y + badge!.height / 2;
+  expect(middle > words!.y && middle < words!.y + words!.height, 'the state and its words share a row').toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await trigger(page).click();
+  const ways = menu(page).locator('.golive-way');
+  await expect(ways).toHaveCount(4);
+  const boxes = await ways.evaluateAll(nodes => nodes.map(node => { const box = node.getBoundingClientRect(); return { x: box.x, w: box.width }; }));
+  for (const box of boxes) expect(Math.abs(box.w - boxes[0].w), 'every tile is as wide as the others').toBeLessThanOrEqual(1);
+  expect(new Set(boxes.map(box => Math.round(box.x))).size, 'two columns').toBe(2);
+  expect(boxes[0].w * 2).toBeGreaterThan(300);
+});

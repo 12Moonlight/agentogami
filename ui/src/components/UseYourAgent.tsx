@@ -9,6 +9,7 @@ import { useAgentLimits } from '../hooks/useAgentLimits';
 import { useText, type MessageKey } from '../i18n';
 import { ConnectNotReady, connectErrorKey, CopyValue, Examples, Keys, Limits, McpExamples, TestConnection } from './ConnectPanel';
 import { PublicLinkSwitch, TeamChatAccess } from './LiveAccess';
+import { StopAgentButton } from './StopAgentButton';
 import { LivePanel, useLiveView } from './LivePanel';
 import { useNumber } from './hostPhrases';
 import { liveErrorLine } from './liveErrorLine';
@@ -77,9 +78,15 @@ function ChatCard({ workspaceId, view, onHow }: { workspaceId: string; view: Liv
   const build = useCurrentBuild(workspaceId);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // `?stop=1` (the Go live menu's "Stop <name>" when the plan's live agents are in use): the Stop confirmation is asked once on arrival
+  const [params, setParams] = useSearchParams();
+  const askStop = params.get('stop') === '1' && Boolean(view?.can_stop);
   async function act(call: () => Promise<LiveView>) {
     setBusy(true); setError('');
-    try { cache.setQueryData(['golive', revision, workspaceId], await call()); }
+    try {
+      cache.setQueryData(['golive', revision, workspaceId], await call());
+      void cache.invalidateQueries({ queryKey: ['agent-home'] });   // the Agents list says which agents are live (the plan's live slots)
+    }
     catch (reason) {
       setError(liveErrorLine(reason, t('live.error')));
       void cache.invalidateQueries({ queryKey: ['golive', revision, workspaceId] });
@@ -105,7 +112,8 @@ function ChatCard({ workspaceId, view, onHow }: { workspaceId: string; view: Liv
         {view.status === 'not_live' && <p className="use-note">{build.number !== null ? t('agent.where.chatNotVersion', { n: num(build.number) }) : t('agent.where.chatNot')}{' '}
           <Link to={`/workspaces/${encodeURIComponent(workspaceId)}/agent/design`}>{t('agent.where.review')}</Link></p>}
         {(view.can_stop || (view.can_start && view.refresh !== 'reverted' && view.refresh !== 'mixed')) && <div className="use-actions">
-          {view.can_stop && <Button disabled={busy} onClick={() => void act(() => stopLive(workspaceId))}>{t('live.stop')}</Button>}
+          {view.can_stop && <StopAgentButton disabled={busy} onStop={() => act(() => stopLive(workspaceId))} ask={askStop}
+            onAsked={() => setParams(current => { const next = new URLSearchParams(current); next.delete('stop'); return next; }, { replace: true })} />}
           {view.can_start && view.refresh !== 'reverted' && view.refresh !== 'mixed' && <Button variant="primary" disabled={busy}
             onClick={() => void act(() => startLive(workspaceId, view.allowed_origins))}>{t('live.start')}</Button>}
         </div>}

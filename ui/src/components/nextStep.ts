@@ -73,6 +73,9 @@ export type StripFacts = {
   chatUrl?: string | null;
   /** Proof round 2, bug 4: a live team agent served before its team chat existed: one restart (the card's click) gives it one. */
   teamRestart?: boolean;
+  /** The plan's live agents are all in use by the account's other agents (the billing status and the Agents list): a Go live or a
+   * Start of this agent would be refused, so the strip says so instead of "Ready to go live". Absent or false: not known to be full. */
+  slotFull?: boolean;
 };
 
 export type Words = { key: string; vars?: Record<string, string | number> };
@@ -184,18 +187,20 @@ export function nextStep(f: StripFacts): NextStep {
   const label = built && !built.approved ? 'strip.do.approveGoLive' : 'strip.do.goLive';
   // 7. Built and still being tested: the test is a report, Go live is open.
   if (built && !built.clicked && !newer && built.test.state === 'running' && (built.canGoLive || built.approvable))
-    return at(7, 'you', { key: 'strip.testingGoLive' }, jump('golive', label));
+    return at(7, 'you', { key: f.slotFull ? 'strip.slotFull' : 'strip.testingGoLive' }, jump('golive', f.slotFull ? 'dock.slotFull' : label));
   // 8. The last step did not finish, or the person's message did not arrive.
   if (f.sendFailed) return at(8, 'trouble', { key: 'strip.sendFailed' }, jump('trouble', 'strip.do.tryAgain'));
   if (f.trouble) return at(8, 'trouble', { key: f.trouble === 'limit' && f.limit && LIMIT_SENTENCES.has(f.limit) ? `strip.trouble.limit.${f.limit}` : `strip.trouble.${f.trouble}` },
     jump('trouble', f.trouble === 'unknown' ? 'strip.do.decide' : f.trouble === 'interrupted' ? 'strip.do.resume' : 'strip.do.tryAgain'));
   // 9. Built, not live: one click on the card puts it live.
-  if (built && !built.clicked && !newer && (built.canGoLive || built.approvable)) return at(9, 'you', { key: 'strip.builtGoLive' }, jump('golive', label));
+  if (built && !built.clicked && !newer && (built.canGoLive || built.approvable))
+    return at(9, 'you', { key: f.slotFull ? 'strip.slotFull' : 'strip.builtGoLive' }, jump('golive', f.slotFull ? 'dock.slotFull' : label));
   // 10. Go live was asked: the server is starting it, or could not.
   if (built?.clicked && f.liveOff) return at(10, 'quiet', { key: 'strip.requestedOff' }, null);
   if (built?.clicked && f.live && GOING.has(f.live.status)) return at(10, 'working', { key: 'strip.goingLive' }, null);
   if (built?.clicked && f.live && f.live.status === 'failed') return at(10, 'trouble', { key: 'strip.couldNotStart' }, jump('golive', 'strip.do.startAgain'));
-  if (built?.clicked && f.live && f.live.status === 'stopped' && f.live.canStart) return at(10, 'you', { key: 'strip.stopped' }, jump('golive', 'strip.do.startAgain'));
+  if (built?.clicked && f.live && f.live.status === 'stopped' && f.live.canStart)
+    return at(10, 'you', { key: 'strip.stopped' }, jump('golive', f.slotFull ? 'dock.slotFull' : 'strip.do.startAgain'));
   // 11. A newer built version than the live one.
   if (newer) return at(11, 'you', built!.version !== null ? { key: 'strip.newerN', vars: { n: built!.version } } : { key: 'strip.newer' }, jump('version', 'strip.do.whatChanged'));
   // 12 and 13: the live agent's people. An agent stopped at its day limit answers nobody until 00:00 UTC: said first, with words for

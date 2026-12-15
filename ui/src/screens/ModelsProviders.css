@@ -6,7 +6,8 @@
 
 .models-section { display: grid; gap: 1rem; min-width: 0; }
 /* the page: the providers on the left, who uses which model on the right (stacked on a narrow screen) */
-.models-layout { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: 2rem; align-items: start; }
+/* the side column grows to 28rem on a wide screen, so a default's whole name shows in its field ("Deployment default (BAAI bge-m3 (Multilingual))") */
+.models-layout { display: grid; grid-template-columns: minmax(0, 1fr) clamp(24rem, 32vw, 28rem); gap: 2rem; align-items: start; }
 .models-main { display: grid; gap: 2rem; min-width: 0; }
 .models-aside { position: sticky; top: 1rem; min-width: 0; }
 .models-defaults-card { display: grid; gap: 1rem; padding: 1.25rem; border: 1px solid var(--border); border-radius: var(--radius-lg);

@@ -90,7 +90,14 @@
 @keyframes brain-scrim-in { from { opacity: 0; } }
 @media (max-width: 599.98px) {
   .agent-tab-content { padding: 1rem; }
-  .agent-page-heading h1 { font-size: var(--text-lg); }
+  /* a long name takes at most two lines and ends in an ellipsis (a screen reader still reads it whole); the model pill waits for Settings */
+  .agent-page-heading h1 { font-size: var(--text-lg); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+    overflow-wrap: break-word; }
+  .agent-page-title .agent-model-pill { display: none; }
+  /* the state line under the name: the state and its words share the first row (two lines at most), and its action (Talk to your agent)
+     takes the next row when they do not fit beside it */
+  .agent-page-heading > .status-strip { flex-wrap: wrap; }
+  .agent-page-heading > .status-strip > .status-strip-line { flex: 1 1 12rem; }
   /* A phone: the page's own breadcrumb is dropped (the title and the tabs say where you are) and the tabs are one row (AgentTabs.css) that
      scrolls sideways, so the work starts near the top of the screen. The purpose line waits for a wider screen (Settings says it whole). */
   .agent-page > .shell-breadcrumb { display: none; }
