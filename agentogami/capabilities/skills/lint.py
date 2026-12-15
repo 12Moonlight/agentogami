@@ -269,6 +269,8 @@ def _denial_at(sentence: str) -> int:
     return match.start() if match else 0
 
 
+# A description says what the skill does and when to use it (the open format's rule); its first word is the author's choice.
+_SAYS_WHEN = re.compile(r"\b(?:use|when|whenever)\b", re.I)
 _ALLOWED_TOOLS = re.compile(r"^\s*allowed[-_]tools\s*:", re.I | re.M)
 _FRONT = re.compile(r"\A---\s*\n(.*?)\n---\s*\n?(.*)\Z", re.DOTALL)
 
@@ -297,9 +299,10 @@ def lint_skill(name: str, files: Mapping[str, str], *, known_tools: frozenset[st
     front_lines = front.group(1).count('\n') + 2 if front else 1
     description_line = next((number for number, line in enumerate(text.split('\n'), start=1)
                              if line.strip().lower().startswith('description')), 1)
-    if not skill.description.startswith('Use '):
+    if _SAYS_WHEN.search(skill.description) is None:
         findings.append(LintFinding('SKILL.md', description_line, 'description',
-                                    'the description must start with "Use " and say when the brain should open the skill'))
+                                    'the description must say when to open the skill, for example "Builds the weekly '
+                                    'report. Use when the client asks for one."'))
     if len(skill.description) > MAX_DESCRIPTION_CHARS:
         findings.append(LintFinding('SKILL.md', description_line, 'description',
                                     f'the description is {len(skill.description)} characters; at most {MAX_DESCRIPTION_CHARS}, '

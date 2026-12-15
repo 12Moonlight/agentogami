@@ -259,7 +259,7 @@
   "admin.skills.rollBack": "Roll back to this set",
   "admin.skills.rolledBack": "Rolled back to set {revision}. It takes effect the next time the brain starts.",
   "admin.skills.editor": "Add or edit a skill",
-  "admin.skills.editorNote": "Paste the skill's SKILL.md: a name, a description that starts with \"Use \", then the steps. Check it, then save it as a version. Saving switches nothing on.",
+  "admin.skills.editorNote": "Paste the skill's SKILL.md: a name, a description that says when to use the skill, then the steps. Check it, then save it as a version. Saving switches nothing on.",
   "admin.skills.skillMd": "SKILL.md",
   "admin.skills.skillMdHint": "Frontmatter between --- lines (name, description), then the body. At most 900 words.",
   "admin.skills.filePath": "File path",

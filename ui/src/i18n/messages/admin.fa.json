@@ -259,7 +259,7 @@
   "admin.skills.rollBack": "بازگشت به این مجموعه",
   "admin.skills.rolledBack": "به مجموعهٔ {revision} بازگشت. از راه‌اندازی بعدی مغز اعمال می‌شود.",
   "admin.skills.editor": "افزودن یا ویرایش مهارت",
-  "admin.skills.editorNote": "متن SKILL.md مهارت را بچسبانید: یک نام، توضیحی که با \"Use \" شروع می‌شود، سپس گام‌ها. آن را بررسی و سپس به‌عنوان نسخه ذخیره کنید. ذخیره چیزی را روشن نمی‌کند.",
+  "admin.skills.editorNote": "متن SKILL.md مهارت را بچسبانید: یک نام، توضیحی که می‌گوید مهارت چه زمانی به کار می‌رود، سپس گام‌ها. آن را بررسی و سپس به‌عنوان نسخه ذخیره کنید. ذخیره چیزی را روشن نمی‌کند.",
   "admin.skills.skillMd": "SKILL.md",
   "admin.skills.skillMdHint": "سرآیند میان خط‌های --- (name، description)، سپس متن. حداکثر ۹۰۰ واژه.",
   "admin.skills.filePath": "مسیر فایل",

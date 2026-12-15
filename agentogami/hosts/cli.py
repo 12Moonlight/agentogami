@@ -187,6 +187,24 @@ def _parser() -> argparse.ArgumentParser:
     load.add_argument("--dry-run", action="store_true", help="check the export and say what would be embedded; send nothing")
     load.add_argument("--json", action="store_true")
     load.set_defaults(handler=_knowledge_load)
+    skill = commands.add_parser("skill", help="check a skill folder before it is added")
+    skill_commands = skill.add_subparsers(dest="skill_command", required=True)
+    skill_check = skill_commands.add_parser(
+        "check",
+        help="run every offline check of one skill folder",
+        description=(
+            "Check a skill folder in the open Agent Skills format (SKILL.md plus text files under references/, "
+            "templates/, assets/ and scripts/): the name, the front matter, the scanner and the content checks the "
+            "engine applies when a skill is added. Prints file, line and rule for each finding. Reads the folder "
+            "only; calls no model and no network. The folder's evals/ test cases are counted, never loaded."
+        ),
+    )
+    skill_check.add_argument("folder", type=Path, help="the skill's folder (it holds SKILL.md and is named as the skill)")
+    skill_check.add_argument(
+        "--tools", default=None, metavar="NAMES",
+        help="comma-separated tool names of the agent the skill is for; with it, a tool the skill names is checked")
+    skill_check.add_argument("--json", action="store_true", help="print the report as JSON instead of text")
+    skill_check.set_defaults(handler=_skill_check)
     new = commands.add_parser(
         "new",
         help="create a client project from the packaged template",
@@ -343,6 +361,19 @@ def _appliance_build(args: argparse.Namespace) -> int:
     print(f"  {'smoke: ' + made.smoke if made.smoke else 'no smoke run: no receipt.json was written'}")
     print(f"  next: send {made.out} to the client; they follow RUNBOOK.md")
     return EXIT_OK
+
+
+def _skill_check(args: argparse.Namespace) -> int:
+    from agentogami.hosts.skill_check import SkillFolderError, check_skill_folder, render_report
+
+    tools = None if args.tools is None else frozenset(name.strip() for name in args.tools.split(",") if name.strip())
+    try:
+        report = check_skill_folder(args.folder, known_tools=tools)
+    except SkillFolderError as error:
+        print(f"agentogami skill check: {error}", file=sys.stderr)
+        return EXIT_USAGE
+    print(json.dumps(report.as_dict(), indent=2, ensure_ascii=False) if args.json else render_report(report))
+    return EXIT_OK if report.ok else EXIT_FINDINGS
 
 
 def _check(args: argparse.Namespace) -> int:

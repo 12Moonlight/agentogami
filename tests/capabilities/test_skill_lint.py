@@ -157,7 +157,11 @@ def test_the_description_must_fit_the_always_visible_budget_and_say_when_to_use_
     assert lint(skill("Steps.", description=edge)).ok
     long = lint(skill("Steps.", description=edge + "x"))
     assert rules(long) == {"description"} and long.findings[0].line == 3
-    assert rules(lint(skill("Steps.", description="When the client asks for refunds."))) == {"description"}
+    # The description says when to use the skill; how it starts is the author's choice (the open format's own examples
+    # start with what the skill does: "Extracts text from PDF files. Use when ...").
+    assert rules(lint(skill("Steps.", description="The refund policy of the shop."))) == {"description"}
+    assert lint(skill("Steps.", description="Answers refund questions. Use when the client asks about a refund.")).ok
+    assert lint(skill("Steps.", description="When the client asks for refunds.")).ok
 
 
 def test_the_body_is_at_most_900_words():
