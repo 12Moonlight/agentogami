@@ -101,6 +101,7 @@ The size labels are an estimate for someone who knows the code. They are not a l
 There is one way to do each kind of task.
 
 - **A connector.** Follow [docs/ADDING-A-CONNECTION.md](docs/ADDING-A-CONNECTION.md).
+- **A skill.** A skill teaches the resident AI engineer or a built agent how to do one kind of job. It is a folder of text in the open Agent Skills format, with no engine code. Follow [docs/ADDING-A-SKILL.md](docs/ADDING-A-SKILL.md): add the folder to the shelf, run `agentogami skill check`, and bring its test cases.
 - **A capability.** A capability is a folder under `agentogami/capabilities/`. The smallest real example is `agentogami/capabilities/handoff/`. A capability has these parts:
   1. `<id>/__init__.py`, with a one-line docstring.
   2. `<id>/descriptor.py`. It holds a class with `id`, `version`, `provides`, `requires`, `config_model` (a Pydantic model for the capability's settings), `kernel_compat` and `build(ctx)`, which returns the capability's tools and its model instructions (`CapabilityDescriptor` in `agentogami/contracts.py`). The module ends with `descriptor = <the class>()`. Each tool is a `ToolSpec` with an effect class, so every call goes through dispatch like any other tool call.

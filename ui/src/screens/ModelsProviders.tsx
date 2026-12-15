@@ -162,7 +162,8 @@ function KeysPanel({ view, say, onRefreshed }: { view: ProvidersView; say: Say; 
               {card.key_suffix && <span className="mono" dir="ltr">•••• {card.key_suffix}</span>}
               {card.source === 'env' && <span>{t('models.card.fromEnv')}</span>}
             </span>
-            {owner && view.byok_allowed && card.source !== 'env' && <Button variant={connected ? 'secondary' : 'primary'}
+            {/* secondary on every card: the page's one primary is Save defaults (managed models work without any key) */}
+            {owner && view.byok_allowed && card.source !== 'env' && <Button variant="secondary"
               aria-label={`${t(connected ? 'models.card.manage' : 'models.card.connect')}: ${card.name}`}
               onClick={event => { opener.current = event.currentTarget; setOpen(card); }}>
               {t(connected ? 'models.card.manage' : 'models.card.connect')}</Button>}

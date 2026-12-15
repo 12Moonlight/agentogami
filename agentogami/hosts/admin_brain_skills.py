@@ -66,14 +66,15 @@ def refusal(status: int, code: str, sentence: str, findings: Any = ()) -> JSONRe
 
 def _name_of(skill_md: str) -> str | None:
     """The `name:` of the pasted frontmatter, or None (the checks then refuse the text with their own finding)."""
+    from agentogami.capabilities.skills.loader import front_matter
+
     front = _FRONT.match(skill_md)
     if front is None:
         return None
-    for line in front.group(1).splitlines():
-        key, _, value = line.partition(":")
-        if key.strip().lower() == "name":
-            return value.strip().strip("'\"") or None
-    return None
+    try:
+        return front_matter(front.group(1)).get("name") or None
+    except ValueError:
+        return None
 
 
 def mount_brain_skills(router: APIRouter, kernel: "Kernel", authenticator: "Authenticator", owner: Any) -> None:

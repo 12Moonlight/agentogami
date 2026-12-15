@@ -21,7 +21,7 @@ const MODELS = [
   model('anthropic:claude-haiku-4-5', 'Claude Haiku 4.5', 'llm'),
   model('ollama:qwen3-14b', 'qwen3:14b', 'llm', { context_window: 32_768, capabilities: caps({ num_ctx: true }) }),
   model('ollama:llama3.2-3b', 'llama3.2:3b', 'llm', { verified_for_brain: false, capabilities: caps({ tools: false }) }),
-  model('openrouter:baai/bge-m3', 'BAAI bge-m3', 'embedding', { dimensions: 1024 }),
+  model('openrouter:baai/bge-m3', 'BAAI bge-m3 (Multilingual)', 'embedding', { dimensions: 1024 }),
   model('openai:text-embedding-3-small', 'text-embedding-3-small', 'embedding', { dimensions: 1536 }),
   model('cohere:rerank-v3.5', 'Cohere rerank 3.5', 'rerank'),
 ];
@@ -136,6 +136,33 @@ async function host(page: Page, options: Options = {}) {
 async function noSideScroll(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 }
+
+test('at 1440 px each default shows its whole choice, and the key cards add no primary button beside Save defaults', async ({ page }) => {
+  // QA walk 2026-12-14: "Deployment default (BAAI bge-m3 (Multilingual))" was cut off, and four primary "Connect key" buttons competed
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await host(page);
+  await page.goto('/settings/models');
+  const embedding = page.getByLabel('Knowledge search uses');
+  await embedding.selectOption('');   // the walk's account: no choice of its own, so the deployment's default is named (the longest line)
+  await expect(embedding.locator('option:checked')).toHaveText('Deployment default (BAAI bge-m3 (Multilingual))');
+  for (const label of ['The designer builds and tests with', 'New agents answer with', 'Knowledge search uses']) {
+    const fits = await page.getByLabel(label).evaluate((select: HTMLSelectElement) => {
+      const style = getComputedStyle(select);
+      const probe = document.createElement('span');
+      probe.style.cssText = `position:absolute;visibility:hidden;white-space:pre;font:${style.font};letter-spacing:${style.letterSpacing}`;
+      probe.textContent = select.selectedOptions[0]?.textContent ?? '';
+      document.body.append(probe);
+      const text = probe.getBoundingClientRect().width;
+      probe.remove();
+      // the text beside the field's own padding and the native arrow (about 20 px)
+      return { text, room: select.clientWidth - parseFloat(style.paddingInlineStart) - parseFloat(style.paddingInlineEnd) - 20 };
+    });
+    expect(fits.text, `${label}: the chosen option is cut off`).toBeLessThanOrEqual(fits.room);
+  }
+  await expect(page.getByRole('button', { name: /^Connect key: / }).first()).toBeVisible();
+  await expect(page.locator('.models-provider .ui-button--primary')).toHaveCount(0);
+  await expect(page.locator('.ui-button--primary:visible')).toHaveCount(1);   // Save defaults
+});
 
 test('a saved key that can no longer be read is not counted as connected; its card says to enter it again', async ({ page }) => {
   await host(page, { view: { configured_count: 1, providers: providers('cloud').providers.map(item => item.id === 'openai' ? { ...item, key_unreadable: true } : item) } });

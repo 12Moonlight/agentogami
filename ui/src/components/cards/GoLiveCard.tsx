@@ -18,6 +18,8 @@ import { useCurrentBuild } from '../versionName';
 import { useGoLive, useGoLiveInHeader } from './useGoLive';
 import { Badge, Button, IconTile } from '../ui/primitives';
 import { useAgentLimits } from '../../hooks/useAgentLimits';
+import { useLiveSlot } from '../../hooks/useLiveSlot';
+import { LiveSlotNote } from '../LiveSlotNote';
 import './cards.css';
 import '../../chat/bidi.css';
 
@@ -43,6 +45,8 @@ export function GoLiveCard({ workspaceId, onAskTest }: { workspaceId: string; on
   const primary = useGoLiveInHeader() ? 'secondary' : 'primary';
   const build = useCurrentBuild(workspaceId);
   const limits = useAgentLimits(workspaceId);
+  // the plan's live agents all in use by other agents: said in place of Go live or Start again, which the plan would refuse
+  const slot = useLiveSlot(workspaceId);
   const history = useQuery({ queryKey: ['improvement-history', workspaceId], retry: false, enabled: improved,
     queryFn: ({ signal }) => readImprovementHistory(workspaceId, signal) });
   const designerWorking = useDesignerWorking(workspaceId);   // a hook: before any early return
@@ -135,7 +139,8 @@ export function GoLiveCard({ workspaceId, onAskTest }: { workspaceId: string; on
       <header><IconTile icon={Rocket} /><div><h3>{version('card.golive.stoppedN', 'card.golive.stoppedBare', n)}</h3>
         <p role="status" className="talk-card-meta">{t('card.golive.stoppedLine')}</p></div></header>
       {view.reason && <LiveReason view={view} />}
-      {startable && <div className="talk-card-actions"><Button variant={primary} disabled={busy} onClick={() => void action.restart(view)}>{t('live.start')}</Button></div>}
+      {startable && (slot.full ? <LiveSlotNote slot={slot} />
+        : <div className="talk-card-actions"><Button variant={primary} disabled={busy} onClick={() => void action.restart(view)}>{t('live.start')}</Button></div>)}
       {askUntested}
       {errorLine}
     </section>;
@@ -148,7 +153,8 @@ export function GoLiveCard({ workspaceId, onAskTest }: { workspaceId: string; on
       {coded && view ? <LiveRefusalNote workspaceId={workspaceId} view={view} />
         : refusedStart ? <p role="status" dir="auto" className="bidi-auto">{t('live.route.refused')}</p>
         : view?.reason && <LiveReason view={view} role={failed ? 'alert' : undefined} />}
-      {startable && view && <div className="talk-card-actions"><Button variant={primary} disabled={busy} onClick={() => void action.restart(view)}>{t('live.start')}</Button></div>}
+      {startable && view && (slot.full ? <LiveSlotNote slot={slot} />
+        : <div className="talk-card-actions"><Button variant={primary} disabled={busy} onClick={() => void action.restart(view)}>{t('live.start')}</Button></div>)}
       {askUntested}
       {errorLine}
     </section>;
@@ -198,6 +204,7 @@ export function GoLiveCard({ workspaceId, onAskTest }: { workspaceId: string; on
     {offServer && <p className="talk-card-meta">{t('review.goLiveOffBefore')}</p>}
     {managedNote}
     {refused ? <p role="status" dir="auto" className="bidi-auto">{t('live.route.refused')}</p>
+      : slot.full ? <LiveSlotNote slot={slot} />
       : <div className="talk-card-actions">
         <Button variant={primary} disabled={busy} onClick={() => void action.goLive(card)}><Rocket aria-hidden="true" strokeWidth={1.75} />
           {t(approved ? 'review.goLive' : 'card.golive.approveAndGo')}</Button>

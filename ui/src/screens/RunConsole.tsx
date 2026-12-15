@@ -9,7 +9,7 @@ import { ApiFixError, getApiAuthRevision, SessionBusyError } from '../api/client
 import type { RunResult, StartBody } from '../api/generated';
 import { QuestionRun } from '../components/QuestionRun';
 import { NativeApprovals } from '../components/NativeApprovals';
-import { RunActivity } from '../components/RunActivity';
+import { KeptTrace, RunActivity, type FinishedTrace } from '../components/RunActivity';
 import { SourceChips } from '../components/AnswerTrace';
 import type { ReactNode } from 'react';
 import { useKernelRun } from '../hooks/useKernelRun';
@@ -68,6 +68,20 @@ function WorkspaceConsole({ workspaceId, authRevision, embedded, starters = [], 
   const [submitted, setSubmitted] = useState<{ runId: string; text: string; files: string[] }>({ runId: '', text: '', files: [] });
   const [priorTurns, setPriorTurns] = useState<{ id: string; question: string; answer: string; files: string[] }[]>([]);
   const lastCompleted = useRef<{ id: string; question: string; answer: string; files: string[] } | null>(null);
+  // Each finished answer's "How it answered" as its turn ended, by run: an earlier turn keeps it once the next question is asked.
+  const traces = useRef(new Map<string, FinishedTrace>());
+  // The conversation follows its end while the person is there (as the designer's does): a new answer, its trace and "Reset chat" come
+  // into view above the message box; a person who scrolled up to read is left where they are.
+  const [box, setBox] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!box) return;
+    let atEnd = true;
+    const onScroll = () => { atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 48; };
+    box.addEventListener('scroll', onScroll, { passive: true });
+    const grown = new MutationObserver(() => { if (atEnd && box.scrollHeight > box.clientHeight) box.scrollTop = box.scrollHeight; });
+    grown.observe(box, { childList: true, subtree: true, characterData: true });
+    return () => { box.removeEventListener('scroll', onScroll); grown.disconnect(); };
+  }, [box]);
   // The names of the files each message carried (by its request key), shown under it once sent, as the public chat page does
   const fileNames = useRef(new Map<string, string[]>());
   const sentFiles = runId && submitted.runId === runId ? submitted.files : [];
@@ -255,14 +269,14 @@ function WorkspaceConsole({ workspaceId, authRevision, embedded, starters = [], 
   const examples = Array.from(new Set([t('console.starterDefault'), ...starters]));
   const name = [workspace.data?.name, workspace.data?.title].find(value => typeof value === 'string' && value.trim());
   return <section className="native-console" aria-label="Agent conversation">
-    <div className="native-console-scroll">
+    <div className="native-console-scroll" ref={setBox}>
     {intro}
     {!embedded && <header className="native-console-header"><h1 dir="auto">{typeof name === 'string' ? name : t('console.yourAgent')}</h1>
       <Link to={`/workspaces/${encodeURIComponent(workspaceId)}/operate`}>{t('console.manage')}</Link></header>}
     <div className="native-console-turns">
       {priorTurns.map(turn => <div key={turn.id} className="native-prior-turn">
         <Card aria-label="Your message"><StreamingMarkdown text={turn.question} /><SentFiles names={turn.files} /></Card>
-        <Card aria-label="Agent response"><StreamingMarkdown text={turn.answer} /></Card>
+        <Card aria-label="Agent response"><StreamingMarkdown text={turn.answer} />{traces.current.has(turn.id) && <KeptTrace trace={traces.current.get(turn.id)!} />}</Card>
       </div>)}
       {(typeof location.state?.questionReply === 'string' || sentText) && <Card aria-label="Your message">
         <StreamingMarkdown text={typeof location.state?.questionReply === 'string' ? location.state.questionReply : sentText} />
@@ -274,7 +288,7 @@ function WorkspaceConsole({ workspaceId, authRevision, embedded, starters = [], 
         <Button key={question} dir="auto" onClick={() => { setText(question); composer.current?.focus(); }}>{question}</Button>)}
         {examples.length > EXAMPLES_SHOWN && <Button variant="quiet" aria-expanded={moreExamples} onClick={() => setMoreExamples(value => !value)}>
           {moreExamples ? t('try.fewerExamples') : t('try.moreExamples')}</Button>}</div>}
-      {runId && <NativeTurn key={runId} workspaceId={workspaceId} runId={runId} onResult={observed} runParameter={embedded ? 'try_run' : 'run'} onRequestChanges={note => {
+      {runId && <NativeTurn key={runId} workspaceId={workspaceId} runId={runId} onResult={observed} onTrace={trace => traces.current.set(runId, trace)} runParameter={embedded ? 'try_run' : 'run'} onRequestChanges={note => {
         setText(current => note || current); composer.current?.focus();
       }} sessionId={sessionId} authRevision={authRevision} work={work} onTryAgain={sentText.trim() ? retryFailed : undefined} />}
       {(Boolean(runId && terminalRun === runId) || priorTurns.length > 0) && !busy && <div className="native-console-reset">
@@ -301,10 +315,10 @@ function WorkspaceConsole({ workspaceId, authRevision, embedded, starters = [], 
   </section>;
 }
 
-function NativeTurn({ workspaceId, runId, onRequestChanges, runParameter, onResult, sessionId, authRevision, work, onTryAgain }: {
+function NativeTurn({ workspaceId, runId, onRequestChanges, runParameter, onResult, onTrace, sessionId, authRevision, work, onTryAgain }: {
   workspaceId: string; runId: string; onRequestChanges: (note: string) => void; runParameter: string;
   sessionId: string; authRevision: number; work: WorkControls; onTryAgain?: () => void;
-  onResult: (result: RunResult) => void;
+  onResult: (result: RunResult) => void; onTrace?: (trace: FinishedTrace) => void;
 }) {
   const t = useText();
   const host = useHostText();
@@ -340,9 +354,10 @@ function NativeTurn({ workspaceId, runId, onRequestChanges, runParameter, onResu
   const cited = data.status === 'completed' && typeof outcome.content === 'string' ? data.citations : null;
   return <Card aria-label="Agent response" data-status={data.status}>
     {/* Live, the steps stream in above the answer; once the turn is over they become "How it answered" under it (traceSlot). */}
-    {!idle && (!outcome.terminal || view.tools.length > 0) && <RunActivity tools={view.tools} status={data.status}
+    {/* A completed answer that used no tools still gets its trace when the page saw it end ("used no tools", its time, its sources). */}
+    {!idle && (!outcome.terminal || view.tools.length > 0 || (data.status === 'completed' && view.noTools)) && <RunActivity tools={view.tools} status={data.status}
       connected={view.connection === 'open'} checking={view.checking} waiting={asking} headStartMs={view.headStartMs}
-      traceSlot={traceSlot} sourceCount={cited?.length} />}
+      traceSlot={traceSlot} sourceCount={cited?.length} noTools={view.noTools} onTrace={onTrace} />}
     {(outcome.terminal || !['admitted', 'running', 'waiting_approval'].includes(data.status))
       && <p role="status"><span>{statusWords(t, data.status, data.limit_reason, outcome.text)}</span> {outcome.saved && <SavedBadge status={data.status} />}</p>}
     <RunOutcomeNotice runId={runId} status={data.status} failure={view.failure} reason={view.failureReason} limit={data.limit_reason} onTryAgain={onTryAgain} onResumed={view.retry} />

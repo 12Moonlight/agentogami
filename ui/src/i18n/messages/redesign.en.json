@@ -380,5 +380,13 @@
   "golive.menu.get.api": "API",
   "golive.menu.get.mcp": "MCP",
   "golive.menu.get.hint": "Ready once a version is live.",
-  "golive.menu.goLiveShortN": "Go live · v{n}"
+  "golive.menu.goLiveShortN": "Go live · v{n}",
+  "golive.slot.none": "Your plan does not include live agents.",
+  "golive.slot.fullOne": "Your plan includes {n} live agent, and {name} is using it.",
+  "golive.slot.full": "Your plan includes {n} live agents, and all of them are in use: {names}.",
+  "golive.slot.how": "To put this agent live, stop another live agent first, or choose a plan with more live agents.",
+  "golive.slot.stop": "Stop {name}",
+  "golive.slot.plans": "See plans",
+  "strip.slotFull": "Ready, but your plan's live agents are in use",
+  "dock.slotFull": "Live agents in use"
 }

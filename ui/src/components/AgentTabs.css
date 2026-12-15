@@ -17,7 +17,7 @@
 /* The row clips what is outside it, so the focus ring is drawn inside the link (an outside ring would be cut at the bottom). */
 .agent-tabs a:focus-visible { outline-offset: -2px; }
 /* The chosen tab is an accent bar under its word (the bar is 3:1 or more against the page in both themes), and its word is the strong weight. */
-.agent-tabs a[aria-current="page"] { color: var(--foreground); border-block-end-color: var(--primary); font-weight: var(--weight-strong); }
+.agent-tabs a[aria-current="page"], .agent-tabs a[aria-current="true"] { color: var(--foreground); border-block-end-color: var(--primary); font-weight: var(--weight-strong); }
 /* the bold word is wider than the regular one: every tab reserves the bold width, so choosing a tab never moves the row */
 .agent-tabs a::after { content: attr(data-label); content: attr(data-label) / ""; height: 0; overflow: hidden; visibility: hidden; font-weight: var(--weight-strong); pointer-events: none; }
 .agent-tabs a { flex-direction: column; align-items: flex-start; justify-content: center; }

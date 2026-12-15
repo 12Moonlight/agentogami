@@ -11,6 +11,7 @@ import type { DayLimit } from '../api/generated';
 import { readNumbers } from '../api/conversationsClient';
 import { useLiveView } from './LivePanel';
 import { paymentNeededEvent, type PaymentNeeded } from '../api/paymentNeeded';
+import { useLiveSlot } from '../hooks/useLiveSlot';
 import { outOfCredits, usePaymentState } from '../api/paymentState';
 import { useApiAuthRevision } from '../hooks/useApiAuthRevision';
 import { isAuthFailure } from './SignInNeeded';
@@ -60,7 +61,9 @@ export function factsOf(next: AgentNext | undefined, page: { signedIn: boolean; 
   /** Today's stop at the live agent's day limit, as its staff desk said it (the live inbox read). */
   dayLimit?: DayLimit | null;
   /** When the host answered the person's Go live click in this page (it answers before `/next` is read again). */
-  deliveredAt?: number | null }): StripFacts {
+  deliveredAt?: number | null;
+  /** The plan's live agents are all in use by the account's other agents (useLiveSlot). */
+  slotFull?: boolean }): StripFacts {
   const run = next?.run ?? null;
   const terminal = run ? TERMINAL.has(run.status) : true;
   const working = Boolean(run && !terminal && !run.approval && run.status !== 'interrupted');
@@ -108,6 +111,7 @@ export function factsOf(next: AgentNext | undefined, page: { signedIn: boolean; 
     talk: serving ? live?.talk ?? null : null,
     chatUrl: serving ? live?.chat_url ?? null : null,
     teamRestart: serving && page.teamChat === 'restart_needed',
+    slotFull: !serving && Boolean(page.slotFull),
   };
 }
 
@@ -171,11 +175,15 @@ export function useStripFacts(workspaceId: string, { follow = false }: { follow?
   // (a build with a higher limit put live, or 00:00 UTC)
   const inbox = useQuery({ queryKey: ['live-inbox', revision], enabled: serving || outNow, retry: false, queryFn: ({ signal }) => liveInboxClient.read(signal),
     refetchInterval: query => query.state.data?.agents.some(agent => agent.workspace_id === workspaceId && agent.day_limit) ? DAY_LIMIT_READ_MS : false });
-  const numbers = useQuery({ queryKey: ['strip-numbers', revision, workspaceId], enabled: serving, retry: false,
+  // The same read (and cache entry) as User Chats' own numbers for this week (ConversationsStrip): when that tab reads a new conversation,
+  // this line counts it too, without a reload (QA walk 2026-12-14: the header said 0 while User Chats listed 1).
+  const numbers = useQuery({ queryKey: ['numbers', revision, workspaceId, 'this_week'], enabled: serving, retry: false,
     queryFn: ({ signal }) => readNumbers(workspaceId, 'this_week', signal) });
   const turn = useTurnFacts(workspaceId);
   // Proof round 2, bug 4: whether a live team agent's team chat needs one restart is the live view's fact (the strip says it, the card does it)
   const live = useLiveView(workspaceId, serving);
+  // the plan's live agents, from the billing status and the Agents list Studio already reads: the strip warns before a Go live it would refuse
+  const slot = useLiveSlot(workspaceId);
   useEffect(() => {
     // Only the out-of-credits code says so: a plan limit or a paused agent has its own words in the dialog, and "Add credits" would mislead.
     const seen = (event: Event) => {
@@ -208,6 +216,7 @@ export function useStripFacts(workspaceId: string, { follow = false }: { follow?
     conversations: week ? week.conversations : null,
     teamChat: live.data?.team_chat ?? null,
     deliveredAt: turn.deliveredAt,
+    slotFull: slot.full,
   });
 }
 

@@ -939,7 +939,7 @@ test('U2b before the agent is live the API and MCP cards say why, with the host\
   await expect(panel(page).getByRole('button', { name: 'Create key' })).toHaveCount(0);
 });
 
-test('U3 Stop and the public-link switch are on the Chat page card: each is one click that the host receives, the link switch behind its confirmation', async ({ page }) => {
+test('U3 Stop and the public-link switch are on the Chat page card: the host receives each, and the Stop says what it stops and asks first', async ({ page }) => {
   await liveTab(page, { view: READY }, publicLive());
   const posts: string[] = [];
   await page.route(url => /\/designer\/live\/(stop|public-link)$/.test(url.pathname), route => {
@@ -950,9 +950,35 @@ test('U3 Stop and the public-link switch are on the Chat page card: each is one 
   await card(page, 'Chat page').getByRole('button', { name: 'Turn off the public link' }).click();
   await expect.poll(() => posts).toEqual(['public-link off']);
   await expect(card(page, 'Chat page').getByRole('button', { name: 'Turn on the public link' })).toBeVisible();
-  await card(page, 'Chat page').getByRole('button', { name: 'Stop', exact: true }).click();
+  // the Stop names what it stops, and asks before the request: cancelling sends nothing
+  await card(page, 'Chat page').getByRole('button', { name: 'Stop the agent', exact: true }).click();
+  const ask = page.getByRole('dialog', { name: 'Stop the agent?' });
+  await expect(ask).toContainText('Visitors will see the agent as unavailable until you start it again.');
+  await ask.getByRole('button', { name: 'Cancel' }).click();
+  await expect(ask).toHaveCount(0);
+  await page.waitForTimeout(300);
+  expect(posts, 'cancelling the Stop sent nothing').toEqual(['public-link off']);
+  await card(page, 'Chat page').getByRole('button', { name: 'Stop the agent', exact: true }).click();
+  await ask.getByRole('button', { name: 'Stop the agent', exact: true }).click();
   await expect.poll(() => posts).toEqual(['public-link off', 'stop']);
   await expect(card(page, 'Chat page').getByRole('button', { name: 'Start again' })).toBeVisible();
+});
+
+test('U3b reached from "Stop <name>" (the plan\'s live agents are in use), the page asks the Stop confirmation once, and stops nothing by itself', async ({ page }) => {
+  await agentHost(page, { live: liveNow(publicLive()), current: { resolved: null, version: 2 } });
+  await connectRoutes(page, { view: READY });
+  const posts: string[] = [];
+  await page.route(url => /\/designer\/live\/stop$/.test(url.pathname), route => { posts.push('stop'); return route.fulfill({ json: liveNow(publicLive({ status: 'stopped', can_stop: false, can_start: true })) }); });
+  await page.goto(`/workspaces/${wid}/agent/use?stop=1`);
+  const ask = page.getByRole('dialog', { name: 'Stop the agent?' });
+  await expect(ask).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/workspaces/${wid}/agent/use$`));   // asked once: a reload does not ask again
+  await page.waitForTimeout(300);
+  expect(posts).toEqual([]);
+  await ask.getByRole('button', { name: 'Cancel' }).click();
+  await expect(ask).toHaveCount(0);
+  await page.waitForTimeout(300);
+  expect(posts, 'cancelling sent nothing').toEqual([]);
 });
 
 test('U4 the side column keeps the limits (the daily spending limit too) and links the guides on GitHub, and says what a self-hosted install changes', async ({ page }) => {

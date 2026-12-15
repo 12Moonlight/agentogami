@@ -55,7 +55,12 @@ test(' the live panel shows the chat page, the snippet and (Advanced) where the 
   await expect(panel).toContainText('/srv/golive/home/ws1/secrets/identity_secret');
   await expect(panel).toContainText('3 knowledge passages loaded.');
   await expect(page.getByText('Packaging your agent and recording its receipt')).toHaveCount(0);   // the old note is replaced
-  await panel.getByRole('button', { name: 'Stop' }).click();
+  // the Stop says what it stops and asks first (QA walk 2026-12-14): cancelling sends nothing
+  await panel.getByRole('button', { name: 'Stop the agent', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Stop the agent?' }).getByRole('button', { name: 'Cancel' }).click();
+  expect(server.posts).toHaveLength(0);
+  await panel.getByRole('button', { name: 'Stop the agent', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Stop the agent?' }).getByRole('button', { name: 'Stop the agent', exact: true }).click();
   await expect(panel.getByRole('status')).toContainText('Stopped');
   expect(server.posts).toHaveLength(1);
   expect(server.posts[0].path).toBe('/stop');
@@ -280,7 +285,7 @@ for (const language of ['en', 'fa'] as const) {
       const reload = async () => { await page.reload(); await setTheme(); };      // a reload drops the attribute: the dark shots must be dark
       await setTheme();
       const panel = page.getByRole('region', { name: 'Your live agent' });
-      await expect(panel.getByRole('button', { name: fa ? 'توقف' : 'Stop', exact: true })).toBeVisible();
+      await expect(panel.getByRole('button', { name: fa ? 'توقف دستیار' : 'Stop the agent', exact: true })).toBeVisible();
       await expect(panel.getByRole('button', { name: fa ? 'راه‌اندازی دوباره' : 'Start again', exact: true })).toHaveCount(0);
       // Cancel sends nothing
       await panel.getByRole('button', { name: word.open, exact: true }).click();

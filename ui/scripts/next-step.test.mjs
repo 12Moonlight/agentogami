@@ -383,3 +383,15 @@ test('beside the header, the strip says the state only: it offers no second go-l
     assert.deepEqual(besideHeader(step), step, JSON.stringify(facts));
   }
 });
+
+test('the plan\'s live agents all in use: the strip says so in place of "Ready to go live" and never offers Go live or Start again', () => {
+  for (const over of [{ built: built() }, { built: built({ test: { ...test0, state: 'running', done: 12, total: 40 } }) },
+    { built: built({ clicked: true, canGoLive: false }), live: serving({ status: 'stopped', canStart: true }) }]) {
+    const full = nextStep({ ...base, ...over, slotFull: true });
+    assert.equal(full.action?.label.key, 'dock.slotFull', JSON.stringify(over));
+    if (!over.live) assert.equal(full.happening?.key, 'strip.slotFull');
+    assert.notEqual(nextStep({ ...base, ...over }).action?.label.key, 'dock.slotFull');
+  }
+  // a newer version beside the live one needs no new live slot
+  assert.equal(nextStep({ ...base, built: built({ version: 3 }), live: serving({ current: false, version: 2 }), slotFull: true }).row, 11);
+});

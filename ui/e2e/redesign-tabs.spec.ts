@@ -49,7 +49,14 @@ test('the try card opens the try console on its own page, which is not a tab', a
   await expect(page.getByRole('heading', { name: 'Try & runs', level: 2 })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Message your agent' })).toHaveCount(1);
   await expect(row(page).getByRole('link')).toHaveText(['Talk to Brain', 'Use your agent', 'User Chats', 'Settings']);
-  await expect(row(page).getByRole('link', { name: 'Talk to Brain' })).toHaveAttribute('aria-current', 'page');   // the try belongs to Talk to Brain
+  // The try belongs to Talk to Brain: that tab stays marked as the section (aria-current="true"), never as this page, and the breadcrumb says
+  // where the person is, Talk to Brain › Try & runs, with a way back (QA walk 2026-12-14: "Talk to Brain" looked like the open page).
+  await expect(row(page).getByRole('link', { name: 'Talk to Brain' })).toHaveAttribute('aria-current', 'true');
+  await expect(row(page).locator('[aria-current="page"]')).toHaveCount(0);
+  const crumbs = page.getByRole('navigation', { name: 'Breadcrumb', exact: true });
+  await expect(crumbs.getByRole('listitem')).toHaveText(['Agents', 'Returns helper', 'Talk to Brain', 'Try & runs']);
+  await expect(crumbs.getByRole('link', { name: 'Talk to Brain', exact: true })).toHaveAttribute('href', `${root}design`);
+  await expect(crumbs.locator('[aria-current="page"]')).toHaveText('Try & runs');
   expect(state.posts).toEqual([]);
 });
 

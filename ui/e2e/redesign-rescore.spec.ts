@@ -94,6 +94,31 @@ test('item 2: the strip says the host\'s unhappy count, the same number the Conv
   expect(state.posts).toEqual([]);
 });
 
+// QA walk 2026-12-14, bug 3: the header said "0 conversations this week" while User Chats listed the visitor's new one, until a reload.
+test('the header\'s count of this week\'s conversations follows User Chats: a new conversation there is counted at once', async ({ page }) => {
+  const state = await journeyHost(page, 'live');
+  let count = 0;
+  await page.route(url => url.pathname.startsWith(`/api/workspaces/${WS}/conversations`), route => {
+    const path = new URL(route.request().url()).pathname.slice(`/api/workspaces/${WS}/conversations`.length);
+    const numbers = numbersOf({ conversations: count, answered: count, unhappy: 0, negative: 0, thumbs_down: 0, said_no: 0 });
+    if (path === '/numbers') return route.fulfill({ json: { period: 'this_week', first_day: numbers.first_day, last_day: numbers.last_day, live: ok, numbers, credits: null, pays_in: 'currency', raised_waiting: 0 } });
+    if (path === '' || path === '/') return route.fulfill({ json: { items: count ? [row('visitor-1', 'Do you deliver on Sundays?')] : [], next_cursor: null, live: ok, test: ok } });
+    return route.fulfill({ status: 404, json: { detail: 'none' } });
+  });
+  await open(page, state, 'live');
+  const line = strip(page).locator('.status-strip-line');
+  await expect(line).toContainText('0 conversations this week');
+  count = 1;   // a visitor chats on the public page meanwhile
+  await page.getByRole('navigation', { name: 'Agent tabs', exact: true }).getByRole('link', { name: 'User Chats' }).click();
+  await expect(page.getByText('Do you deliver on Sundays?').first()).toBeVisible();
+  await expect(line).toContainText('1 conversation this week');
+  if (process.env.SHOT_DIR) {
+    mkdirSync(process.env.SHOT_DIR, { recursive: true });
+    await page.screenshot({ path: join(process.env.SHOT_DIR, 'user-chats-header-count-1440-light.png') });
+  }
+  expect(state.posts).toEqual([]);
+});
+
 // Item 3: a name is never translated.
 test('item 3: in Persian an agent named "Reads …" keeps its name and its letter; only the unnamed placeholder is translated', async ({ page }) => {
   const name = 'Reads incoming support requests and drafts one reply for each';

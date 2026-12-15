@@ -91,7 +91,8 @@ test(' saved starters are shown, clearing all of them sends an empty list, and a
   await form.getByRole('button', { name: 'Save and restart' }).click();
   await expect.poll(() => server.posts.length).toBe(1);
   expect(server.posts[0].body.starters).toEqual([]);
-  await panel.getByRole('button', { name: 'Stop' }).click();
+  await panel.getByRole('button', { name: 'Stop the agent', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Stop the agent?' }).getByRole('button', { name: 'Stop the agent', exact: true }).click();
   await panel.getByRole('button', { name: 'Start again' }).click();
   expect(server.posts.map(post => post.path)).toEqual(['/start', '/stop', '/start']);
   expect('starters' in server.posts[2].body).toBe(false);

@@ -97,4 +97,7 @@ export const billingClient = {
     }
   },
   status: (signal?: AbortSignal) => billingRequest<AccountStatus>('/status', send('GET', undefined, signal)),
+  /** How many agents the host lets this account have live (`null`: never limited), by the same check it makes at Go live. A host without
+   * the route answers 404 (a BillingError): Studio then knows no limit. */
+  liveSlots: (signal?: AbortSignal) => billingRequest<{ allowed: number | null }>('/live-slots', send('GET', undefined, signal)),
 };

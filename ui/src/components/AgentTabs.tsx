@@ -12,7 +12,9 @@ const english = { lang: 'en', dir: 'ltr' } as const;
  * a keyboard Tab brings the link it lands on fully into view). The current tab is brought to the middle of the row, and shows an accent bar.
  * Every tab is still a link, so nothing about reaching a tab changed. Logical properties only: in Persian the first tab is at the
  * right and "start" is the right edge. */
-export function AgentTabs({ items: all, current }: { items: readonly AgentTab[]; current: string }) {
+/** `section`: the tab whose own page is open (the try page belongs to Talk to Brain): it keeps its accent bar as the current section
+ * (aria-current="true"), while the breadcrumb names the page. */
+export function AgentTabs({ items: all, current, section }: { items: readonly AgentTab[]; current: string; section?: string }) {
   const t = useText();
   const items = all.filter(item => !item.more);
   const more = all.filter(item => item.more);
@@ -38,13 +40,13 @@ export function AgentTabs({ items: all, current }: { items: readonly AgentTab[];
     return () => { observer?.disconnect(); window.removeEventListener('resize', measure); };
   }, [measure]);
   useEffect(() => {
-    const show = () => row.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    const show = () => row.current?.querySelector<HTMLElement>('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
     show();
     // The web font changes the tabs' widths once it arrives: bring the current tab into view again, or it can end up a few pixels short.
     let gone = false;
     document.fonts?.ready.then(() => { if (!gone) show(); });
     return () => { gone = true; };
-  }, [current, edges.more]);   // again when the step buttons appear (they narrow the row)
+  }, [current, section, edges.more]);   // again when the step buttons appear (they narrow the row)
   function step(toward: 'start' | 'end') {
     const element = row.current;
     if (!element) return;
@@ -59,7 +61,7 @@ export function AgentTabs({ items: all, current }: { items: readonly AgentTab[];
       onClick={() => step('start')}><ChevronLeft strokeWidth={1.75} /></button>
     <div className="agent-tabs" ref={row} onScroll={measure}
       onFocus={event => event.target.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })}>{items.map(item =>
-      <Link key={item.key} to={item.href} aria-current={current === item.key ? 'page' : undefined} data-label={item.label}
+      <Link key={item.key} to={item.href} aria-current={current === item.key ? 'page' : section === item.key ? 'true' : undefined} data-label={item.label}
         {...(item.advanced ? english : {})}>{item.label}</Link>)}</div>
     <button type="button" tabIndex={-1} aria-hidden="true" title={t('agent.tabsLater')} className="agent-tabs-step agent-tabs-step--end" disabled={!edges.end}
       onClick={() => step('end')}><ChevronRight strokeWidth={1.75} /></button>
