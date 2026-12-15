@@ -1,5 +1,7 @@
 # Your first agent: from a clone to an answer
 
+Who this is for: Python developers who want to see the engine run their own tool · 5 minutes to read, about 10 to follow
+
 Five steps: install, create a project, write one tool, serve it, chat with it. You need Python 3.12, an Anthropic API
 key, and Docker (or a Postgres 16 database with pgvector of your own).
 
@@ -134,6 +136,7 @@ agent> {"km":10,"miles":6.21}
 
 ## Next
 
+- Put it in front of people: [USE-YOUR-AGENT.md](USE-YOUR-AGENT.md).
 - Check the project as CI does: `agentogami check --env dev`.
 - Choose another model or provider: [PROVIDERS.md](PROVIDERS.md).
 - Tools, approvals and MCP servers: [MCP-AND-TOOLS.md](MCP-AND-TOOLS.md).

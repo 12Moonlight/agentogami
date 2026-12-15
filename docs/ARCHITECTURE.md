@@ -1,4 +1,6 @@
-# Agentogami Architecture & Governance Invariants
+# Architecture and governance invariants
+
+Who this is for: contributors and reviewers who need the map of the system · 7 minutes
 
 Agentogami separates **conversational agent engineering** (handled by the resident Brain in [`clients/brain/`](../clients/brain)) from **deterministic runtime governance** (enforced by [`agentogami/kernel/`](../agentogami/kernel) and [`agentogami/hosts/`](../agentogami/hosts)).
 
@@ -49,7 +51,7 @@ flowchart TB
 
 ---
 
-## Write Approval & Idempotent Execution Lifecycle
+## Write approval and idempotent execution lifecycle
 
 ```mermaid
 sequenceDiagram
@@ -74,7 +76,7 @@ sequenceDiagram
 
 ---
 
-## Helpers (Delegation)
+## Helpers (delegation)
 
 A helper is a child run that the parent starts with the `delegate` tool. [How an Agent Works Here](HOW-AN-AGENT-WORKS.md) shows where this sits in a turn. This section gives the rules.
 
@@ -103,9 +105,9 @@ A helper is a child run that the parent starts with the `delegate` tool. [How an
 
 ---
 
-## Enforced Package Boundaries (`.importlinter`)
+## Enforced package boundaries (`.importlinter`)
 
-[`.importlinter`](../.importlinter) checks 22 architectural contracts across all 1,065+ modules on every CI run:
+[`.importlinter`](../.importlinter) checks 22 architectural contracts on every CI run:
 
 1. **`agentogami.contracts` & `agentogami.api`:** Versioned leaf contracts (goldens + semver checks in `tests/contracts/`). Imports zero runtime internals, zero web frameworks, and zero provider SDKs.
 2. **`agentogami.kernel`:** Composes `AgentSpec` + `DeploySpec` on PydanticAI (`compose`), fits context (`context`), admits and routes model requests (`gateway`), classifies and authorizes tools (`dispatch`, `policy`, `budget`), and persists state (`state`, `events`). **Only `agentogami.kernel.gateway` may import provider SDKs (`anthropic`, `openai`, `google`).**
@@ -115,7 +117,7 @@ A helper is a child run that the parent starts with the `delegate` tool. [How an
 
 ---
 
-## The 12 Core Engineering Invariants
+## The 12 core engineering invariants
 
 1. **Gates are set only by verified human HTTP events:** Neither a model, a tool, an MCP client, nor a helper can mark its own work confirmed or approved.
 2. **The Brain never writes machine truth:** Build status, self-test pass rates, live status, and token spend are recorded by the engine from what actually ran.
@@ -128,4 +130,10 @@ A helper is a child run that the parent starts with the `delegate` tool. [How an
 9. **Agents are configuration + domain tools:** Never fork the engine for a use case; presets and `agent.yaml` define behavior.
 10. **Versioned public contracts:** Additive fields carry defaults; breaking wire/contract changes fail `tests/test_contract_semver.py`.
 11. **Every default traces to [REFERENCE-PARAMETERS.md](REFERENCE-PARAMETERS.md):** Labeled `OBSERVED`, `PROPOSED`, or `NET-NEW` and verified by `tests/test_config_conformance.py`.
-12. **Forward-only migrations:** Single linear Alembic head (`0065`), no `downgrade` scripts, backward-compatible additive DDL for zero-downtime rollbacks.
+12. **Forward-only migrations:** A single linear Alembic head (check with `alembic heads`), no `downgrade` scripts, backward-compatible additive DDL for zero-downtime rollbacks.
+
+## Next
+
+- [How an agent works here](HOW-AN-AGENT-WORKS.md): one turn, step by step.
+- [Reference parameters](REFERENCE-PARAMETERS.md): every default and limit.
+- [CONTRIBUTING.md](../CONTRIBUTING.md): how to change the code under these rules.

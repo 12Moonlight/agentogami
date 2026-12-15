@@ -2,18 +2,27 @@
 
 Thank you for contributing to Agentogami! Small, focused pull requests backed by offline tests are the fastest to review and merge.
 
-## Ways to Contribute
+> ### Your first contribution in 15 minutes
+>
+> 1. **Run it.** Follow the [Quickstart](docs/QUICKSTART.md), or [your first agent](docs/FIRST-AGENT.md) from the command line.
+> 2. **Pick a task.** Open the [good first issues](https://github.com/agentogami/agentogami/issues?q=is%3Aopen+label%3A%22good+first+issue%22) and comment on one, so two people do not do the same work.
+> 3. **Run the tests of what you change.** After the setup in [step 2](#2-run-the-tests): `.venv/bin/python -m pytest tests/<the folder or file you changed> -q`.
+> 4. **Open a pull request** against `dev`. The [checklist](#pull-request-checklist) says what to run first.
+>
+> Not sure where to start? Ask in [Discussions](https://github.com/agentogami/agentogami/discussions).
+
+## Ways to contribute
 
 - **Report a bug:** Open an Issue describing your setup, exact reproduction steps, expected vs. actual behavior, and logs (with all keys/secrets redacted).
 - **Propose an enhancement:** Open an Issue explaining the use case first so we can align on design before you invest time coding.
 - **Submit a fix or feature:** Comment on the Issue you are tackling and open a pull request against `dev`, our integration branch (`main` holds releases).
 - **Report a security issue:** Never post security vulnerabilities in public Issues—follow [SECURITY.md](SECURITY.md).
 
-## Local Setup
+## Local setup
 
 Step 2 below sets up the tests. The same steps, with the Studio build, are in [docs/QUICKSTART.md](docs/QUICKSTART.md). Tests require a PostgreSQL 16 database with `pgvector` whose database name ends in `_test`.
 
-## From Clone to Pull Request, in Five Steps
+## From clone to pull request, in five steps
 
 Follow these steps in order. Steps 1 and 2 get a working copy. Steps 3 and 4 find a task and say how to build it. Step 5 says how to measure an agent.
 
@@ -124,7 +133,7 @@ It runs the agent's own `evals/` folder, if there is one, and the conformance su
 
 The graded test, which scores an agent's answers with a calibrated judge, runs only inside the resident designer today. A command a developer can run for it is tracked in the roadmap, as [issue 105](https://github.com/agentogami/agentogami/issues/105).
 
-## Pull Request Checklist
+## Pull request checklist
 
 1. Branch from `dev` in your fork.
 2. Read [AGENTS.md](AGENTS.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before modifying kernel, gateway, dispatch, or host code.
@@ -141,10 +150,10 @@ The graded test, which scores an agent's answers with a calibrated judge, runs o
 5. Dependencies: Pin exact versions in `pyproject.toml`; use permissive licenses only (MIT, BSD, Apache-2.0, MPL—no GPL/LGPL/AGPL packages).
 6. Code from other projects: never copy code under GPL, LGPL or AGPL. Code you port from a permissive project gets one `# Ported from <repo>@<commit> <path>:<symbol>` comment where it starts (add "with changes" if you changed it), keeps its license header, and its repository is listed once in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-## License of Contributions
+## License of contributions
 
 By submitting a contribution, you agree that your contribution is licensed under the [Apache License 2.0](LICENSE) (per Section 5 of the license) and that you have the right to submit it. Any code adapted from another open-source project must carry a `# Ported from <repo>@<commit> <path>:<symbol>` comment, retain its license header, and include its notice in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-## Code of Conduct
+## Code of conduct
 
 Please read and follow our [Code of Conduct](CODE_OF_CONDUCT.md).

@@ -1,5 +1,7 @@
 # How an agent works here
 
+Who this is for: developers who know agent loops in another framework · 16 minutes
+
 This guide follows one conversation turn through the engine. It then answers the questions a developer asks next: what the model sees, what a helper is, what happens while a run waits, and who may approve a write.
 
 It is written for a reader who already knows how an agent loop works in another framework. Paths are from the repository root. Each statement names the file that implements it, and section 6 names the test that proves each guarantee.
@@ -190,3 +192,9 @@ Staff can also save a rule that approves matching calls by code, inside the admi
 | One writer per table. Kernel code writes a table only from the package that owns it. | `agentogami/kernel/state/writers.py` | `tests/kernel/state/test_state_single_writer.py`, `tests/kernel/state/test_state_writer_map_lint.py` |
 
 A developer's own agent can run the conformance suite that ships in the package against its own composition with `agentogami test` (`agentogami/hosts/test.py`). `CONTRIBUTING.md` says how.
+
+## Next
+
+- [Architecture](ARCHITECTURE.md): the packages, the chokepoints and the twelve rules.
+- [Governed tools and MCP](MCP-AND-TOOLS.md): write a tool and an approval.
+- [Reference parameters](REFERENCE-PARAMETERS.md): every default and limit.

@@ -1,4 +1,6 @@
-# Self-Hosting & Single-Container Agent Appliances
+# Self-hosting
+
+Who this is for: people who run Agentogami on their own server · 12 minutes
 
 Agentogami supports two self-hosting topologies:
 
@@ -7,7 +9,7 @@ Agentogami supports two self-hosting topologies:
 
 ---
 
-## 1. Running the Full Platform in Production
+## 1. Running the full platform in production
 
 **Docker version.** On Docker Engine 25 or later a served agent starts faster, because its health checks are probed every second while it starts. Older engines work as before, with the longer wait: the Go live deployer reads its Docker server's version and uses the faster checks only from 25 on.
 
@@ -32,7 +34,7 @@ Internet / Tailscale / Corporate VPN
    └──────────────────────┘   └──────────────────────────┘
 ```
 
-### Production Hardening Checklist
+### Production hardening checklist
 
 | Setting | Recommended Value | Why |
 |---|---|---|
@@ -147,7 +149,7 @@ a Go live or Stop that someone asks for meanwhile waits in the queue and runs wh
 
 ---
 
-## 2. Packaging a Built Agent as a Single-Container Appliance
+## 2. Packaging a built agent as a single-container appliance
 
 Once an agent passes its golden self-test in Studio, export its bundle from Studio (**Settings → Export / Download package**) or assemble an agent folder (`agent.yaml`, `tools/`, `knowledge/`) and build it with [`deploy/appliance/Dockerfile`](../deploy/appliance/Dockerfile).
 
@@ -156,3 +158,9 @@ See the complete appliance operator runbook in [`deploy/appliance/README.md`](..
 - Automatic knowledge vector loading on first boot
 - Issuing and rotating `ak_` bearer keys for `/v1/chat/completions` and `/mcp`
 - Built-in owner console (`/console`) for switching model providers or rotating API keys without rebuilding the image
+
+## Next
+
+- [Use your agent](USE-YOUR-AGENT.md): addresses, keys and limits for the chat page, widget, API and MCP.
+- [Model providers](PROVIDERS.md): choose and configure models.
+- [Reference parameters](REFERENCE-PARAMETERS.md): every limit and default.

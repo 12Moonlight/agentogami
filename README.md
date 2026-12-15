@@ -2,25 +2,34 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/lockup-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/lockup-light.svg">
-    <img alt="Agentogami" src="docs/assets/lockup-light.svg" height="54">
+    <img alt="Agentogami" src="docs/assets/lockup-light.svg" height="56">
   </picture>
 </p>
 
+<h3 align="center">An AI engineer that designs, tests and ships your governed AI agent.</h3>
+
 <p align="center">
-  <strong>Fold an idea into a governed AI agent.</strong><br>
-  A resident AI engineer designs, tests, and ships your agent in conversation — on a deterministic kernel where every model call, tool call, secret, and human approval is governed by construction.
+  Tell it what you need. It interviews you, builds the agent, tests it, and puts it live.<br>
+  Every model call, tool call, secret and approval runs under rules that code enforces.
 </p>
 
 <p align="center">
-  <a href="https://github.com/agentogami/agentogami/actions/workflows/ci.yml"><img src="https://github.com/agentogami/agentogami/actions/workflows/ci.yml/badge.svg" alt="CI Status"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="Apache 2.0 License"></a>
-  <a href="docs/MCP-AND-TOOLS.md"><img src="https://img.shields.io/badge/MCP-Streamable_HTTP-04CCC8.svg" alt="MCP Compatible"></a>
-  <a href="docs/ARCHITECTURE.md"><img src="https://img.shields.io/badge/Offline_Tests-25%2C700%2B-31D189.svg" alt="25,700+ Offline Tests"></a>
-  <a href="https://agentogami.com"><img src="https://img.shields.io/badge/Website-agentogami.com-8667DB.svg" alt="agentogami.com"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-4F46E5.svg" alt="Apache 2.0 license"></a>
+  <a href="https://github.com/agentogami/agentogami/actions/workflows/ci.yml"><img src="https://github.com/agentogami/agentogami/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <img src="https://img.shields.io/badge/python-3.12%2B-4F46E5.svg" alt="Python 3.12 or newer">
+  <a href="docs/MCP-AND-TOOLS.md"><img src="https://img.shields.io/badge/MCP-Streamable_HTTP-C026D3.svg" alt="MCP"></a>
+  <a href="https://agentogami.com"><img src="https://img.shields.io/badge/website-agentogami.com-4F46E5.svg" alt="agentogami.com"></a>
 </p>
 
 <p align="center">
-  <strong>English</strong> ·
+  <a href="docs/README.md"><b>Docs</b></a> ·
+  <a href="docs/QUICKSTART.md"><b>Quickstart</b></a> ·
+  <a href="docs/SELF-HOSTING.md"><b>Self-hosting</b></a> ·
+  <a href="CONTRIBUTING.md"><b>Contributing</b></a>
+</p>
+
+<p align="center">
+  <b>English</b> ·
   <a href="docs/i18n/README.zh-CN.md">简体中文</a> ·
   <a href="docs/i18n/README.ja.md">日本語</a> ·
   <a href="docs/i18n/README.ko.md">한국어</a> ·
@@ -31,146 +40,136 @@
 
 ---
 
-## See Agentogami Studio in Action
+## What is Agentogami
+
+Agentogami is a platform for building AI agents that a business can trust.
+
+You do not wire nodes or write an agent loop. You talk to **the brain**, a resident AI engineer. It asks about your business, designs the agent, builds it, runs a self-test, and shows you the result. When you are happy, you go live with one click.
+
+Under the brain sits a **governed kernel**, built on [PydanticAI](https://ai.pydantic.dev/). It is the same for every agent:
+
+- Every model call goes through one **gateway** that checks budgets and owns retries.
+- Every tool call goes through **dispatch**, which checks permissions and records the call.
+- A write action runs only after a **person approves** the exact arguments.
+- Secrets are references. Prompts, logs and exports never hold their values.
+
+The brain can design the agent. It cannot approve its own work.
+
+## See it
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/studio-design-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="docs/assets/studio-design-light.png">
-    <img alt="Agentogami Studio — Conversational design, 9/9 golden self-tests passed, and one-click Go Live approval" src="docs/assets/studio-design-dark.png" width="100%">
-  </picture>
+  <img src="docs/assets/screenshots/studio-designer.png" alt="Studio: designing an agent in conversation with the brain" width="100%">
+  <br><sub><b>The designer.</b> You describe the job in plain words. The brain asks questions, builds the agent and shows its self-test.</sub>
 </p>
 
-<details>
-<summary><strong>View Live Agent Delivery Channels (Chat Page, Website Widget, OpenAI API &amp; MCP)</strong></summary>
-<br>
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/studio-live-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="docs/assets/studio-live-light.png">
-    <img alt="Agentogami Studio — Live agent delivery channels and package export" src="docs/assets/studio-live-dark.png" width="100%">
-  </picture>
+  <img src="docs/assets/screenshots/studio-use-your-agent.png" alt="Studio: the ways to use a live agent" width="100%">
+  <br><sub><b>Use your agent.</b> Share the chat page, add the widget to your website, or copy the API and MCP address.</sub>
 </p>
-</details>
 
----
+<p align="center">
+  <img src="docs/assets/screenshots/public-chat.png" alt="The public chat page of a live agent" width="100%">
+  <br><sub><b>The chat page.</b> What your customers see. No account is needed.</sub>
+</p>
 
-## Why Agentogami — How It Is Different
+## Quickstart
 
-Origami starts from one uncut square sheet: every form comes from deliberate, inspectable folds. Most AI tools force a bad trade-off between **fragile drag-and-drop node graphs** and **ungoverned code agents**. Agentogami solves both:
-
-| Capability | Drag-and-Drop Node Builders *(Dify / Langflow / n8n)* | DIY Agent Frameworks *(Raw SDKs)* | **Agentogami** |
-|---|---|---|---|
-| **How you build** | Wire 30–50 brittle nodes & JSON mappers by hand | Write boilerplate orchestration & UI from scratch | **Brief a resident AI engineer (*the Brain*) in plain words**; it interviews you, writes typed tools, and outputs `agent.yaml` |
-| **Pre-launch testing** | Manual chat spot-checks | DIY eval scripts | **Built-in golden self-tests & calibrated judge** scored against your quality bar before go-live |
-| **Write safety** | Prompt instructions or basic webhooks | Custom middleware per app | **SHA-256 hash-bound human approvals** in Dispatch; models & MCP callers can never self-approve |
-| **Secrets & keys** | Often visible in node configs or logs | `.env` sprawl | **Vault references (`{secret: name}`)** everywhere — prompts, specs, logs, and exports never hold raw values |
-| **Cost & retry control** | Hidden SDK retries & surprise bills | Per-SDK configuration | **Single-chokepoint Model Gateway** (`max_retries=0` on SDKs, pre-call budget holds, deterministic fallback) |
-| **Delivery channels** | Proprietary API or iframe | Build your own server | **OpenAI-compatible `/v1` + Streamable HTTP `/mcp` + Web Chat + Widget + Single-Container Appliance** |
-
----
-
-## Architecture at a Glance
-
-```mermaid
-flowchart LR
-    UI["Studio UI · /v1 API · /mcp"] --> HOST["HTTP & Worker Host"]
-    HOST --> BRAIN["The Brain (Designs & Tests Agents)"]
-    HOST --> AGENT["Live Business Agents (agent.yaml + tools/)"]
-    BRAIN --> KERNEL
-    AGENT --> KERNEL
-    subgraph KERNEL["Governed Kernel (PydanticAI — Never Forked)"]
-        GW["Model Gateway\n(Budget Holds · Retries · Cache)"]
-        DP["Tool Dispatch\n(Scopes · SHA-256 Human Approvals · Idempotency)"]
-    end
-    GW --> LLM["Anthropic · OpenAI · OpenRouter · Gemini · Ollama"]
-    DP --> CAP["pgvector + BM25 RAG · OCR · Isolated Docker Sandbox"]
-    KERNEL --> PG[("PostgreSQL 16 + pgvector\n(One Writer per Table)")]
-```
-
----
-
-## 2-Minute Quickstart (Docker Compose)
+You need Docker and one model key. [OpenRouter](https://openrouter.ai) works with a single key. For other setups, see the [Quickstart](docs/QUICKSTART.md).
 
 ```bash
-git clone https://github.com/agentogami/agentogami.git
-cd agentogami
+git clone https://github.com/agentogami/agentogami.git && cd agentogami
 cp .env.example .env
-```
-
-Choose **either** a single OpenRouter key **or** direct provider keys in `.env`:
-
-- **Single-Key Mode (Fastest):** Set `AGENTOGAMI_DEPLOY_DIR=./clients/brain/deploy/presets/openrouter` and `OPENROUTER_API_KEY=sk-or-...`
-- **Direct Provider Mode:** Keep `AGENTOGAMI_ENV=prod` and set `ANTHROPIC_API_KEY=sk-ant-...` *(plus optional `OPENAI_API_KEY` and `OPENROUTER_API_KEY`)*
-
-Start PostgreSQL (`pgvector`), migrations, OCR, the Brain, and Studio:
-
-```bash
+# In .env, set AGENTOGAMI_DEPLOY_DIR=./clients/brain/deploy/presets/openrouter
+# and OPENROUTER_API_KEY=<your key>
 docker compose up --build -d
 ```
 
-Open **http://127.0.0.1:8080** and sign in with `STUDIO_ACCESS_TOKEN` (default `agm-local-dev-token`).
+Open <http://127.0.0.1:8080> and sign in with `STUDIO_ACCESS_TOKEN` from `.env` (default `agm-local-dev-token`). Change this token before you share the server.
 
-> **Want isolated container code execution for the Brain?** Pre-pull the pinned Python digest and layer [`docker-compose.sandbox.yml`](docker-compose.sandbox.yml) — see [docs/QUICKSTART.md](docs/QUICKSTART.md).
+Prefer code to conversation? [Your first agent](docs/FIRST-AGENT.md) builds one from the command line in five steps.
 
----
+## How it works
 
-## Plug Any Agent Into Claude Code, Claude Desktop & Cursor (MCP)
+```mermaid
+flowchart LR
+    you(["You"]) --> brain["The brain<br/>designs with you"]
+    brain --> build["Build"]
+    build --> test["Self-test"]
+    test --> live["Go live<br/>(you decide)"]
+    live --> chat["Chat page"]
+    live --> widget["Website widget"]
+    live --> api["OpenAI-style API"]
+    live --> mcp["MCP"]
 
-Every live Agentogami agent with `mcp: true` exposes a governed **Streamable HTTP MCP server** at `POST /mcp` (`ask`, `get_run`, `agent://card`) alongside its OpenAI-compatible `/v1/chat/completions` endpoint — and MCP callers can **never** bypass human write approvals:
+    subgraph kernel["Governed kernel"]
+        direction LR
+        gw["Gateway<br/>models, budgets, retries"]
+        dp["Dispatch<br/>tools, scopes, approvals"]
+        db[("PostgreSQL<br/>one writer per table")]
+    end
+    brain -.-> kernel
+    live -.-> kernel
 
-```bash
-# Claude Code CLI
-claude mcp add --transport http my-agent https://your-agent.example.com/mcp \
-  --header "Authorization: Bearer ${AGENT_API_KEY}"
+    classDef action fill:#EEF2FF,stroke:#4F46E5,color:#1E1B4B
+    classDef brainNode fill:#FDF4FF,stroke:#C026D3,color:#4A044E
+    classDef core fill:#F8FAFC,stroke:#94A3B8,color:#0F172A
+    class build,test,live,chat,widget,api,mcp,you action
+    class brain brainNode
+    class gw,dp,db core
 ```
 
-```json
-// Cursor (.cursor/mcp.json) or VS Code (.vscode/mcp.json)
-{
-  "mcpServers": {
-    "my-agent": {
-      "url": "https://your-agent.example.com/mcp",
-      "headers": { "Authorization": "Bearer YOUR_AGENT_API_KEY" }
-    }
-  }
-}
-```
+The design in more detail is in [Architecture](docs/ARCHITECTURE.md) and [How an agent works here](docs/HOW-AN-AGENT-WORKS.md).
 
----
+## What you get
 
-## Runnable Examples (`examples/`)
-
-| Example | Profile | What It Demonstrates |
+| | | |
 |---|---|---|
-| [`examples/rag_docs_support/`](examples/rag_docs_support) | `assist` | Citation-grounded policy/docs support agent with structured human handoff escalation. |
-| [`examples/sql_readonly_analyst/`](examples/sql_readonly_analyst) | `assist` | Governed read-only SQL revenue analyst enforcing single-statement `SELECT`/`WITH` and row caps. |
-| [`examples/refund_approval_desk/`](examples/refund_approval_desk) | `act` | Instant order lookups paired with **SHA-256 hash-bound human supervisor approval** + idempotent refund execution. |
-| [`examples/assist_minimal/`](examples/assist_minimal) | `assist` | Minimal 20-line read-only agent & typed `@tool` contract. |
-| [`examples/approved_action/`](examples/approved_action) | `act` | Minimal reconcilable write tool with `not_requester: true` approval separation. |
+| **Governed tools and approvals**<br>Writes need a person's approval for the exact arguments. A changed argument voids it. | **Self-test before go live**<br>The designer tests the agent and shows you a report. You decide when to go live. | **Knowledge from your site and files**<br>Your website pages and documents (PDF, Word, text) become searchable knowledge with sources. |
+| **Four ways to reach it**<br>A shareable chat page, a website widget, an OpenAI-style API and an MCP server. | **Any model, through one gateway**<br>Anthropic, OpenAI, OpenRouter, Gemini or a local model such as Ollama. See [Providers](docs/PROVIDERS.md). | **Self-host or use the cloud**<br>Run the whole stack with Docker Compose, ship one agent as a single container, or use the hosted version at [agentogami.com](https://agentogami.com). See [Self-hosting](docs/SELF-HOSTING.md). |
+| **Skills, in the open format**<br>Teach an agent a job with a folder of text (the Agent Skills format). Each skill is scanned, pinned by its hash and loaded only when needed. A skill never grants a tool or a permission. | | |
 
----
+## Use your agent
+
+A live agent speaks the OpenAI chat format. Any OpenAI client works:
+
+```python
+import os
+from openai import OpenAI
+
+client = OpenAI(base_url="https://<your-host>/agents/<agent-slug>/v1", api_key=os.environ["AGENTOGAMI_API_KEY"])
+reply = client.chat.completions.create(model="agent", messages=[{"role": "user", "content": "Where is my order 4417?"}])
+print(reply.choices[0].message.content)
+```
+
+Studio shows the exact address and makes the key. The chat page, the widget, MCP, limits and errors are in [Use your agent](docs/USE-YOUR-AGENT.md).
+
+## Examples
+
+Five small agents you can read and run are in [`examples/`](examples). Start with [`assist_minimal`](examples/assist_minimal), a read-only agent in a few lines, or [`refund_approval_desk`](examples/refund_approval_desk), where a refund waits for a person to approve it.
 
 ## Documentation
 
-- **[Quickstart & Offline Developer Setup](docs/QUICKSTART.md)** — 1-key OpenRouter, Docker sandbox, and running the 25,700+ offline test suite for \$0.
-- **[Model Providers & Local Ollama](docs/PROVIDERS.md)** — Anthropic, OpenAI, OpenRouter, Gemini, local Ollama/vLLM, AWS Bedrock Mantle, and Azure AI Foundry.
-- **[Writing Governed Tools & MCP Integration](docs/MCP-AND-TOOLS.md)** — `@tool(ToolSpec(...))`, hash-bound write approvals, MCP, and OpenAI SDK usage.
-- **[Self-Hosting & Single-Container Appliances](docs/SELF-HOSTING.md)** — Production hardening and packaging an agent with [`deploy/appliance/`](deploy/appliance/README.md).
-- **[Architecture & 12 Safety Invariants](docs/ARCHITECTURE.md)** — Kernel boundaries, sequence diagrams, and single-writer state.
-- **[How an Agent Works Here](docs/HOW-AN-AGENT-WORKS.md)** — One turn step by step, the context layers, helpers, waiting runs, approvals, and the test behind each guarantee.
-- **[Normative Reference Parameters](docs/REFERENCE-PARAMETERS.md)** — Provenance of every timeout, retry, and limit in the codebase.
+The full list, grouped by what you want to do, is in the [documentation home](docs/README.md).
 
----
+| Start here | Run it | Understand it |
+|---|---|---|
+| [Quickstart](docs/QUICKSTART.md) | [Self-hosting](docs/SELF-HOSTING.md) | [How an agent works](docs/HOW-AN-AGENT-WORKS.md) |
+| [Your first agent](docs/FIRST-AGENT.md) | [Model providers](docs/PROVIDERS.md) | [Architecture](docs/ARCHITECTURE.md) |
+| [Use your agent](docs/USE-YOUR-AGENT.md) | [Tools and MCP](docs/MCP-AND-TOOLS.md) | [Reference parameters](docs/REFERENCE-PARAMETERS.md) |
+| | [Adding a connection](docs/ADDING-A-CONNECTION.md) | [Changelog](CHANGELOG.md) |
+| | [Adding a skill](docs/ADDING-A-SKILL.md) | |
 
-## Contributing & Community
+## Contributing
 
-Contributions are welcome — from new connectors and example agents to **Studio UI translations** (`ui/src/i18n/messages/`, with full RTL support already built in!).
+Contributions are welcome: connectors, skills, example agents, Studio translations and fixes. Read [CONTRIBUTING.md](CONTRIBUTING.md) for a first contribution in 15 minutes, and [AGENTS.md](AGENTS.md) for the rules every change follows. Look for [good first issues](https://github.com/agentogami/agentogami/issues?q=is%3Aopen+label%3A%22good+first+issue%22), or ask in [Discussions](https://github.com/agentogami/agentogami/discussions).
 
-- Read [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [SECURITY.md](SECURITY.md).
-- Browse open [`good first issue`](https://github.com/agentogami/agentogami/labels/good%20first%20issue) tickets or start a thread in [GitHub Discussions](https://github.com/agentogami/agentogami/discussions).
+Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Security
+
+Please report a vulnerability privately, not in a public issue. See [SECURITY.md](SECURITY.md).
 
 ## License
 
-Licensed under the [Apache License 2.0](LICENSE) (see also [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
+[Apache License 2.0](LICENSE). See also [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 "Agentogami" and the Agentogami origami marks are trademarks of Alex Mofidi and are not granted under the Apache-2.0 license.

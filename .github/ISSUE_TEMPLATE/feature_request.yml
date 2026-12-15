@@ -1,19 +1,31 @@
-name: Feature / Connector / Translation
-description: Propose an enhancement, new capability/connector example, or Studio UI locale translation
+name: Feature request
+description: Suggest an idea or an improvement
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the idea. Tell us the problem first. We can then find the smallest good answer together.
+        To ask for a connection to an outside system, use the connector request. For a Studio translation, use this form and name the language.
   - type: textarea
     id: problem
     attributes:
-      label: Use Case / Motivation
-      description: What problem does this solve for self-hosted or agent developers?
+      label: What problem do you want to solve?
+      description: Who is stuck, and on what? A real situation helps most.
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
-      label: Proposed Design
-      description: How does this fit within Agentogami's governed gateway/dispatch/approval architecture?
+      label: What would you like to happen?
+      description: Your idea in a few sentences. If it touches tools, approvals, budgets or secrets, say how it fits the governed design.
     validations:
-      required: true
+      required: false
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Other ways you thought of
+      description: Anything you tried or considered.
+    validations:
+      required: false

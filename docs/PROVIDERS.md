@@ -1,4 +1,6 @@
-# Model Providers & Local Models
+# Model providers and local models
+
+Who this is for: people choosing or changing the models behind an agent · 13 minutes
 
 Every model request in Agentogami goes through one **Gateway** ([`agentogami/kernel/gateway/`](../agentogami/kernel/gateway)):
 
@@ -8,7 +10,7 @@ Every model request in Agentogami goes through one **Gateway** ([`agentogami/ker
 
 ---
 
-## 1. Anthropic (Native `anthropic` Wire)
+## 1. Anthropic (native `anthropic` wire)
 
 Supports adaptive thinking, effort levels (`low`, `medium`, `high`), and 1-hour prompt-cache markers:
 
@@ -39,7 +41,7 @@ providers:
 
 ---
 
-## 2. OpenAI & Compatible Gateways (`openai` Wire)
+## 2. OpenAI and compatible gateways (`openai` wire)
 
 ```yaml
 providers:
@@ -58,7 +60,7 @@ providers:
 
 ---
 
-## 3. Single-Key OpenRouter Setup (Brain + Delivered Agents + Embeddings)
+## 3. Single-key OpenRouter setup (brain, delivered agents and embeddings)
 
 OpenRouter exposes both an Anthropic-compatible endpoint (`https://openrouter.ai/api`) and an OpenAI-compatible chat/embeddings endpoint (`https://openrouter.ai/api/v1`).
 
@@ -66,7 +68,7 @@ To run Studio, the Brain, the self-test judge, and RAG embeddings on **one** Ope
 
 ---
 
-## 4. Google Gemini (OpenAI-Compatible Endpoint or Native Adapter)
+## 4. Google Gemini (OpenAI-compatible endpoint or native adapter)
 
 ```yaml
 providers:
@@ -85,7 +87,7 @@ providers:
 
 ---
 
-## 5. Free Local Models — Ollama, vLLM & LM Studio
+## 5. Free local models: Ollama, vLLM and LM Studio
 
 > **Recommendation:** Local open-weight models (`qwen3:32b`, `llama3.3:70b`, `gemma3:27b`) work well for **delivered business agents** (`assist` and `act` profiles — FAQ support, read-only SQL analysts, approval-gated actions). For **the Brain** itself (`operator` profile, which writes Python tools, authors evaluation suites, and computes structured spec diffs), use a frontier model (Claude Opus/Sonnet 4.6 or GPT-5.4 directly or via OpenRouter).
 
@@ -143,7 +145,7 @@ models:
   main: { model: "local:qwen3-32b-64k", max_output_tokens: 2048 }
 ```
 
-### Example: RAG Docs Support with Ollama Qwen3 8B
+### Example: RAG docs support with Ollama Qwen3 8B
 
 This walkthrough runs [`examples/rag_docs_support`](../examples/rag_docs_support) against a local Ollama server (`qwen3:8b`) through the real Agentogami host and PostgreSQL runtime.
 
@@ -210,7 +212,7 @@ models:
   main: { model: "local:qwen3-8b", max_output_tokens: 2048 }
 ```
 
-#### 3. Validate, Migrate, Run, and Inspect
+#### 3. Validate, migrate, run and inspect
 
 All host-side database connections below target Windows/host port **`5433`** (forwarding to container port `5432`). Note that `agentogami check` reads from the current working directory (`examples/rag_docs_support`), while `agentogami migrate`, `python -m agentogami.hosts`, and `agentogami inspect` can run from the repository root using `AGENTOGAMI_CLIENT_ROOT`. Environment variables set in Terminal 1 do not automatically propagate to Terminal 2: use the exact same `AGENTOGAMI_SECRET_RAG_DOCS_API_TOKEN` value in both terminals, and replace the local-only example token below with your own random local-only token when reproducing the experiment.
 
@@ -310,7 +312,7 @@ curl -sS "http://127.0.0.1:8000/api/runs/<run_id>" \
 .venv/bin/agentogami inspect <run_id> --env dev --json
 ```
 
-#### 4. Hardware, Context Settings, and Observed Allocation
+#### 4. Hardware, context settings and observed allocation
 
 - **Machine:** Windows 11, 16 GB RAM, NVIDIA RTX 3050 Laptop (4 GB VRAM), Ollama `0.40.21` (`llamacpp` runner).
 - **Agentogami configuration:** `server: ollama`, `wire: openai`, declared/validated `window: 64000`, `max_output: 2048`, `models.main.max_output_tokens: 2048` (`active_time_s: 120.0` per run in `agent.yaml`). The build measured here attached `options.num_ctx: 64000` in `extra_body` on each request; Ollama's OpenAI-compatible endpoint ignores that field, so it set nothing (current builds no longer send it).
@@ -339,7 +341,7 @@ Tested once per scenario against [`examples/rag_docs_support/tools.py`](../examp
 - **Overall expected-tool success rate across all attempted requests:** **3 / 5 (60.0%)** (counting Scenario 1's `active_time` timeout before any tool invocation as unsuccessful).
 - **Citation inclusion among completed policy-lookup requests:** **2 / 3** included the matching document ID (`(DOC-102)` in Scenario 3, `[DOC-103]` in Scenario 4; Scenario 2 omitted `DOC-101`).
 
-#### 6. Sample Size and Limitations
+#### 6. Sample size and limitations
 
 This is a **small benchmark of one model (`qwen3:8b`, aliased as `qwen3-8b`) on one machine** (5 single-turn prompts, 1 run each):
 
@@ -349,7 +351,7 @@ This is a **small benchmark of one model (`qwen3:8b`, aliased as `qwen3-8b`) on 
 
 ---
 
-## 6. Regional Enterprise Routes — AWS Bedrock Mantle & Azure AI Foundry
+## 6. Regional enterprise routes: AWS Bedrock Mantle and Azure AI Foundry
 
 For data-residency deployments where customer traffic must stay inside a single cloud region without modifying the tested `agent.yaml` spec hash, Agentogami supports direct regional Anthropic routes ([`agentogami/kernel/gateway/provider_routes.py`](../agentogami/kernel/gateway/provider_routes.py)):
 

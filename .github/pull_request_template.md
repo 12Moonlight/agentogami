@@ -1,24 +1,17 @@
-<!-- Short enough to read on a phone. Title: `<type>(<area>): <what is true now>`. Delete a section only where it says so. -->
+<!-- Thank you for the pull request. Keep it short: a few lines per section is enough. Title: `<type>(<area>): <what is true now>`, for example `fix(hosts): refuse a key in the query string`. -->
 
-## Request
-<!-- The ask in its own words: quote the client or the owner. Link the Issue (`Closes #n`). -->
+## What and why
+<!-- What changes, and what problem it solves. Link the issue, for example `Closes #123`. -->
 
-## What a person sees now
-<!-- What a person now sees, or what now behaves differently. -->
+## How you checked it
+<!-- The tests you ran, by name, and their result. For a change in Studio, say that you looked at the real page. Say what you did not check. -->
 
-## What the code did before
-<!-- What you checked first, with `path:symbol`, before changing it. -->
+- [ ] I wrote a test that fails without this change (a bug fix needs one).
+- [ ] A guard, permission or approval change has a test for the attack, not only the happy path.
+- [ ] Tests stay offline and I did not delete, skip or weaken a test.
 
-## Checked
-<!-- The focused tests by name and their result line; "looked at the real page" for a browser change; "Not checked: ..." for what was not run, and why. -->
-
-## Migration and settings
-<!-- "none", or the migration, the setting (also in `ops/DEVOPS-REQUESTS.md`), the new dependency, copied code (its `THIRD_PARTY_NOTICES.md` entry), a change to the PR gate. -->
-
-## What's new for clients
-<!-- One line, or "nothing a client sees". -->
+## Anything a reviewer should know
+<!-- A migration, a new setting, a new dependency (pinned, with a permissive licence), code ported from another project (its `THIRD_PARTY_NOTICES.md` entry), or a change to a public contract. Write "nothing" if none. -->
 
 ## Screenshots
-<!-- Only for a change a person sees: before and after, in English, in Persian and at phone width (`browser-tests`, "Pictures for the pull request"). Delete this section for a backend-only change. -->
-
-<!-- End the description with the attribution line your session gives you. -->
+<!-- Only for a change people see in Studio or on a chat page: before and after. Delete this section for a change with no screen. -->

@@ -1,4 +1,6 @@
-# Writing Governed Tools & Connecting via MCP
+# Governed tools and MCP
+
+Who this is for: developers who write tools for an agent, or connect an agent to Claude, Cursor or VS Code · 5 minutes
 
 Agentogami treats **tools** and **delivery channels** as governed contracts:
 
@@ -7,11 +9,11 @@ Agentogami treats **tools** and **delivery channels** as governed contracts:
 
 ---
 
-## Part 1 — Writing Governed Domain Tools (`agentogami.api`)
+## Part 1: Write governed tools (`agentogami.api`)
 
 Tools never receive raw unvalidated LLM JSON. Dispatch validates inputs against your Pydantic `input_model`, checks `scopes` and `approval` policy, and passes an `AuthorizedAction` to your function.
 
-### A Read-Only Tool (`EffectClass.READ`, `approval=NEVER`)
+### A read-only tool (`EffectClass.READ`, `approval=NEVER`)
 
 ```python
 from pydantic import BaseModel
@@ -39,7 +41,7 @@ async def lookup_order(action: AuthorizedAction, ctx: ToolContext) -> ToolOutcom
     )
 ```
 
-### An Approval-Gated Reconcilable Write Tool (`EffectClass.WRITE_RECONCILABLE`, `approval=ALWAYS`)
+### An approval-gated reconcilable write tool (`EffectClass.WRITE_RECONCILABLE`, `approval=ALWAYS`)
 
 Write tools declare:
 - **`resolve_resource`**: canonical target identifier for audit & locking.
@@ -107,7 +109,7 @@ See runnable examples in [`examples/`](../examples).
 
 ---
 
-## Part 2 — Connect Any Live Agent to Claude, Cursor & VS Code (MCP)
+## Part 2: Connect a live agent to Claude, Cursor and VS Code (MCP)
 
 When an agent is delivered with `mcp: true` ([`agentogami/hosts/delivery_mcp.py`](../agentogami/hosts/delivery_mcp.py)), the host mounts a stateless **Streamable HTTP MCP server** at `POST /mcp` alongside `/v1`:
 
@@ -139,7 +141,7 @@ claude mcp add --transport http my-support-agent https://your-agent.example.com/
 }
 ```
 
-### OpenAI Python / TypeScript SDK (`/v1/chat/completions`)
+### OpenAI Python and TypeScript SDKs (`/v1/chat/completions`)
 
 Every delivered customer agent also speaks the standard OpenAI Chat Completions wire:
 
@@ -158,3 +160,9 @@ resp = client.chat.completions.create(
 )
 print(resp.choices[0].message.content)
 ```
+
+## Next
+
+- [Use your agent](USE-YOUR-AGENT.md): keys, limits and errors for the API and MCP, and the chat page and widget.
+- [Adding a connection](ADDING-A-CONNECTION.md): teach the designer a new outside system.
+- [How an agent works here](HOW-AN-AGENT-WORKS.md): where dispatch and approvals sit in a turn.

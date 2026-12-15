@@ -1,0 +1,51 @@
+name: Connector request
+description: Ask for a ready connection to an outside system
+title: "[Connector]: "
+labels: ["connector"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A ready connection lets the designer connect an agent to a system with one sign-in or one key.
+        It is one small data file. To write it yourself, follow [Adding a connection](https://github.com/agentogami/agentogami/blob/main/docs/ADDING-A-CONNECTION.md).
+  - type: input
+    id: system
+    attributes:
+      label: Which system?
+      description: Its name and a link to its website.
+      placeholder: "Example Bookings, https://example.com"
+    validations:
+      required: true
+  - type: textarea
+    id: job
+    attributes:
+      label: What should an agent do with it?
+      description: For example "list free times and book a meeting". Say which actions only read and which change something.
+    validations:
+      required: true
+  - type: input
+    id: docs
+    attributes:
+      label: Link to the system's API documentation
+    validations:
+      required: false
+  - type: dropdown
+    id: signin
+    attributes:
+      label: How do people sign in to its API?
+      options:
+        - A key or token that they paste
+        - A sign-in page (OAuth)
+        - I do not know
+    validations:
+      required: false
+  - type: dropdown
+    id: contribute
+    attributes:
+      label: Would you like to write it?
+      options:
+        - "Yes, I will open a pull request"
+        - "Yes, with some help"
+        - "No, I only need it"
+    validations:
+      required: false

@@ -1,5 +1,7 @@
 # Adding a ready connection
 
+Who this is for: contributors who add a system the designer can connect to · 13 minutes to read, longer to test
+
 A person building an agent says "it should book into my Calendly". If Agentogami already knows that system, the designer
 looks it up, opens one card with a **Sign in** button (or a field for one key), and the person never types an address or
 reads an API document. That knowledge is a **ready connection**: one small YAML file per system in
@@ -308,3 +310,8 @@ Read tools, and why each only reads:
 Personal data:
 - create_booking: takes the booked person's name and email address.
 ```
+
+## Next
+
+- Ready to send it? Read [CONTRIBUTING.md](../CONTRIBUTING.md) for the pull request steps.
+- See how an agent uses its tools: [Governed tools and MCP](MCP-AND-TOOLS.md).

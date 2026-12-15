@@ -1,4 +1,8 @@
-# REFERENCE-PARAMETERS — THE parameter table
+# Reference parameters
+
+Who this is for: contributors and operators who need to know why a default, limit or timeout has its value · a table to search, not to read through
+
+Every default in the code has a row here: its value, a label (`OBSERVED`, `PROPOSED` or `NET-NEW`) and the reason. `tests/test_config_conformance.py` checks that the code and this table agree. Use your browser's search to find a setting.
 
 > **Status: NORMATIVE.** This table **supersedes A's `04b-reference-parameters.md`** (frozen original preserved at `_sources/A-04b-reference-parameters.md`). It is the KB adaptation of `9-final-comprehensive-comparison/08-canonical-kernel-and-parameters.md` §5 — the corrected merge of A's 04b with the CONF-12 OBSERVED/PROPOSED split, verified 2026-07-03 (`9-final-comprehensive-comparison/_verify/verdict-ledger.md`). Every row has **exactly one normative default** and **exactly one status label**. On any conflict with other KB prose, per-card defaults blocks, or the frozen A-04b, **this table wins**.
 >
@@ -1731,3 +1735,9 @@ server sends is untrusted text that goes into the model's tool list.
 | Steps for finding a key (`connections.MAX_STEPS`) | **5** | **NET-NEW** | plain steps a person follows on the card; more means the entry explains too much |
 | The note for the agent (`connections.MAX_NOTE_CHARS`) | **600** characters | **NET-NEW** | about five lines: what the system is for and how its tools fit together |
 | Other names of one system (`connections.MAX_ALSO_CALLED`) | **12** | **NET-NEW** | the vendor's domain, a product name or two and the plain words people use |
+
+## Next
+
+- [Architecture](ARCHITECTURE.md): the rules these numbers serve.
+- [Use your agent](USE-YOUR-AGENT.md): the limits a caller meets.
+- [CONTRIBUTING.md](../CONTRIBUTING.md): add a default and its row together.

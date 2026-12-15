@@ -1,10 +1,12 @@
-# Quickstart Guide
+# Quickstart
+
+Who this is for: anyone who wants Agentogami on their own machine · 3 minutes to read, about 2 minutes to run
 
 Get **Agentogami Studio**, the resident **Brain**, **PostgreSQL (`pgvector`)**, and **OCR** running locally in under two minutes, or set up an offline Python + TypeScript development workspace.
 
 ---
 
-## Option 1 — Single-Key Quickstart via OpenRouter (Fastest)
+## Option 1: One key through OpenRouter (fastest)
 
 If you have an [OpenRouter](https://openrouter.ai) API key, you can run the entire platform (Claude Opus / Sonnet for the Brain, GPT-5.4 fallback, and `baai/bge-m3` 1024-dim knowledge embeddings) with **one key**:
 
@@ -31,7 +33,7 @@ Open **http://127.0.0.1:8080** and sign in with `STUDIO_ACCESS_TOKEN` from `.env
 
 ---
 
-## Option 2 — Direct Anthropic + OpenAI Keys (Default `prod` Preset)
+## Option 2: Direct Anthropic and OpenAI keys (default `prod` preset)
 
 Keep `AGENTOGAMI_ENV=prod` in `.env` and add your direct provider keys:
 
@@ -48,7 +50,7 @@ docker compose up --build -d
 
 ---
 
-## Option 3 — Enable Isolated Sibling-Container Code Sandbox
+## Option 3: Isolated code sandbox
 
 By default, [`docker-compose.yml`](../docker-compose.yml) runs `app` as an unprivileged user (`uid 10001`) **without** mounting `/var/run/docker.sock`.
 
@@ -65,7 +67,7 @@ DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) \
 
 ---
 
-## Option 4 — Local Developer Setup & 100% Offline Test Suite
+## Option 4: Developer setup and the offline test suite
 
 Agentogami's test suite blocks all non-loopback network traffic (`tests/conftest.py`) and uses deterministic scripted model fakes, so you can develop and run tests **completely offline with \$0 in API spend**.
 
@@ -74,7 +76,7 @@ Agentogami's test suite blocks all non-loopback network traffic (`tests/conftest
 - **Node.js 20+ / 22+** (for Studio `ui/`)
 - **PostgreSQL 16 with `pgvector`** (required for `@pytest.mark.postgres` state & RAG tests)
 
-### Install & Verify
+### Install and verify
 
 ```bash
 # 1. Start a disposable local pgvector test database (optional if you already run Postgres 16 + pgvector)
@@ -107,7 +109,7 @@ npm --prefix ui run build
 npm --prefix ui run check:design-system
 ```
 
-### Validate & Run an Example Agent via CLI
+### Validate an example agent from the command line
 
 ```bash
 # Static validation of an example agent spec against its deployment config
@@ -117,10 +119,10 @@ cd examples/assist_minimal
 
 ---
 
-## Next Steps
+## Next
 
-- [Your First Agent: `agentogami new`, `dev` and `run`](FIRST-AGENT.md)
-- [Model Providers & Local Ollama Setup](PROVIDERS.md)
-- [Writing Governed Tools & Connecting Claude / Cursor via MCP](MCP-AND-TOOLS.md)
-- [Deploying Single-Container Agent Appliances](SELF-HOSTING.md)
-- [Architecture & Governance Invariants](ARCHITECTURE.md)
+- [Your first agent](FIRST-AGENT.md): `agentogami new`, `dev` and `run`.
+- [Use your agent](USE-YOUR-AGENT.md): the chat page, the widget, the API and MCP.
+- [Model providers](PROVIDERS.md): other models, and local models with Ollama.
+- [Self-hosting](SELF-HOSTING.md): production settings and single-container appliances.
+- [Architecture](ARCHITECTURE.md): the rules the design keeps.
