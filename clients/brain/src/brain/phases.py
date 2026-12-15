@@ -637,13 +637,13 @@ def _published_fact(name, version_id, sha256, built_for=None, committed=None):
 # missing chat page and "published as an API" in proof round 1). Platform words only; the playbooks are unchanged.
 GO_LIVE_DOORS = (" A team agent's chat page is its team chat in Studio (Talk to your agent), which only people signed in to the client's"
                  " account open; a customer agent's public chat page and website chat box turn on with Go live when the Go live card"
-                 " said so, and otherwise stay off until the client presses Turn on the public link (Settings › Where people reach it)."
+                 " said so, and otherwise stay off until the client presses Turn on the public link (on the Use your agent tab)."
                  # the documents a live chat takes (hosts/widget_uploads.py), a fact for the same reason: asked for a public agent whose
                  # visitors attach a file, the designer could not verify that the chat takes one, and proposed no build
                  # ...and on with Go live when the approved build says its visitors attach documents (hosts/golive.py `_resolve_uploads`)
                  " That chat page and chat box take a visitor's documents (PDF, Word or text): on with Go live when the build the client"
                  " approved says the people chatting attach documents, otherwise off until the client chooses who may attach, under"
-                 " Documents from visitors (Settings › Where people reach it), where the client's choice always wins; a team chat takes"
+                 " Documents from visitors (on the Use your agent tab), where the client's choice always wins; a team chat takes"
                  " its team's.")
 
 

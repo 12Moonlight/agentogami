@@ -148,6 +148,7 @@ export function LivePanel({ workspaceId, onAsk, part }: { workspaceId: string; o
     try {
       const next = await action();
       if (next) cache.setQueryData(['golive', revision, workspaceId], next);
+      void cache.invalidateQueries({ queryKey: ['connect', revision, workspaceId] });   // the API and MCP cards follow a start or a stop at once
       return true;
     } catch (reason) {
       setError(liveErrorLine(reason, t('live.error')));

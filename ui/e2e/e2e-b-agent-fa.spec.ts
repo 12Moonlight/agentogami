@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openAgentTab } from './agent-tabs';
 import { PHONE, persian, shot } from './e2e-b-lib';
 import { NOW, host, token, wid } from './e2e-b-agent-host';
+import { liveNow } from './agent-page-fixtures';
 import { viewStorageKey } from '../src/store/viewKey';
 
 // M6 part B (05.57): the Agent page in Persian. Studio's own words (tabs, headings, cards, the blueprint's fixed host sentences)
@@ -179,6 +180,7 @@ test('M6b Persian Quality tab: Persian words, host lines as written, a raw hash 
 test('M6b Persian Versions tab: the live design, the version history and the way back, in Persian', async ({ page }) => {
   await persian(page);
   const errors = await host(page);
+  await page.route(url => url.pathname === `/api/workspaces/${wid}/designer/live`, route => route.fulfill({ json: liveNow() }));   // "live" is said only while the agent is live
   await page.goto(`/workspaces/${wid}/agent/versions`);
   await expect(page.getByText('طراحی فعال', { exact: true })).toBeVisible();
   await expect(page.getByText('نسخهٔ ۲ · فعال')).toBeVisible();
@@ -301,6 +303,7 @@ test('M6b Advanced\'s menu and titles are Persian; the bodies of Files and Activ
 
 test('M6b English is exactly what it was: tabs, headings, blueprint words, report card', async ({ page }) => {
   const errors = await host(page, { connection: 'needs_you' });
+  await page.route(url => url.pathname === `/api/workspaces/${wid}/designer/live`, route => route.fulfill({ json: liveNow() }));   // "live" is said only while the agent is live
   await page.goto(`/workspaces/${wid}/agent/design`);
   // slice 3: the blueprint and the review panel are Advanced's; this part reads them there, the Quality tab below in Simple view
   await page.evaluate(key => localStorage.setItem(key, 'advanced'), viewStorageKey(token));

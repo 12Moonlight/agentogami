@@ -786,6 +786,25 @@ test(' Agent unsure: the list says what it is and how many answers, a row says h
   expect(seen.errors).toEqual([]);
 });
 
+test(' the detail never says "handed to a person" for a chat the records say was answered by the agent; a recorded hand-off keeps the word', async ({ page }) => {
+  const solved = row('s-ok', 'Are you open on Sunday?', { source: 'live', channel: 'widget', outcome: 'answered', turns: 1 });
+  const handed = row('s-ho', 'I want a person', { source: 'live', channel: 'widget', outcome: 'handed_off', turns: 1 });
+  const estimate = { confidence: 'high', resolved: 'handed_off', sentiment: 'neutral' } as const;
+  const transcripts = { 's-ok': conversation('s-ok', [turn(1, { answer: 'Open from 10 to 2. Call 555-0142.', agent_estimate: estimate })], { source: 'live', channel: 'widget' }),
+    's-ho': conversation('s-ho', [turn(1, { answer: 'A person will help you.', agent_estimate: estimate })], { source: 'live', channel: 'widget' }) };
+  await host(page, { list: () => ({ json: listOf([solved, handed], { live: okState, signals: true }) }),
+    detail: (_source: string, id: string) => ({ json: detailOf(transcripts[id as keyof typeof transcripts]) }) });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(url);
+  await rowOf(page, 'Are you open on Sunday').click();
+  const pane = detailPane(page);
+  await expect(rowOf(page, 'Are you open on Sunday')).toContainText('Solved by the agent');
+  await expect(pane).toContainText('confidence high · customer seemed neutral');
+  await expect(pane).not.toContainText('handed to a person');
+  await rowOf(page, 'I want a person').click();
+  await expect(detailPane(page)).toContainText('confidence high · handed to a person · customer seemed neutral');
+});
+
 test(' a gap is not a zero: an agent without estimates, and one that cannot say, are told apart from an empty list', async ({ page }) => {
   let mode: 'off' | 'unknown' | 'none' = 'off';
   await host(page, { list: query => ({ json: query.get('signal') !== 'unsure' ? listOf([A], { live: okState, signals: true })

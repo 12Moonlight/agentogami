@@ -85,6 +85,7 @@ function ChatCard({ workspaceId, view, onHow }: { workspaceId: string; view: Liv
     setBusy(true); setError('');
     try {
       cache.setQueryData(['golive', revision, workspaceId], await call());
+      void cache.invalidateQueries({ queryKey: ['connect', revision, workspaceId] });   // the API and MCP cards follow a start or a stop at once
       void cache.invalidateQueries({ queryKey: ['agent-home'] });   // the Agents list says which agents are live (the plan's live slots)
     }
     catch (reason) {

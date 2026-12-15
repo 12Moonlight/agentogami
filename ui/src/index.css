@@ -519,6 +519,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
   @media (max-width: 25rem) { .shell-phone-nav > a, .shell-phone-nav > button { flex-direction: column; gap: .125rem; padding-block: .125rem; font-size: var(--text-xs); line-height: 1.2; } }
   /* Typing: while a message box has the focus the bottom bar steps aside, so the conversation keeps the room (the keyboard takes enough).
      Only the text box decides this (spec 05.25): focus on the Chat | Work toggle or Send must not move the dock, or a tap on it lands on nothing. */
+  /* The Inbox tab keeps its word: the count is a badge on the icon's corner, so it takes no room from the label (stacked under the icon it
+     squeezed the word to no height). */
+  .shell-phone-nav > a { position: relative; }
+  .shell-phone-nav .shell-link-label { flex-shrink: 0; }
+  .shell-phone-nav > a .ui-badge { position: absolute; top: .0625rem; inset-inline-start: calc(50% + .25rem); margin: 0; padding: 0 .3125rem; min-width: 1.125rem; justify-content: center; font-size: var(--text-xs); line-height: 1.125rem; }
   .app-shell:has(.studio-composer-input:focus, .native-console-composer textarea:focus) .shell-phone-nav { display: none; }
   .app-shell:has(.studio-composer-input:focus, .native-console-composer textarea:focus) .shell-body { margin-bottom: 0; }
   .ui-toast { bottom: calc(4.5rem + env(safe-area-inset-bottom)); }   /* P78: clears the bottom bar */

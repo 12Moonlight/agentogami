@@ -370,6 +370,27 @@ test('M6a the card makes the agent and sends its brief before the list of agents
   } finally { await held?.abort().catch(() => undefined); }
 });
 
+// Walk of the live product: the phone bar's Inbox tab showed only its count ("8"); the word was squeezed to nothing. Now the word shows
+// and the count is a badge on the icon, so the bar keeps its height.
+for (const width of [390, 360]) test(`the phone bar's Inbox tab shows its label with the count as a badge at ${width} px`, async ({ page }) => {
+  await host(page);
+  await page.setViewportSize({ width, height: 800 });
+  await page.goto('/');
+  const bar = page.getByRole('navigation', { name: 'Phone navigation' });
+  const tab = bar.locator('a[href="/inbox"]');
+  const word = tab.locator('.shell-link-label');
+  await expect(word).toHaveText('Inbox');
+  const wordBox = (await word.boundingBox())!;
+  expect(wordBox.height, 'the label has room (it was squeezed to no height)').toBeGreaterThanOrEqual(10);
+  const badge = tab.locator('.ui-badge');
+  await expect(badge).toHaveText('3');
+  const badgeBox = (await badge.boundingBox())!;
+  const tabBox = (await tab.boundingBox())!;
+  expect(badgeBox.y + badgeBox.height <= wordBox.y + 1 || badgeBox.x >= wordBox.x + wordBox.width || badgeBox.x + badgeBox.width <= wordBox.x, 'the badge does not sit on the word').toBe(true);
+  expect(badgeBox.x >= tabBox.x && badgeBox.x + badgeBox.width <= tabBox.x + tabBox.width, 'the badge stays inside its tab').toBe(true);
+  expect((await bar.boundingBox())!.height).toBeLessThanOrEqual(56);
+});
+
 // D21: on a phone the header, the breadcrumb and the bottom bar took a third of the screen.
 test('M6a on a phone the shell gives the screen back to the page', async ({ page }) => {
   const errors = await host(page);

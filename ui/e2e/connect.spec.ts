@@ -964,6 +964,23 @@ test('U3 Stop and the public-link switch are on the Chat page card: the host rec
   await expect(card(page, 'Chat page').getByRole('button', { name: 'Start again' })).toBeVisible();
 });
 
+test('U3c once the Stop is confirmed, the API and MCP cards turn Off and drop their addresses at once, as the Chat page card does', async ({ page }) => {
+  const mock = await liveTab(page, { view: READY_MCP }, publicLive());
+  await page.route(url => url.pathname.endsWith('/designer/live/stop'), route => {
+    mock.view = OTHER('off');   // the host answers the connect read as stopped from now on
+    return route.fulfill({ json: liveNow(publicLive({ status: 'stopped', can_stop: false, can_start: true })) });
+  });
+  for (const name of ['API', 'MCP']) await expect(card(page, name)).toContainText('On · answering');
+  await card(page, 'Chat page').getByRole('button', { name: 'Stop the agent', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Stop the agent?' }).getByRole('button', { name: 'Stop the agent', exact: true }).click();
+  await expect(card(page, 'Chat page').getByRole('button', { name: 'Start again' })).toBeVisible();
+  for (const name of ['API', 'MCP']) {
+    await expect(card(page, name)).not.toContainText('On · answering');
+    await expect(card(page, name)).toContainText('Off');
+    await expect(card(page, name)).not.toContainText(SLUG);
+  }
+});
+
 test('U3b reached from "Stop <name>" (the plan\'s live agents are in use), the page asks the Stop confirmation once, and stops nothing by itself', async ({ page }) => {
   await agentHost(page, { live: liveNow(publicLive()), current: { resolved: null, version: 2 } });
   await connectRoutes(page, { view: READY });

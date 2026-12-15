@@ -26,7 +26,7 @@ PLACES: dict[str, Place] = {
     'talk': Place('Talk to Brain', ('tab.talk',)),
     'conversations': Place('User Chats', ('tab.conversations',)),
     'settings': Place('Settings', ('tab.settings',)),
-    'reach': Place('Settings › Where people reach it', ('tab.settings', 'settings.reach.title')),
+    'reach': Place('Use your agent', ('tab.use',)),
     'versions': Place('Settings › Versions', ('tab.settings', 'settings.versions.title')),
     'tests': Place('Advanced › Tests', ('settings.advanced', 'advanced.tests')),
     'webhooks': Place('Advanced › Webhooks', ('settings.advanced', 'advanced.webhooks')),
@@ -41,9 +41,9 @@ PLACES: dict[str, Place] = {
 # The buttons a platform text names by their label, with the message key of that label.
 BUTTONS: dict[str, Place] = {
     'rerun': Place('Run the self-test again', ('quality.rerun.button',)),
-    # A live team agent's team chat in Studio (the strip, the Go live card and Settings › Where people reach it link to it)
+    # A live team agent's team chat in Studio (the strip, the Go live card and the Use your agent tab link to it)
     'team_chat': Place('Talk to your agent', ('strip.do.talk', 'live.talk')),
-    # The client's own switch of a customer agent's public chat page and website chat box (the strip, the card and Settings)
+    # The client's own switch of a customer agent's public chat page and website chat box (the strip, the card and the Use your agent tab)
     'public_link': Place('Turn on the public link', ('strip.do.publicLink', 'live.public.turnOnShort')),
 }
 

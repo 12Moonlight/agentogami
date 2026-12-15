@@ -323,11 +323,14 @@ function Unsure({ rows, more }: { rows: StudioRow[]; more: boolean }) {
 }
 
 /** the three values the agent wrote about its own answer, in words, labelled as its own estimate (never a score). */
-function Estimate({ estimate, tags }: { estimate: AgentEstimate; tags: ReadonlyArray<ConversationTagOut> }) {
+function Estimate({ estimate, tags, silenceHandedOff = false }: { estimate: AgentEstimate; tags: ReadonlyArray<ConversationTagOut>; silenceHandedOff?: boolean }) {
   const t = useText();
   const topic = estimate.topic ? tagName(tags, estimate.topic) : null;
+  // The agent's word "handed to a person" is its own guess. When the records say nobody was handed this chat (the row's outcome comes from
+  // hand-off cards), the line leaves that word out, so it never contradicts the row.
+  const line = silenceHandedOff && estimate.resolved === 'handed_off' ? 'conversations.estimate.lineNoHandoff' : 'conversations.estimate.line';
   return <p className="conversations-estimate"><span className="conversations-label">{t('conversations.estimate.label')}</span>{' '}
-    {t('conversations.estimate.line', {
+    {t(line, {
       confidence: t(`conversations.estimate.confidence.${estimate.confidence}` as MessageKey),
       resolved: t(`conversations.estimate.resolved.${estimate.resolved}` as MessageKey),
       sentiment: t(`conversations.estimate.sentiment.${estimate.sentiment}` as MessageKey) })}
@@ -392,7 +395,8 @@ function Detail({ workspaceId, team, picked, tags, onAsk, onBack }: { workspaceI
               note={state => note(picked.source, state)} onAsk={onAsk} />
             <ol className="conversations-turns" aria-label={t('conversations.turns.label')}>{conversation.turns.map(turn =>
               <li key={turn.run_id} className="conversations-turn">
-                <Turn turn={turn} tags={tags} started={conversation.channel === 'schedule' || conversation.channel === 'webhook'} />
+                <Turn turn={turn} tags={tags} started={conversation.channel === 'schedule' || conversation.channel === 'webhook'}
+                  silenceHandedOff={picked.source === 'live' && !handed} />
                 <TurnCalls workspaceId={workspaceId} source={picked.source} sessionId={picked.sessionId} runId={turn.run_id} sourceCount={turn.sources.length} />
               </li>)}</ol>
           </>}
@@ -405,7 +409,7 @@ const reviewStates = { new: 'conversations.review.new', drafted: 'conversations.
 
 /** One exchange. A run the agent started by itself (a schedule, a webhook) is one exchange too: the instruction it was given, then for a
  * webhook what the other system sent, shown apart as data (text in a code block, never markup), then the answer. */
-function Turn({ turn, tags, started = false }: { turn: StudioTurn; tags: ReadonlyArray<ConversationTagOut>; started?: boolean }) {
+function Turn({ turn, tags, started = false, silenceHandedOff = false }: { turn: StudioTurn; tags: ReadonlyArray<ConversationTagOut>; started?: boolean; silenceHandedOff?: boolean }) {
   const t = useText();
   return <>
     <div className="conversations-asked" data-started={started || undefined}>
@@ -421,7 +425,7 @@ function Turn({ turn, tags, started = false }: { turn: StudioTurn; tags: Readonl
       {turn.state !== 'done' && <> <Badge mark tone={turn.state === 'failed' ? 'danger' : 'neutral'}>{t(turnStates[turn.state])}</Badge></>}</p>
     {/* The agent's answer is shown rendered, as the chat page shows it (proof round 1); markup is off (StreamingMarkdown: html false) */}
     {turn.answer !== '' && <div dir="auto" className="bidi-auto conversations-text conversations-answer"><StreamingMarkdown text={turn.answer} /></div>}
-    {turn.agent_estimate && <Estimate estimate={turn.agent_estimate} tags={tags} />}
+    {turn.agent_estimate && <Estimate estimate={turn.agent_estimate} tags={tags} silenceHandedOff={silenceHandedOff} />}
     {/* Where the answer came from, as chips (the trace's look); a link only for an http(s) address, else plain text. */}
     <SourceChips sources={turn.sources} label={t('conversations.sources')} />
     {turn.ratings.length > 0 && <ul className="conversations-ratings" aria-label={t('conversations.ratings')}>

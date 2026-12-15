@@ -368,6 +368,7 @@
   "golive.menu.liveN": "Version {n} is live",
   "golive.menu.liveBare": "Your agent is live",
   "golive.menu.notLive": "Nothing is live yet",
+  "golive.menu.notLiveNow": "Nothing is live now",
   "golive.menu.builtN": "Version {n}",
   "golive.menu.builtBare": "A version is built",
   "golive.menu.builtNone": "Nothing is built yet",

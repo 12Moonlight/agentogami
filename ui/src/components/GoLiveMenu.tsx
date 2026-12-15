@@ -68,7 +68,7 @@ export function GoLiveMenu({ workspaceId }: { workspaceId: string }) {
   // the timeline: what is live, what is built, and the one next click
   const liveLine = liveNow || facts.live?.stillServing != null
     ? (n => n !== null ? t('golive.menu.liveN', { n: num(n) }) : t('golive.menu.liveBare'))(liveNow ? facts.live!.version : facts.live!.stillServing ?? null)
-    : t('golive.menu.notLive');
+    : t(facts.live?.status === 'stopped' ? 'golive.menu.notLiveNow' : 'golive.menu.notLive');   // a stopped agent was live before: "now", not "yet"
   const sameAsLive = Boolean(facts.built && liveNow && facts.live?.current && facts.built.clicked);
   const builtLine = !facts.built ? t('golive.menu.builtNone') : sameAsLive ? t('golive.menu.builtSame')
     : [facts.built.version !== null ? t('golive.menu.builtN', { n: num(facts.built.version) }) : t('golive.menu.builtBare'), ...builtFacts.map(say)].join(' · ');

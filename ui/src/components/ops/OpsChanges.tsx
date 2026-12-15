@@ -5,6 +5,7 @@ import { api, ApiFixError, requestJson } from "../../api/client";
 import type { CurrentSpec, SpecDiff, SpecDiffIds } from "../../api/generated";
 import { readImprovementHistory, type ImprovementHistory } from "../../api/improvementClient";
 import { Button } from "../ui/primitives";
+import { useLiveView } from "../LivePanel";
 import { Chip, ErrBox, Group } from "./common";
 import { ClampedText } from "../ClampedText";
 import { useText, type MessageKey } from "../../i18n";
@@ -89,6 +90,11 @@ export function OpsChanges({ wsId }: { wsId: string }) {
   });
 
   const version = current.data?.version ?? null;
+  // "live" is said only while the agent is live: before the first Go live, or after a Stop, the design is built (or stopped), not live
+  const liveView = useLiveView(wsId);
+  const status = liveView.data?.status;
+  const isLive = status === "live";
+  const chipKey = isLive ? "versions.liveChip" : status === "stopped" ? "versions.stoppedChip" : "versions.builtChip";
   const cards = current.data?.resolved?.enabled_cards ?? [];
   // versions that appear on either side of any diff artifact
   const versions = Array.from(
@@ -102,14 +108,14 @@ export function OpsChanges({ wsId }: { wsId: string }) {
   return (
     <div className="ops-stack">
       <Group
-        title={t("versions.liveDesign")}
+        title={t(isLive ? "versions.liveDesign" : "versions.currentDesign")}
         right={version != null ? undefined : t("versions.noBuild")}
       >
         {version == null ? (
           <p className="ops-empty">{t("versions.nothingBuilt")}</p>
         ) : (
           <div className="ops-row ops-sm">
-            <Chip tone="ok">{t("versions.liveChip", { version: num(version) })}</Chip>
+            {!liveView.isPending && <Chip tone={isLive ? "ok" : "dim"}>{t(chipKey, { version: num(version) })}</Chip>}
             {/* the extra abilities by name, when there are any; an agent with only the standard set says nothing more */}
             {cards.length > 0 && <span dir="auto" className="bidi-auto ops-muted">{cards.join(" · ")}</span>}
           </div>

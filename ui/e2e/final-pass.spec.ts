@@ -86,9 +86,9 @@ test('the Go live card\'s points are set in the card\'s own text size', async ({
 // build card showed was nowhere in Settings or on the live card. Both now: plain words, and the approved limits shown read-only.
 const builtCard = { role: 'assistant', parts: [{ kind: 'build', id: 'run-1:1:0:build', decision: 'approved', purpose: 'Answer questions about orders',
   knowledge_sources: ['Shop pages'], connections: [], per_run_cap: 'USD 0.80', per_day_cap: 'USD 5.00', self_test_cap: 'USD 1.00', decided_at: '2026-12-11T07:30:00+00:00' }] };
-async function settingsOf(page: Page, language: 'en' | 'fa' = 'en') {
+async function settingsOf(page: Page, language: 'en' | 'fa' = 'en', liveView: unknown = liveNow()) {
   if (language === 'fa') await page.addInitScript(() => localStorage.setItem('agentogami_studio_language', 'fa'));
-  await agentHost(page, { live: liveNow(), current: { resolved: { v: 1, enabled_cards: [], auto_enabled: [] }, version: 1 } });
+  await agentHost(page, { live: liveView, current: { resolved: { v: 1, enabled_cards: [], auto_enabled: [] }, version: 1 } });
   await page.route(`**/api/workspaces/${wid}/brain/transcript`, route => route.fulfill({ json: { session_id: `brain:${wid}`, latest_run_id: 'run-1', messages: [builtCard] } }));
   await page.goto(`/workspaces/${wid}/agent/settings`);
 }
@@ -103,6 +103,27 @@ test('Settings names the approved daily spending limit, and the versions line sa
   await expect(versions).toContainText('Version 1 · live');
   const text = await page.locator('body').innerText();
   expect(text).not.toMatch(/core only|optional capabilities|LIVE\b/);
+});
+
+test('Settings says "live" for the version only while the agent is live: built before the first Go live, stopped after a Stop', async ({ page }) => {
+  await settingsOf(page, 'en', live({ status: 'not_live' }));
+  const versions = page.getByRole('region', { name: 'Versions' });
+  await expect(versions).toContainText('Version 1 · built, not live yet');
+  await expect(versions).toContainText('The current design');
+  await expect(versions).not.toContainText('live design');
+  await expect(versions).not.toContainText('Version 1 · live');
+});
+
+test('Settings after a Stop says the version is stopped, in English and in Persian', async ({ page }) => {
+  await settingsOf(page, 'en', liveNow({ status: 'stopped', can_stop: false, can_start: true }));
+  await expect(page.getByRole('region', { name: 'Versions' })).toContainText('Version 1 · stopped');
+  await expect(page.getByRole('region', { name: 'Versions' })).not.toContainText('Version 1 · live');
+});
+
+test('Settings in Persian says built, not live, before the first Go live', async ({ page }) => {
+  await settingsOf(page, 'fa', live({ status: 'not_live' }));
+  const versions = page.getByRole('region', { name: 'نسخه‌ها' });
+  await expect(versions).toContainText('نسخهٔ ۱ · ساخته شده، هنوز فعال نیست');
 });
 
 test('Settings in Persian names the daily limit in Persian words, right to left', async ({ page }) => {

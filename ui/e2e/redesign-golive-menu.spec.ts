@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { sseStream } from './e2e-b-lib';
-import { journeyHost, moveTo, WS, type JourneyState, type Step } from './journey-fixtures';
+import { journeyHost, liveView, moveTo, WS, type JourneyState, type Step } from './journey-fixtures';
 
 /** The agent page header's one Go live, on every tab: its label follows the true state, its menu says what is live, what is built and
  * the one next click, then what going live gives. Opening it posts nothing; its click is the Go live card's own action (the same requests,
@@ -68,6 +68,18 @@ test('opening the menu posts nothing; it says what is live, what is built and th
   await expect(trigger(page)).toBeFocused();
   await expect(trigger(page)).toHaveAttribute('aria-expanded', 'false');
   expect(state.posts).toEqual([]);
+});
+
+test('after a Stop the menu says nothing is live now, not "yet": the agent was live before', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const state = await journeyHost(page, 'built');
+  state.live = liveView({ status: 'stopped', can_start: true, version: { name: 'Returns helper', version: 'v1', spec_hash: 'sha256:x' } });
+  await page.goto(`${agent}/settings`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Returns helper', { timeout: 15_000 });
+  await trigger(page).click();
+  const first = menu(page).locator('.golive-step').nth(0);
+  await expect(first).toContainText('Nothing is live now');
+  await expect(first).not.toContainText('yet');
 });
 
 for (const notice of [null, 'sha256:public-link-notice-1'] as const) test(`the menu's click sends exactly the requests the Go live card sends (public link notice: ${notice ?? 'none'})`, async ({ page }) => {

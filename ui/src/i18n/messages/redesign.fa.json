@@ -368,6 +368,7 @@
   "golive.menu.liveN": "نسخهٔ {n} فعال است",
   "golive.menu.liveBare": "دستیار شما فعال است",
   "golive.menu.notLive": "هنوز چیزی فعال نیست",
+  "golive.menu.notLiveNow": "الان چیزی فعال نیست",
   "golive.menu.builtN": "نسخهٔ {n}",
   "golive.menu.builtBare": "یک نسخه ساخته شده",
   "golive.menu.builtNone": "هنوز چیزی ساخته نشده",
