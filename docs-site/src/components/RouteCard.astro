@@ -1,0 +1,74 @@
+---
+// A card that is one link, Dify-style: an icon, a title and one line on what is behind it. A site path ("/quickstart/")
+// gets the site's base path; a full URL opens as it is.
+import { Icon } from '@astrojs/starlight/components';
+import type { StarlightIcon } from '@astrojs/starlight/types';
+
+interface Props {
+  href: string;
+  title: string;
+  icon: StarlightIcon;
+  tone?: 'indigo' | 'turquoise' | 'lavender';
+}
+
+const { href, title, icon, tone = 'indigo' } = Astro.props;
+const external = /^https?:/.test(href);
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const link = href.startsWith('/') ? base + href : href;
+---
+
+<a class:list={['route-card', `tone-${tone}`]} href={link} {...(external ? { rel: 'noopener' } : {})}>
+  <span class="route-icon"><Icon name={icon} size="1.25rem" /></span>
+  <span class="route-text">
+    <span class="route-title">
+      {title}
+      {external && <Icon name="external" size="0.9rem" class="route-external" />}
+    </span>
+    <span class="route-body"><slot /></span>
+  </span>
+</a>
+
+<style>
+  .route-card {
+    display: flex;
+    gap: 0.875rem;
+    align-items: flex-start;
+    padding: 1.125rem 1.25rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.75rem;
+    background: var(--agm-card-bg);
+    color: var(--sl-color-gray-2);
+    text-decoration: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+  }
+  .route-card:hover {
+    border-color: var(--sl-color-accent);
+    box-shadow: var(--agm-card-shadow);
+    transform: translateY(-1px);
+  }
+  .route-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.5rem;
+    color: var(--agm-tone);
+    background: var(--agm-tone-bg);
+  }
+  .tone-indigo { --agm-tone: var(--sl-color-accent); --agm-tone-bg: var(--sl-color-accent-low); }
+  .tone-turquoise { --agm-tone: var(--agm-turquoise); --agm-tone-bg: var(--agm-turquoise-low); }
+  .tone-lavender { --agm-tone: var(--agm-lavender); --agm-tone-bg: var(--agm-lavender-low); }
+  .route-text { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+  .route-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-weight: 600;
+    color: var(--sl-color-white);
+    line-height: 1.35;
+  }
+  .route-body { font-size: var(--sl-text-sm); line-height: 1.5; }
+  :global(.route-external) { color: var(--sl-color-gray-3); }
+</style>

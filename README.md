@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/README.md"><b>Docs</b></a> ·
+  <a href="https://agentogami.github.io/agentogami/"><b>Docs</b></a> ·
   <a href="docs/QUICKSTART.md"><b>Quickstart</b></a> ·
   <a href="docs/SELF-HOSTING.md"><b>Self-hosting</b></a> ·
   <a href="CONTRIBUTING.md"><b>Contributing</b></a>
@@ -71,6 +71,12 @@ The brain can design the agent. It cannot approve its own work.
   <img src="docs/assets/screenshots/public-chat.png" alt="The public chat page of a live agent" width="100%">
   <br><sub><b>The chat page.</b> What your customers see. No account is needed.</sub>
 </p>
+
+## Using Agentogami
+
+- **Cloud.** Use the hosted version at [agentogami.com](https://agentogami.com). Nothing to install.
+- **Self-host.** Run Studio, the brain and PostgreSQL on your own machine or server with Docker Compose. Start with the [Quickstart](#quickstart) below, then [Self-hosting](docs/SELF-HOSTING.md).
+- **One agent, one container.** Package a built agent with its chat page, API and MCP endpoint as a [single container](docs/SELF-HOSTING.md#2-packaging-a-built-agent-as-a-single-container-appliance).
 
 ## Quickstart
 
@@ -149,7 +155,7 @@ Five small agents you can read and run are in [`examples/`](examples). Start wit
 
 ## Documentation
 
-The full list, grouped by what you want to do, is in the [documentation home](docs/README.md).
+Read the docs on the [documentation website](https://agentogami.github.io/agentogami/), or here in the repository: the full list, grouped by what you want to do, is in the [documentation home](docs/README.md).
 
 | Start here | Run it | Understand it |
 |---|---|---|
@@ -158,6 +164,13 @@ The full list, grouped by what you want to do, is in the [documentation home](do
 | [Use your agent](docs/USE-YOUR-AGENT.md) | [Tools and MCP](docs/MCP-AND-TOOLS.md) | [Reference parameters](docs/REFERENCE-PARAMETERS.md) |
 | | [Adding a connection](docs/ADDING-A-CONNECTION.md) | [Changelog](CHANGELOG.md) |
 | | [Adding a skill](docs/ADDING-A-SKILL.md) | |
+
+## Community
+
+- **Questions and ideas:** [GitHub Discussions](https://github.com/agentogami/agentogami/discussions).
+- **A bug you can reproduce:** [Issues](https://github.com/agentogami/agentogami/issues), with the steps.
+- **Your first contribution:** pick a [good first issue](https://github.com/agentogami/agentogami/issues?q=is%3Aopen+label%3A%22good+first+issue%22).
+- **A security problem:** report it privately, never in a public issue. See [Security](#security).
 
 ## Contributing
 

@@ -1,0 +1,182 @@
+/* Agentogami brand on Starlight: indigo for actions and links, turquoise for success and live, lavender only for the
+   brain. Inter for text. Starlight's dark theme is `:root`, its light theme `:root[data-theme='light']`. */
+
+:root {
+  --sl-font: 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* dark */
+  --sl-color-accent-low: #1f1b4d;
+  --sl-color-accent: #8b84ff;
+  --sl-color-accent-high: #e0e0ff;
+  --sl-color-white: #ffffff;
+  --sl-color-gray-1: #eceef4;
+  --sl-color-gray-2: #c4c8d4;
+  --sl-color-gray-3: #9298ab;
+  --sl-color-gray-4: #5d6377;
+  --sl-color-gray-5: #3a3f50;
+  --sl-color-gray-6: #1d2130;
+  --sl-color-black: #12141d;
+
+  --sl-color-green-low: #0c2f2c;
+  --sl-color-green: #2dd4bf;
+  --sl-color-green-high: #ccfbf1;
+  --sl-color-purple-low: #261b48;
+  --sl-color-purple: #b6a2ff;
+  --sl-color-purple-high: #ede7ff;
+
+  --agm-turquoise: #2dd4bf;
+  --agm-turquoise-low: #0c2f2c;
+  --agm-lavender: #b6a2ff;
+  --agm-lavender-low: #261b48;
+  --sl-color-text-accent: #a5a0ff;
+  --agm-card-bg: #171a25;
+  --agm-card-shadow: 0 6px 24px rgb(0 0 0 / 0.35);
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #e0e7ff;
+  --sl-color-accent: #4f46e5;
+  --sl-color-accent-high: #312e81;
+  --sl-color-white: #111827;
+  --sl-color-gray-1: #1f2937;
+  --sl-color-gray-2: #374151;
+  --sl-color-gray-3: #6b7280;
+  --sl-color-gray-4: #9ca3af;
+  --sl-color-gray-5: #e5e7eb;
+  --sl-color-gray-6: #f3f4f6;
+  --sl-color-gray-7: #f9fafb;
+  --sl-color-black: #ffffff;
+  --sl-color-bg-nav: #ffffff;
+  --sl-color-text-accent: #4f46e5;
+
+  --sl-color-green-low: #ccfbf1;
+  --sl-color-green: #0d9488;
+  --sl-color-green-high: #134e4a;
+  --sl-color-purple-low: #ede7ff;
+  --sl-color-purple: #6d44c4;
+  --sl-color-purple-high: #3b1f7a;
+
+  --agm-turquoise: #0d9488;
+  --agm-turquoise-low: #ccfbf1;
+  --agm-lavender: #6d44c4;
+  --agm-lavender-low: #ede7ff;
+  --agm-card-bg: #ffffff;
+  --agm-card-shadow: 0 6px 20px rgb(79 70 229 / 0.10);
+}
+
+/* Type scale: calmer headings than Starlight's default, closer to the product. */
+:root {
+  --sl-text-h1: 2.25rem;
+  --sl-text-h2: 1.625rem;
+  --sl-text-h3: 1.25rem;
+  --sl-text-h4: 1.0625rem;
+  --sl-text-h5: 1rem;
+}
+
+/* Links in the text: brand colour, a light underline that firms up on hover. */
+.sl-markdown-content a:not(:where(.not-content *)) {
+  color: var(--sl-color-text-accent);
+  text-decoration-color: color-mix(in srgb, var(--sl-color-text-accent) 35%, transparent);
+  text-underline-offset: 0.2em;
+}
+.sl-markdown-content a:not(:where(.not-content *)):hover {
+  text-decoration-color: currentColor;
+}
+
+/* Buttons: one indigo with white text in both modes. */
+.sl-link-button.primary {
+  background: #4f46e5;
+  border-color: #4f46e5;
+  color: #ffffff;
+}
+.sl-link-button.primary:hover {
+  background: #4338ca;
+  border-color: #4338ca;
+}
+
+/* Sidebar: the current page is a light tint with brand text, not a filled bar. */
+.sidebar-content a[aria-current='page'],
+.sidebar-content a[aria-current='page']:hover,
+.sidebar-content a[aria-current='page']:focus {
+  background-color: var(--sl-color-accent-low);
+  color: var(--sl-color-text-accent);
+  font-weight: 600;
+}
+.sidebar-content .large {
+  font-size: var(--sl-text-base);
+}
+
+/* Header: a hairline instead of a heavy bar, and a logo of readable size. */
+.site-title img {
+  height: 1.75rem;
+  width: auto;
+}
+header.header {
+  border-bottom: 1px solid var(--sl-color-hairline);
+}
+
+/* Body text a touch larger and calmer, headings tight like the product. */
+.sl-markdown-content {
+  font-size: 1rem;
+  line-height: 1.7;
+}
+.sl-markdown-content :is(h1, h2, h3, h4) {
+  letter-spacing: -0.015em;
+}
+h1#_top {
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+
+/* The "Who this is for" line under each page title. */
+.sl-markdown-content .audience {
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-3);
+  border-left: 3px solid var(--sl-color-accent);
+  padding: 0.25rem 0 0.25rem 0.75rem;
+}
+
+/* Tables: wide reference tables scroll inside the page instead of breaking it. */
+.sl-markdown-content table {
+  display: block;
+  overflow-x: auto;
+  font-size: var(--sl-text-sm);
+}
+
+/* Home page */
+.hero {
+  padding-top: 1rem;
+  padding-bottom: 1.5rem;
+}
+.hero h1 {
+  font-size: clamp(2.25rem, 1.5rem + 2.5vw, 3.25rem);
+  line-height: 1.1;
+}
+.hero .tagline {
+  max-width: 40rem;
+  color: var(--sl-color-gray-2);
+}
+.home-shot {
+  margin: 0;
+}
+.home-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.875rem;
+  border: 1px solid var(--sl-color-gray-5);
+  box-shadow: 0 18px 50px -12px rgb(30 27 75 / 0.28);
+}
+.home-shot figcaption {
+  margin-top: 0.75rem;
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-3);
+  text-align: center;
+}
+.home-shot .brain {
+  color: var(--agm-lavender);
+  font-weight: 600;
+}
+.hero .tagline {
+  font-size: clamp(1.0625rem, 0.95rem + 0.5vw, 1.25rem);
+}

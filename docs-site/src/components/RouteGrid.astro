@@ -1,0 +1,33 @@
+---
+// A titled group of route cards on the home page.
+interface Props {
+  title: string;
+  lead?: string;
+}
+const { title, lead } = Astro.props;
+const id = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+---
+
+<section class="route-group not-content">
+  <h2 id={id}>{title}</h2>
+  {lead && <p class="route-lead">{lead}</p>}
+  <div class="route-grid"><slot /></div>
+</section>
+
+<style>
+  .route-group { margin-top: 2.75rem; }
+  .route-group h2 {
+    font-size: var(--sl-text-h3);
+    font-weight: 650;
+    color: var(--sl-color-white);
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  .route-lead { margin: 0.35rem 0 0; color: var(--sl-color-gray-3); }
+  .route-grid {
+    display: grid;
+    gap: 0.875rem;
+    margin-top: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(15.5rem, 1fr));
+  }
+</style>

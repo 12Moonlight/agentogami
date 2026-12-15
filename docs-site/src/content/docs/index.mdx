@@ -1,0 +1,101 @@
+---
+title: Agentogami documentation
+description: Run, use, extend and understand Agentogami, an AI engineer that designs, tests and ships your governed AI agent.
+template: splash
+tableOfContents: false
+editUrl: false
+hero:
+  title: Agentogami documentation
+  tagline: An AI engineer that designs, tests and ships your governed AI agent. Learn to run it, use the agents it makes, and extend it.
+  actions:
+    - text: Quickstart
+      link: /quickstart/
+      icon: right-arrow
+      variant: primary
+    - text: Self-host
+      link: /self-hosting/
+      variant: secondary
+    - text: GitHub
+      link: https://github.com/agentogami/agentogami
+      icon: github
+      variant: minimal
+---
+
+import { Image } from 'astro:assets';
+import RouteCard from '../../components/RouteCard.astro';
+import RouteGrid from '../../components/RouteGrid.astro';
+import designer from '../../assets/synced/screenshots/studio-designer.png';
+
+<figure class="home-shot not-content">
+  <Image
+    src={designer}
+    widths={[720, 1080, 1440]}
+    sizes="(min-width: 72rem) 68rem, 100vw"
+    alt="Studio: designing an agent in conversation with the brain"
+    loading="eager"
+  />
+  <figcaption>The designer in Studio. You describe the job in plain words; <span class="brain">the brain</span> asks questions, builds the agent and shows its self-test.</figcaption>
+</figure>
+
+<RouteGrid title="Choose how you run it" lead="The same engine in each case. Pick the one that fits.">
+  <RouteCard href="https://agentogami.com" title="Hosted cloud" icon="cloud-download" tone="turquoise">
+    Use Agentogami at agentogami.com. Nothing to install.
+  </RouteCard>
+  <RouteCard href="/quickstart/" title="Self-host with Docker Compose" icon="laptop">
+    Studio, the brain and PostgreSQL on your machine or server with one model key.
+  </RouteCard>
+  <RouteCard href="/self-hosting/#2-packaging-a-built-agent-as-a-single-container-appliance" title="One agent as a single container" icon="seti:docker">
+    Package one built, approved agent with its chat page, API and MCP endpoint.
+  </RouteCard>
+</RouteGrid>
+
+<RouteGrid title="Build and use agents">
+  <RouteCard href="/first-agent/" title="Your first agent" icon="rocket">
+    Install, write one tool, serve it and chat with it from the command line.
+  </RouteCard>
+  <RouteCard href="/use-your-agent/" title="Use your agent" icon="comment">
+    The chat page, the website widget, the OpenAI-style API and MCP.
+  </RouteCard>
+  <RouteCard href="/mcp-and-tools/" title="Tools and MCP" icon="puzzle">
+    Write a governed tool with approvals and connect a live agent to Claude, Cursor or VS Code.
+  </RouteCard>
+  <RouteCard href="/providers/" title="Model providers" icon="random">
+    Anthropic, OpenAI, OpenRouter, Gemini and local models through one gateway.
+  </RouteCard>
+</RouteGrid>
+
+<RouteGrid title="Extend it">
+  <RouteCard href="/adding-a-connection/" title="Adding a connection" icon="link">
+    Teach the designer a new outside system with one small YAML file.
+  </RouteCard>
+  <RouteCard href="/adding-a-skill/" title="Adding a skill" icon="open-book" tone="lavender">
+    Teach an agent a job with a folder of text in the Agent Skills format.
+  </RouteCard>
+  <RouteCard href="/contributing/" title="Contributing" icon="code-branch">
+    Your first contribution in 15 minutes: set up, test, open a pull request.
+  </RouteCard>
+</RouteGrid>
+
+<RouteGrid title="Understand it">
+  <RouteCard href="/how-an-agent-works/" title="How an agent works" icon="information">
+    One conversation turn step by step: what the model sees, waiting runs and approvals.
+  </RouteCard>
+  <RouteCard href="/architecture/" title="Architecture" icon="setting">
+    The kernel, the gateway, dispatch and the rules that hold the design together.
+  </RouteCard>
+  <RouteCard href="/reference-parameters/" title="Reference parameters" icon="list-format">
+    Every default, limit and timeout, with where its value comes from.
+  </RouteCard>
+</RouteGrid>
+
+<RouteGrid title="Community" lead="One place for each need.">
+  <RouteCard href="https://github.com/agentogami/agentogami/discussions" title="GitHub Discussions" icon="comment-alt">
+    Questions, ideas and show-and-tell.
+  </RouteCard>
+  <RouteCard href="https://github.com/agentogami/agentogami/issues" title="Issues" icon="warning">
+    A bug you can reproduce, with the steps.
+  </RouteCard>
+  <RouteCard href="https://github.com/agentogami/agentogami/issues?q=is%3Aopen+label%3A%22good+first+issue%22" title="Good first issues" icon="star" tone="turquoise">
+    Small, well-described tasks to start contributing.
+  </RouteCard>
+</RouteGrid>

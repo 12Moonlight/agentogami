@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.astro/
+# Written by scripts/sync-docs.mjs from ../docs and the repository root: edit the sources, not these.
+src/content/docs/*
+!src/content/docs/index.mdx
+src/assets/synced/
+src/generated/
+public/favicon.svg
