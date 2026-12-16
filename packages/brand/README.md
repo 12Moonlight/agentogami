@@ -12,3 +12,4 @@ paper-crane illustration, the motion states, and the speaking avatar ring.
 | `Logo.tsx`, `AgentAvatar.tsx`, `SpeakingRing.tsx` | Wordmark lockup, the brain's avatar, and its voice-reactive ring |
 | `useRevealOnce.ts`, `useSpeechLevel.ts`, `useStatusFavicon.ts` | One-time reveal hook, speech level hook, background-tab icon switch |
 | `index.ts` | Public exports |
+| `ORIGAMI.md` | The origami idea, true pairings, lines, and the motion catalogue (what moves, when, in which colours) |
