@@ -86,7 +86,21 @@ button.answer-trace-row[aria-expanded="true"] { background: var(--surface-1); }
 .answer-source > a { color: var(--primary-text); text-decoration: none; }
 .answer-source > a:hover { border-color: var(--primary); text-decoration: underline; }
 
+/* Unfold (origami motion): when the person opens the panel, each step row unfolds from its top edge like a folded strip of paper, one
+   after another (--dur-base each, 40 ms apart by the row's place `--i`). It replaces the old fade of the whole panel. Only the top rows
+   of the open panel move, never the details a step opens to; the first eight rows are staggered and the rest arrive with the eighth.
+   `backwards` keeps a row folded until its turn and leaves it alone after, so a row at rest carries no transform. Under reduced motion
+   the rows are simply there. */
+.answer-trace-steps > .answer-trace-step:nth-child(n + 2) { --i: 1; }
+.answer-trace-steps > .answer-trace-step:nth-child(n + 3) { --i: 2; }
+.answer-trace-steps > .answer-trace-step:nth-child(n + 4) { --i: 3; }
+.answer-trace-steps > .answer-trace-step:nth-child(n + 5) { --i: 4; }
+.answer-trace-steps > .answer-trace-step:nth-child(n + 6) { --i: 5; }
+.answer-trace-steps > .answer-trace-step:nth-child(n + 7) { --i: 6; }
+.answer-trace-steps > .answer-trace-step:nth-child(n + 8) { --i: 7; }
 @media (prefers-reduced-motion: no-preference) {
-  .answer-trace-panel { animation: answer-trace-in .16s ease-out; }
+  .answer-trace-panel[data-unfold] > .answer-trace-steps > .answer-trace-step > .answer-trace-row {
+    transform-origin: 50% 0; animation: answer-trace-unfold var(--dur-base) var(--ease-out-quart) backwards; animation-delay: calc(var(--i, 0) * 40ms);
+  }
 }
-@keyframes answer-trace-in { from { opacity: 0; transform: translateY(-2px); } }
+@keyframes answer-trace-unfold { from { opacity: 0; transform: perspective(600px) rotateX(-82deg); } }

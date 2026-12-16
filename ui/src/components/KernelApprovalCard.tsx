@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useRevealOnce } from '@agentogami/brand';
 import type { DecisionBody, PendingApprovalView } from '../api/generated';
 import { ApiFixError, getApiAuthRevision } from '../api/client';
 import { decideApproval } from '../api/approvalClient';
@@ -51,6 +52,18 @@ export function DecisionLine({ message }: { message: string }) {
     if (!active || active === document.body) line.current?.focus({ preventScroll: true });
   }, []);
   return <p role="status" tabIndex={-1} ref={line}>{message}</p>;
+}
+
+/** The seal beside the card's title: a small envelope whose flap folds shut over what was shown, then a diamond lands on it (the motion
+ * is in KernelApprovalCard.css). It plays once for each approval, as the brand's other reveals do: the flag is kept per approval id for
+ * the visit, so a refresh, a card closed and reopened, or another place showing the same approval, find the envelope already sealed. */
+function ApprovalSeal({ id }: { id: string }) {
+  const state = useRevealOnce(`seal:${id}`);
+  return <svg className="approval-seal" data-state={state} viewBox="0 -6 80 66" aria-hidden="true" focusable="false">
+    <rect className="approval-seal-body" x="2" y="20" width="76" height="38" rx="3" />
+    <polygon className="approval-seal-flap" points="2,20 78,20 40,46" />
+    <polygon className="approval-seal-diamond" points="40,31 46,37 40,43 34,37" />
+  </svg>;
 }
 
 export function KernelApprovalCard(props: KernelApprovalCardProps) {
@@ -211,13 +224,14 @@ function ApprovalCardState({ approval, active = true, onPendingChange, onRefresh
   if (closed) return <Button ref={reopen} onClick={() => setClosed(false)} onKeyDown={event => {
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); }
   }}>{t('approval.reopen')}</Button>;
-  return <Card aria-label={t('approval.region')} {...scope} onKeyDown={event => {
+  return <Card className="approval-card" aria-label={t('approval.region')} {...scope} onKeyDown={event => {
     // Hermes DESIGN.md: one cancel gesture closes only the top surface. No
     // decision is posted, and the underlying run never receives this Escape.
     if (event.key === 'Escape' && !event.defaultPrevented) {
       event.preventDefault(); event.stopPropagation(); setClosed(true); onDismiss?.();
     }
   }}>
+    <ApprovalSeal id={approval.approval_id} />
     <h3 dir="auto" className="bidi-auto">{presentation.build ? t('buildcard.title') : dbScope ? t('approval.db.title') : email ? t('approval.email.title') : approvalHeading(approval, t, language)}</h3>
     {email && <dl aria-label={t('approval.email.region')}>
       <dt>{t('approval.email.to')}</dt><dd translate="no" dir="ltr">{email.to}</dd>

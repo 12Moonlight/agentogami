@@ -148,6 +148,8 @@ export function AnswerTrace({ steps, seconds, sources, defaultOpen = false, adva
   const time = useTime();
   const id = useId();
   const [open, setOpen] = useState(defaultOpen);
+  // The steps unfold one by one only when the person opens the panel (a panel that starts open, or a reload, shows them at once).
+  const [unfold, setUnfold] = useState(false);
   const count = steps ? stepCount(steps) : 0;
   const total = seconds ?? (steps ? traceSeconds(steps) : undefined);
   const sourceCount = typeof sources === 'number' ? sources : sources?.length ?? 0;
@@ -162,11 +164,11 @@ export function AnswerTrace({ steps, seconds, sources, defaultOpen = false, adva
   // Nothing known about how it answered (a finished turn opened after it ended): no line made up, only what the caller adds ("Saved").
   if (!opens && sourceCount === 0 && !(total !== undefined && total > 0))
     return extra ? <div className="answer-trace"><p className="answer-trace-summary">{extra}</p></div> : null;
-  const toggle = () => { const next = !open; setOpen(next); onToggle?.(next); };
+  const toggle = () => { const next = !open; setOpen(next); setUnfold(next); onToggle?.(next); };
   return <div className="answer-trace" data-open={open || undefined}>
     {opens ? <button type="button" className="answer-trace-summary" aria-expanded={open} aria-controls={id} onClick={toggle}>{line}</button>
       : <p className="answer-trace-summary">{line}</p>}
-    {opens && open && <div id={id} className="answer-trace-panel">
+    {opens && open && <div id={id} className="answer-trace-panel" data-unfold={unfold || undefined}>
       {children}
       {steps && steps.length > 0 && <ol className="answer-trace-steps" aria-label={t('trace.list')}>
         {numbered(steps).map(([step, number]) => <TraceRow key={step.key} step={step} number={number} advanced={advanced} />)}</ol>}

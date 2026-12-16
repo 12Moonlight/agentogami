@@ -450,6 +450,31 @@ test('a run where every step was refused still has a summary line', async ({ pag
   } finally { await events.close(); }
 });
 
+// Unfold plays only when the person opens "How it answered": a trace that starts open (a refused step is never folded away) shows its
+// steps at once, and the person's own close and open unfolds them.
+test('Unfold: a trace that starts open shows its steps at once; opening it again by hand unfolds them', async ({ page }) => {
+  const state = await host(page);
+  const events = await stream(page, origin);
+  const motion = () => traceSteps(page).evaluate(list => ({
+    panel: getComputedStyle(list.parentElement!).animationName,
+    rows: [...list.querySelectorAll(':scope > .answer-trace-step > .answer-trace-row')].map(each => getComputedStyle(each).animationName) }));
+  try {
+    await page.goto(`/workspaces/${workspace}/try?run=native-run`);
+    await events.connected(1);
+    events.emit('tool.denied', { run_id: 'native-run', tool_call_id: 'd1', tool: 'write_file', reason: 'denied' }, 1);
+    state.status = 'completed'; state.output = 'Done without it.';
+    events.emit('run.completed', {}, 2);
+    await expect(trace(page)).toHaveAttribute('aria-expanded', 'true');
+    await expect(traceSteps(page).getByRole('listitem')).toHaveCount(1);
+    expect(await motion()).toEqual({ panel: 'none', rows: ['none'] });
+    await trace(page).click();
+    await expect(trace(page)).toHaveAttribute('aria-expanded', 'false');
+    await trace(page).click();
+    await expect(traceSteps(page).getByRole('listitem')).toHaveCount(1);
+    expect(await motion()).toEqual({ panel: 'none', rows: ['answer-trace-unfold'] });
+  } finally { await events.close(); }
+});
+
 // The designer chat (Studio.tsx:DesignerTurn) uses the same view as the Try console (05.16): one timeline test here, with the
 // steps open while the brain works, folded when it asks for an approval, and the approval card the action (05.13 behaviour change).
 test('the designer chat shows the live timeline: open while the brain works, folded while it waits for an approval', async ({ page }) => {

@@ -26,3 +26,19 @@
 /* The mark the card scrolls to when it opens (after the decision row). Its margin is more than the scrolling area's own padding: a sticky
    row sticks that padding above the edge, so a mark exactly at the edge counts as in view while the row still covers the card's text. */
 .approval-end { height: 0; scroll-margin-block-end: 1.5rem; }
+
+/* Seal (origami motion): a small envelope beside the title. Once per approval the flap folds shut (--dur-slow), then a seal diamond lands
+   on its point (--dur-base, after the flap). Then nothing moves until the person decides. Under reduced motion the envelope is shown
+   closed with its seal. Colours: paper --surface-3, flap --primary (a person acts here), seal --primary-foreground. */
+.approval-card { position: relative; }
+.approval-card > h3 { padding-inline-end: 3.25rem; }
+.approval-seal { position: absolute; inset-block-start: .75rem; inset-inline-end: .875rem; inline-size: 2.75rem; block-size: 2.25rem; overflow: visible; pointer-events: none; }
+.approval-seal-body { fill: var(--surface-3); stroke: var(--border-strong); stroke-width: 1.2; }
+.approval-seal-flap { fill: var(--primary); transform-box: view-box; transform-origin: 40px 20px; }
+.approval-seal-diamond { fill: var(--primary-foreground); transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .approval-seal[data-state="reveal"] .approval-seal-flap { animation: approval-seal-flap var(--dur-slow) var(--ease-in-out-cubic) both; }
+  .approval-seal[data-state="reveal"] .approval-seal-diamond { animation: approval-seal-land var(--dur-base) var(--ease-out-expo) var(--dur-slow) both; }
+}
+@keyframes approval-seal-flap { from { transform: scaleY(-1); } }
+@keyframes approval-seal-land { from { opacity: 0; transform: translateY(-8px) scale(.4); } }

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 const approval = () => ({
   approval_id: 'approval-private-id', op_id: 'operation-private-id', digest: '1'.repeat(64),
@@ -191,4 +191,84 @@ test(' an email card shows the exact recipient, subject and message, its lines k
   await page.getByRole('button', { name: 'Allow once', exact: true }).click();
   await expect(page.getByText('You allowed this email once.', { exact: true })).toBeVisible();
   expect(writes).toEqual([{ decision: 'approve', revision: 3 }]);
+});
+
+// Seal (origami motion): a small envelope beside the title; its flap folds shut and a seal lands, once for each approval id.
+const sealMotion = (page: Page) => page.evaluate(() => {
+  const part = (name: string) => document.querySelector(`.approval-seal-${name}`);
+  const motion = (node: Element | null) => node ? getComputedStyle(node).animationName : 'missing';
+  return { envelope: document.querySelectorAll('.approval-seal').length, flap: motion(part('flap')), seal: motion(part('diamond')),
+    running: document.getAnimations().map(each => (each as CSSAnimation).animationName).sort() };
+});
+
+test('Seal: the envelope sits beside the title, plays once for an approval id, and not again for the same id', async ({ page }) => {
+  const pending = approval();
+  await page.route('**/api/approvals**', route => route.fulfill({ json: [pending] }));
+  await page.goto('/e2e/native-approvals.html');
+  await expect(page.getByRole('heading', { name: 'Refund order' })).toBeVisible();
+  // the first view of this approval: the flap folds and the seal lands
+  expect(await sealMotion(page)).toEqual({ envelope: 1, flap: 'approval-seal-flap', seal: 'approval-seal-land',
+    running: ['approval-seal-flap', 'approval-seal-land'] });
+  // the envelope is decoration: not read out, not a tab stop, and the buttons and the title are where they were
+  const card = page.getByRole('region', { name: 'Approval' });
+  await expect(card.locator('.approval-seal')).toHaveAttribute('aria-hidden', 'true');
+  await expect(page.getByRole('button', { name: 'Allow once', exact: true })).toBeEnabled();
+  // the title and the envelope do not overlap
+  const [title, seal] = await Promise.all([card.getByRole('heading').evaluate(node => {
+    const range = document.createRange(); range.selectNodeContents(node); return range.getBoundingClientRect().toJSON(); }),
+    card.locator('.approval-seal').boundingBox()]);
+  expect(seal && (title.right <= seal.x + 0.5 || title.left >= seal.x + seal.width - 0.5), 'the title text does not run under the envelope').toBe(true);
+  // the card closed and opened again (a new element for the same approval): the envelope is there, sealed, and does not move
+  const allow = page.getByRole('button', { name: 'Allow once', exact: true });
+  await allow.focus();
+  await allow.press('Escape');
+  await page.getByRole('button', { name: 'Review requested action' }).click();
+  expect(await sealMotion(page)).toEqual({ envelope: 1, flap: 'none', seal: 'none', running: [] });
+  // a reload of the same approval in the same visit: still no replay
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Refund order' })).toBeVisible();
+  expect(await sealMotion(page)).toEqual({ envelope: 1, flap: 'none', seal: 'none', running: [] });
+  // another approval is a new envelope to seal
+  const second = { ...pending, approval_id: 'approval-second-id' };
+  await page.unroute('**/api/approvals**');
+  await page.route('**/api/approvals**', route => route.fulfill({ json: [second] }));
+  await page.goto('/e2e/native-approvals.html?approval=approval-second-id');
+  await expect(page.getByRole('heading', { name: 'Refund order' })).toBeVisible();
+  expect(await sealMotion(page)).toEqual({ envelope: 1, flap: 'approval-seal-flap', seal: 'approval-seal-land',
+    running: ['approval-seal-flap', 'approval-seal-land'] });
+  // SHOTS_DIR: the owner's look at the card, folding (paused part way), then sealed, in both themes at 1440 and 390 px wide
+  const shots = process.env.SHOTS_DIR;
+  if (shots) {
+    const card = page.getByRole('region', { name: 'Approval' });
+    for (const [at, name] of [[140, 'folding'], [330, 'landing']] as const) {
+      await page.evaluate(time => document.getAnimations().forEach(each => { each.pause(); each.currentTime = time; }), at);
+      await card.screenshot({ path: `${shots}/approval-seal-${name}.png` });
+    }
+    await page.evaluate(() => document.getAnimations().forEach(each => each.finish()));
+    for (const width of [1440, 390]) for (const theme of ['light', 'dark'] as const) {
+      await page.setViewportSize({ width, height: 700 });
+      await page.evaluate(mode => { document.documentElement.dataset.theme = mode; }, theme);   // the fixture has no theme script
+      await page.waitForTimeout(500);   // colours settle after the switch
+      await page.screenshot({ path: `${shots}/approval-card-${width}-${theme}.png` });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'no sideways scroll').toBe(true);
+    }
+  }
+});
+
+test('Seal: under reduced motion nothing moves and the envelope is shown closed', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const pending = approval();
+  await page.route('**/api/approvals**', route => route.fulfill({ json: [pending] }));
+  await page.goto('/e2e/native-approvals.html');
+  await expect(page.getByRole('heading', { name: 'Refund order' })).toBeVisible();
+  expect(await sealMotion(page)).toEqual({ envelope: 1, flap: 'none', seal: 'none', running: [] });
+  // the end state: the flap is not turned over and the seal diamond is drawn
+  const state = await page.evaluate(() => {
+    const flap = getComputedStyle(document.querySelector('.approval-seal-flap')!), seal = getComputedStyle(document.querySelector('.approval-seal-diamond')!);
+    return { flap: flap.transform, flapFill: flap.fill, sealOpacity: seal.opacity, sealTransform: seal.transform };
+  });
+  expect(state.flap).toBe('none');
+  expect(state.sealOpacity).toBe('1');
+  expect(state.sealTransform).toBe('none');
+  expect(state.flapFill).not.toBe('none');
 });

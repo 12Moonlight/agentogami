@@ -742,6 +742,63 @@ for (const [name, language, width] of [['en-1440', 'en', 1440], ['fa-1280', 'fa'
   });
 }
 
+/** The motion of the top-level step rows of an open "How it answered" panel, as the browser computes it (not the running state, which ends). */
+const unfoldOf = (pane: Locator) => pane.locator('.answer-trace-panel').evaluate(panel => ({
+  panel: getComputedStyle(panel).animationName,
+  rows: [...panel.querySelectorAll(':scope > .answer-trace-steps > .answer-trace-step > .answer-trace-row')].map(row => {
+    const style = getComputedStyle(row);
+    return { name: style.animationName, delay: style.animationDelay, duration: style.animationDuration, opacity: style.opacity };
+  }),
+  running: document.getAnimations().map(each => (each as CSSAnimation).animationName),
+}));
+
+async function openedTrace(page: Page) {
+  const transcript = conversation('s-live', [turn(1, { question: 'Where is order 42?', answer: 'It has shipped.' })], { channel: 'widget', source: 'live' });
+  await host(page, { list: () => ({ json: listOf([L], { live: okState }) }), detail: () => ({ json: detailOf(transcript) }),
+    calls: (_source, _id, run) => ({ json: callsOf(run) }) });
+  await page.goto(url);
+  await page.locator('.conversations-row').filter({ hasText: 'Do you ship abroad?' }).click();
+  const pane = page.locator('.conversations-detail');
+  await expect(pane.getByText('It has shipped.', { exact: true })).toBeVisible();
+  await pane.getByRole('button', { name: /^How it answered/ }).click();
+  await expect(pane.getByRole('list', { name: 'Steps of this answer', exact: true }).getByRole('listitem')).toHaveCount(4);
+  return pane;
+}
+
+test('Unfold: opening "How it answered" unfolds the steps one by one, and the old fade of the whole panel is gone', async ({ page }) => {
+  const pane = await openedTrace(page);
+  const motion = await unfoldOf(pane);
+  expect(motion.panel, 'the panel itself no longer fades').toBe('none');
+  expect(motion.rows.map(row => row.name)).toEqual(Array(4).fill('answer-trace-unfold'));
+  expect(motion.rows.map(row => row.delay), 'each row starts 40 ms after the one before').toEqual(['0s', '0.04s', '0.08s', '0.12s']);
+  expect(motion.rows.map(row => row.duration)).toEqual(Array(4).fill('0.18s'));
+  expect(motion.running, 'no motion is left from the old fade').not.toContain('answer-trace-in');
+  // the rows rest in place after the unfold (nothing is left turned or faded), and a step opens to its details as before
+  await page.evaluate(() => Promise.all(document.getAnimations().map(each => each.finished)));
+  const row = pane.getByRole('list', { name: 'Steps of this answer', exact: true }).getByRole('listitem').nth(0);
+  await expect(row.locator('.answer-trace-row')).toHaveCSS('opacity', '1');
+  await expect(row.locator('.answer-trace-row')).toHaveCSS('transform', 'none');
+  await row.getByRole('button').click();
+  await expect(row.getByLabel('Sent')).toBeVisible();
+  if (SHOTS) for (const width of [1440, 390]) for (const theme of ['light', 'dark'] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.evaluate(mode => { document.documentElement.dataset.theme = mode; }, theme);
+    await page.waitForTimeout(500);   // colours settle after the switch
+    await page.screenshot({ path: `${SHOTS}/how-it-answered-unfold-${width}-${theme}.png`, fullPage: true });
+    expect(await noSideways(page), 'no sideways scroll').toBe(true);
+  }
+});
+
+test('Unfold: under reduced motion the steps are there at once, with no motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const pane = await openedTrace(page);
+  const motion = await unfoldOf(pane);
+  expect(motion.panel).toBe('none');
+  expect(motion.rows.map(row => row.name)).toEqual(Array(4).fill('none'));
+  expect(motion.rows.map(row => row.opacity)).toEqual(Array(4).fill('1'));
+  expect(motion.running).toEqual([]);
+});
+
 test(' a live agent that cannot answer for its calls says why, calmly', async ({ page }) => {
   const transcript = conversation('s-live', [turn(1)], { channel: 'widget', source: 'live' });
   await host(page, { list: () => ({ json: listOf([L], { live: okState }) }), detail: () => ({ json: detailOf(transcript) }),

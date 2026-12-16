@@ -31,7 +31,7 @@ npm run build     # writes dist/ and checks every internal link
 
 What it writes is ignored by git. A new page in `docs/` needs a row in `docs/README.md`, or the sync stops and says so.
 
-The home page, `src/content/docs/index.mdx`, is the one page written here.
+The home page, `src/content/docs/index.mdx`, is the one page written here. Its hero picture (paper cranes rising from an open book, played once when the page opens) is built by `src/cranes.ts`, added to the page in `src/routeData.ts` and styled in `src/styles/custom.css`.
 
 ## Publishing
 

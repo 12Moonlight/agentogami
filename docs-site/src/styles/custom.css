@@ -31,6 +31,10 @@
   --sl-color-text-accent: #a5a0ff;
   --agm-card-bg: #171a25;
   --agm-card-shadow: 0 6px 24px rgb(0 0 0 / 0.35);
+  /* The logo's own paper colours, for the home page's cranes: the brand's lavender, deep lavender and turquoise (the agent). */
+  --agm-paper: #cbbeff;
+  --agm-paper-deep: #8667db;
+  --agm-agent: #67dfdb;
 }
 
 :root[data-theme='light'] {
@@ -62,6 +66,9 @@
   --agm-lavender-low: #ede7ff;
   --agm-card-bg: #ffffff;
   --agm-card-shadow: 0 6px 20px rgb(79 70 229 / 0.10);
+  --agm-paper: #b6a2ff;
+  --agm-paper-deep: #6d44c4;
+  --agm-agent: #04ccc8;
 }
 
 /* Type scale: calmer headings than Starlight's default, closer to the product. */
@@ -180,3 +187,33 @@ h1#_top {
 .hero .tagline {
   font-size: clamp(1.0625rem, 0.95rem + 0.5vw, 1.25rem);
 }
+
+/* The home page's hero picture: paper cranes rise from an open book (src/cranes.ts). Once, when the page opens (about 2.2 s: 15 cranes
+   start 90 ms apart and each rises for 0.9 s), then it rests as a still picture. Under reduced motion it is only the still picture. */
+.hero-html:has(.agm-cranes) { width: min(100%, 26rem); }
+.agm-cranes { display: block; width: 100%; height: auto; overflow: visible; }
+.agm-cranes .shadow { fill: var(--sl-color-gray-6); }
+.agm-cranes .cover { fill: var(--agm-paper-deep); }
+.agm-cranes .page { fill: var(--agm-card-bg); stroke: var(--sl-color-gray-5); stroke-width: 1.4; }
+.agm-cranes .page2 { fill: var(--sl-color-gray-6); stroke: var(--sl-color-gray-5); stroke-width: 1.4; }
+.agm-cranes .line { fill: none; stroke: var(--sl-color-gray-5); stroke-width: 1.2; }
+.agm-cranes .pl { fill: var(--agm-paper); }
+.agm-cranes .pd { fill: var(--agm-paper-deep); }
+.agm-cranes .hd { fill: var(--agm-agent); }
+.agm-cranes .rise { transform-box: view-box; transform-origin: 32px 32px; }
+.agm-cranes .wing { transform-box: view-box; transform-origin: 31px 39px; }
+@media (prefers-reduced-motion: no-preference) {
+  .agm-cranes .rise {
+    animation: agm-crane-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation-delay: calc(var(--i) * 90ms);
+  }
+  .agm-cranes .wing {
+    animation: agm-crane-flap 280ms ease-in-out 3;
+    animation-delay: calc(var(--i) * 90ms);
+  }
+}
+@keyframes agm-crane-rise {
+  from { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.2); }
+  20% { opacity: 1; }
+}
+@keyframes agm-crane-flap { 50% { transform: scaleY(0.5); } }

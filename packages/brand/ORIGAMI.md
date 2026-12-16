@@ -80,7 +80,7 @@ Timings: `--dur-fast` 120 ms, `--dur-base` 180 ms, `--dur-slow` 280 ms. Easing: 
 
 ## 6. Motion catalogue
 
-States: **in the product** (shipped), **proposed** (for Studio, not built yet), **content only** (website, docs, blog or social; never in Studio).
+States: **in the product** (shipped), **proposed** (for Studio, not built yet), **not used** (proposed, and the owner decided against it), **content only** (website, docs, blog or social; never in Studio).
 
 ### Already in the product
 
@@ -109,12 +109,12 @@ These live in `brand-motion.css` and `useStatusFavicon.ts`.
 
 - **Meaning:** every crease is inspectable. The steps of an answer open in order.
 - **Where:** app ("How it answered" under an answer; the run trace).
-- **Trigger:** the person opens "How it answered".
-- **Motion:** each step row unfolds from its top edge, like a folded strip of paper, one after another. Opening a single step's details uses the same unfold once.
+- **Trigger:** the person opens "How it answered". A trace that starts open (a refused step is never folded away) shows its steps at once.
+- **Motion:** each step row unfolds from its top edge, like a folded strip of paper, one after another. Only the rows of the list move, not the details a step opens to.
 - **Timing:** each row `--dur-base`, started 40 ms apart, `--ease-out-quart`. Only the first eight rows are staggered; the rest arrive with the eighth.
-- **Colours:** no new colour. Rows `--surface-1` with `--border`, step numbers `--primary-text`.
+- **Colours:** no new colour. Rows keep their own colours.
 - **Reduced motion:** the list is open at once.
-- **State:** proposed. Today the whole panel fades in once (160 ms).
+- **State:** in the product (`AnswerTrace.css`). It replaces the 160 ms fade of the whole panel, which is gone.
 
 ### Take flight
 
@@ -126,18 +126,18 @@ These live in `brand-motion.css` and `useStatusFavicon.ts`.
 - **Colours:** crane paper `--brand-lavender` and `--brand-lavender-deep`, its head `--brand-turquoise` (live), ring `--success`.
 - **Reduced motion:** the crane sits in the card with a turquoise head and the ring drawn still.
 - **Does not block:** the live card, its links and the Use your agent steps appear at once.
-- **State:** proposed. Today the live card glows `--success-soft` once.
+- **State:** proposed, **not used**. The owner kept the green glow on Go live (2026-12-16): the live card glows `--success-soft` once, as before. Do not build this unless the decision changes.
 
 ### Seal
 
 - **Meaning:** an action waits for a person. The envelope closes over exactly what was shown, and only a person can open it.
-- **Where:** app (an approval card in a run).
-- **Trigger:** the approval card appears in a run the person started. Plays once per approval, not on refresh.
+- **Where:** app (an approval card in a run). A small envelope sits beside the card's title; the buttons, the text and the layout are as before.
+- **Trigger:** the approval card appears in a run the person started. Plays once for each approval id: a refresh, a card closed and reopened, or the same approval shown in another place do not replay it (`useRevealOnce`, kept for the visit). A new approval plays it.
 - **Motion:** the envelope's flap folds shut over the action, then a small seal diamond lands on the point of the flap. Then nothing moves until the person decides.
 - **Timing:** flap `--dur-slow` with `--ease-in-out-cubic`, then the diamond `--dur-base` with `--ease-out-expo` (about 460 ms).
 - **Colours:** envelope `--surface-3` with `--border-strong`, flap `--primary` (a person acts here), seal diamond `--primary-foreground`.
 - **Reduced motion:** the envelope is shown closed with its seal.
-- **State:** proposed. Today the card appears without motion.
+- **State:** in the product (`KernelApprovalCard.tsx` and its css).
 
 ### Flatten
 
@@ -165,7 +165,7 @@ These live in `brand-motion.css` and `useStatusFavicon.ts`.
 | Motion | Meaning | Where | Trigger | Reduced motion |
 |---|---|---|---|---|
 | Fold your idea | The whole product in one story | Website hero | Plays on load and on each new idea typed: the sheet creases, folds into the mark, is tested and flies off as a crane | The crane, still, beside the idea |
-| Cranes from an open book | Learn here, then your agent flies | Docs home, website | Plays once when the page opens, then rests | The finished picture |
+| Cranes from an open book | Learn here, then your agent flies | Docs home (built: `docs-site/src/cranes.ts`, about 2.2 s, once), website (not built) | Plays once when the page opens, then rests | The finished picture |
 | A school of paper fish forming the mark | Many agents, one governed engine | Website architecture section | Slow loop while on screen; click to switch between free and formation | The formation, still |
 | A calm paper sea | Rest at the end of the page | Website footer | Slow loop while on screen | Still sea |
 
