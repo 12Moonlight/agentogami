@@ -361,6 +361,9 @@ _BILLING_ERROR_CODES = frozenset({
     # a credit balance or an org/project spend or usage cap is exhausted —
     # terminal for this credential until limits are raised.
     "credit_balance_exhausted", "organization_spend_limit_exceeded",
+    # An OpenAI-compatible aggregator's empty account, sent as HTTP 403 {"code": "INSUFFICIENT_BALANCE"}: out of credit,
+    # not a refused key, so the request goes on to a model on another account.
+    "insufficient_balance",
     "organization_usage_limit_exceeded", "project_spend_limit_exceeded",
     # Nous paid model behind an empty credit balance arrives as a 404 (#115702).
     "insufficient_credits_for_paid_model",
@@ -753,8 +756,9 @@ def _status_403(c: _Ctx) -> _Verdict:
     # Changes: the xAI and WAF-page rules are not taken (a WAF's 403 stays auth, still Fatal).
     if c.code in _403_TRANSIENT_CODES:
         return _V_OVERLOADED
+    # Changes: a structured billing code on a 403 is billing too, as on a 402, 404 or 429 (an empty account, not a bad key).
     # OpenRouter 403 "key limit exceeded" and similar plan/credit exhaustion are billing.
-    billing = any(p in c.msg for p in ("key limit exceeded", "spending limit") + _BILLING_PATTERNS)
+    billing = c.code in _BILLING_ERROR_CODES or any(p in c.msg for p in ("key limit exceeded", "spending limit") + _BILLING_PATTERNS)
     if billing:
         return _V_BILLING
     return _V_AUTH

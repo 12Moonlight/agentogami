@@ -1920,6 +1920,27 @@ def test_out_of_credit_skips_the_same_accounts_fallback_for_the_next_account(gat
 
 @pytest.mark.postgres
 @pytest.mark.parametrize("wire", WIRES)
+def test_an_empty_account_answering_403_switches_to_another_account(gateway_db: BudgetDb, wire: Wire) -> None:
+    """An aggregator that sends its empty account as HTTP 403 with the structured code `INSUFFICIENT_BALANCE` (and no
+    billing words in the message) is out of credit, not a refused key: the request skips the model on the same account and
+    goes on to the next account, as after a 402. Before, the 403 was `Fatal(auth)` and the run failed with the fallback unused."""
+    run = gateway_db.seed_run()
+
+    async def go(engine: AsyncEngine) -> Any:
+        gw = gateway(wire, [Error(403, "forbidden", code="INSUFFICIENT_BALANCE"), Text("from B")],
+                     SqlUnitOfWorkFactory(engine), fallbacks=[FALLBACK, THIRD],
+                     provider_changes=_accounts(**{MAIN: "account_a", FALLBACK: "account_a", THIRD: "account_b"}))
+        result = await gw.agent.run("hi", deps=run_deps(run))
+        return gw, result.output
+
+    gw, output = gateway_db.run(go)
+    assert output == "from B"
+    assert _models(gw) == [MAIN, THIRD]
+    assert _seen(_attempts(gateway_db, gw, run)) == [("main", MAIN), ("fallback", THIRD)]
+
+
+@pytest.mark.postgres
+@pytest.mark.parametrize("wire", WIRES)
 def test_a_bad_key_never_switches_even_to_another_account(gateway_db: BudgetDb, wire: Wire) -> None:
     """keeps P8 for auth: a 401 on account A with the fallback on account B is one request and a typed `Fatal(auth)`."""
     run = gateway_db.seed_run()
