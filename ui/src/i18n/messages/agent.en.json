@@ -921,6 +921,7 @@
   "conversations.review.dropped": "Left out of your review set",
   "conversations.raise.cancel": "Cancel",
   "conversations.live.not_live": "This agent is not live yet, so it has no customer conversations.",
+  "conversations.live.stopped": "This agent is stopped, so its customer conversations cannot be read now. They are kept, and come back when you start it again.",
   "conversations.live.deployer_down": "The server that runs live agents is not running, so customer conversations cannot be read right now.",
   "conversations.live.timeout": "The server did not answer in time. Try again in a moment.",
   "conversations.live.permission": "This Studio is not set up to read live conversations yet. Ask the person who runs the server.",

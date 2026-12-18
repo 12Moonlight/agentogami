@@ -296,7 +296,8 @@ export function ConnectNotReady({ workspaceId, state, onStarted }: { workspaceId
   const starting = live.data !== undefined && ['starting', 'waiting'].includes(live.data.status);
   return <div className="connect-state" role="status">
     {state === 'off' && <><h4>{t('connect.state.off.title')}</h4><p>{t('connect.state.off.body')}</p></>}
-    {state === 'not_live' && <><h4>{t('connect.state.not_live.title')}</h4><p>{t('connect.state.not_live.body')}</p>
+    {state === 'not_live' && live.data?.status === 'stopped' && <><h4>{t('connect.state.stopped.title')}</h4><p>{t('connect.state.stopped.body')}</p></>}
+    {state === 'not_live' && live.data?.status !== 'stopped' && <><h4>{t('connect.state.not_live.title')}</h4><p>{t('connect.state.not_live.body')}</p>
       <Link to={`/workspaces/${encodeURIComponent(workspaceId)}/agent/design`}>{t('connect.state.not_live.link')}</Link></>}
     {state === 'internal_agent' && <><h4>{t('connect.state.internal.title')}</h4><p>{t('connect.state.internal.body')}</p></>}
     {state === 'restart_needed' && <><h4>{t('connect.state.restart.title')}</h4><p>{t('connect.state.restart.body')}</p>

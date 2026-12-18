@@ -821,3 +821,44 @@ test('screenshots: Home, light and dark, 1440 and 390, with the card, empty, and
     await context.close();
   }
 });
+
+// Home's list of recent talks (found by walking the product as an ordinary account): it must say what each row is. A design talk is
+// not "Account Q&A", a row whose card was never pressed in this browser is an offer (the agent may exist from another browser or
+// device, so no strong "Build" button), and the same request sent twice is one row, not two.
+const talkTurn = (run: string, ask: string, reply: string, card?: { label: string; brief: string }) => [
+  { role: 'user', parts: [{ kind: 'text', id: `${run}:0:0`, text: ask }] },
+  { role: 'assistant', parts: [
+    ...(card ? [{ kind: 'actions', id: `${run}:1:0:actions`, cards: [{ kind: 'start_build', ...card }] }] : []),
+    { kind: 'text', id: `${run}:2:0`, text: reply }] }];
+const PRINT = { label: 'Build the print shop order assistant', brief: 'An assistant for a print shop.' };
+const PRINT_ASK = 'I want an assistant for the customers of my print shop.';
+const transcriptOf = (...runs: unknown[][]) => ({ session_id: 'home:fixture', latest_run_id: 'run-9', messages: runs.flat() });
+const historyRows = (page: Page) => page.locator('.home-history-row');
+
+test('Home history: a design talk is not "Account Q&A", an unpressed card is an offer, and a repeated request is one row', async ({ page }) => {
+  await host(page, { transcript: transcriptOf(
+    talkTurn('run-1', 'What colour should the widget be?', 'Whatever fits your site.'),
+    talkTurn('run-2', PRINT_ASK, 'Here is the plan.', PRINT),
+    talkTurn('run-3', PRINT_ASK, 'Here is the plan.', PRINT)) });
+  await page.goto('/');
+  const rows = historyRows(page);
+  await expect(rows).toHaveCount(2);
+  await expect(page.getByText('Account Q&A')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'View answer' })).toHaveCount(0);
+  await expect(rows.nth(1).getByText('Conversation', { exact: true })).toBeVisible();
+  await expect(rows.nth(1).getByRole('button', { name: 'View reply' })).toBeVisible();
+  // the card was never pressed in this browser: it is an offer with a quiet button, not "Became Agent" with a strong one
+  await expect(page.getByText('Became Agent')).toHaveCount(0);
+  await expect(rows.nth(0).getByText('Build offered', { exact: true })).toBeVisible();
+  const build = rows.nth(0).getByRole('button', { name: PRINT.label });
+  await expect(build).toBeVisible();
+  await expect(build).not.toHaveClass(/ui-button--primary/);
+});
+
+test('Home history: a card pressed in this browser reads "Became Agent" and opens that agent', async ({ page }) => {
+  await host(page, { transcript: transcriptOf(talkTurn('run-2', PRINT_ASK, 'Here is the plan.', PRINT)) });
+  await page.addInitScript(() => localStorage.setItem('agentogami.startBuild.run-2:1:0:actions:0', 'ws_123456789abc'));
+  await page.goto('/');
+  await expect(historyRows(page).first().getByText('Became Agent', { exact: true })).toBeVisible();
+  await expect(historyRows(page).first().getByRole('link', { name: /Open/ })).toHaveAttribute('href', '/workspaces/ws_123456789abc/agent/design');
+});

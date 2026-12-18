@@ -98,7 +98,14 @@ function buildHistoryTrail(messages: readonly DesignerMessage[]): HistoryTrailIt
     }
   }
   if (current) groups.push(current);
-  return groups.reverse().slice(0, 5);
+  // The same request sent twice (a retry, a second try) is one row: the newest. Two rows would also be two cards that each make an agent.
+  const seen = new Set<string>();
+  return groups.reverse().filter(item => {
+    const same = JSON.stringify([item.prompt, item.actionCard?.card.label ?? '', item.actionCard?.card.brief ?? '']);
+    if (seen.has(same)) return false;
+    seen.add(same);
+    return true;
+  }).slice(0, 5);
 }
 
 export function BrainHome() {
@@ -582,7 +589,7 @@ function Home({ revision }: { revision: number }) {
                 <div className="home-history-top">
                   <div className="home-history-main">
                     <Badge tone={entry.actionCard ? 'brand' : 'ai'}>
-                      {t(entry.actionCard ? 'home.history.becameAgent' : 'home.history.accountQa')}
+                      {t(!entry.actionCard ? 'home.history.accountQa' : startedId ? 'home.history.becameAgent' : 'home.history.offered')}
                     </Badge>
                     <p className="home-history-prompt bidi-auto" dir="auto">{entry.prompt}</p>
                   </div>
@@ -594,7 +601,6 @@ function Home({ revision }: { revision: number }) {
                       </Link>
                     ) : (
                       <Button
-                        variant="primary"
                         disabled={build.busyKey !== '' || build.recovering}
                         onClick={() => build.start(entry.actionCard!.key, entry.actionCard!.card.brief, entry.prompt)}
                       >

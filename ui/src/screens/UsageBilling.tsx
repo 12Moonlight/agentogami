@@ -106,6 +106,10 @@ export function UsageBilling() {
 
   const account = billingStatus.data;
   const hasBillingAccount = Boolean(billingOn && account && typeof account.available === 'number');
+  // An account that pays in credits sees credits all through the page: what was used in the period is the digest's credits, summed (the
+  // table's own column), never the engine's dollars beside them. Dollars stay for a host that pays in currency.
+  const paysInCredits = digest.data?.pays_in === 'credits' || (hasBillingAccount && account?.unit === 'credits');
+  const creditsUsed = digestAgents.reduce((sum, item) => sum + (typeof item.credits === 'number' ? item.credits : 0), 0);
 
   const overview: ReactNode = <div className="usage-overview">
     <div className="usage-kpis">
@@ -123,13 +127,17 @@ export function UsageBilling() {
         <p className="usage-kpi-hint">{t('usage.kpi.solvedHint')}</p>
       </article>
 
-      <article className="usage-kpi">
+      {paysInCredits ? <article className="usage-kpi">
+        <p className="usage-kpi-label">{t('usage.kpi.creditsUsed')}</p>
+        <p className="usage-kpi-value nums">{digest.data ? <>{whole(language, creditsUsed)} <small>{t('usage.kpi.creditsUnit')}</small></> : '—'}</p>
+        <p className="usage-kpi-hint">{t('usage.kpi.creditsUsedHint')}</p>
+      </article> : <article className="usage-kpi">
         <p className="usage-kpi-label">{t('usage.kpi.spend')}</p>
         <p className="usage-kpi-value nums"><bdi dir="ltr">{money(settledMicro, currency, language)}</bdi></p>
         <p className="usage-kpi-hint">
           {spendKnownCount > 0 ? t('usage.kpi.spendHint', { n: spendKnownCount }) : t('usage.kpi.billingOffHint')}
         </p>
-      </article>
+      </article>}
 
       <article className="usage-kpi">
         {hasBillingAccount && account ? <>

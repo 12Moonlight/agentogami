@@ -319,6 +319,8 @@
   "usage.kpi.solved": "حل‌شده بدون انسان",
   "usage.kpi.solvedHint": "ارجاع‌ها به صندوق ورودی می‌روند",
   "usage.kpi.spend": "هزینهٔ موتور",
+  "usage.kpi.creditsUsed": "اعتبار مصرف‌شده",
+  "usage.kpi.creditsUsedHint": "در همهٔ دستیارهای شما، برای بازهٔ انتخاب‌شده در بالا",
   "usage.kpi.spendHint": "ثبت‌شده در {n} دستیار",
   "usage.kpi.spendHint.one": "ثبت‌شده در {n} دستیار",
   "usage.kpi.credits": "اعتبار در دسترس",

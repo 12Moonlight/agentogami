@@ -303,7 +303,7 @@ test('Centered Vibe Canvas Home at scale (144 agents): centered composer, 50ms Q
   await page.screenshot({ path: info.outputPath('home-144-chatting.png') });
 });
 
-test('4-Item Left Rail (+ Usage & Billing), 3-Theme Account Popover (Porcelain | Warm | Dark), Carried Home Attachment, and Developer Inspector Mode in Settings', async ({ page }) => {
+test('4-Item Left Rail (+ Usage & Billing), 3-Theme Account Popover (Light | Warm | Dark), Carried Home Attachment, and Developer Inspector Mode in Settings', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await journeyHost(page, 'live');
   const createdId = 'ws_998877665544';
@@ -336,14 +336,14 @@ test('4-Item Left Rail (+ Usage & Billing), 3-Theme Account Popover (Porcelain |
   await expect(nav.getByRole('link', { name: 'Usage & Billing', exact: true })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'API & MCP' })).toHaveCount(0);
 
-  // Switch themes in Account popover: Porcelain -> Warm -> Dark -> Porcelain
+  // Switch themes in Account popover: Light -> Warm -> Dark -> Light
   await page.getByRole('button', { name: 'User menu', exact: true }).click();
   const menu = page.locator('#user-settings');
   await menu.getByRole('button', { name: 'Warm', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'warm');
   await menu.getByRole('button', { name: 'Dark', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await menu.getByRole('button', { name: 'Porcelain', exact: true }).click();
+  await menu.getByRole('button', { name: 'Light', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await page.keyboard.press('Escape');
 

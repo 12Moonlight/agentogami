@@ -137,9 +137,11 @@ function WidgetCard({ view, onHow }: { view: LiveView | undefined; onHow: () => 
 const NOT_READY_TITLE = { off: 'connect.state.off.title', not_live: 'connect.state.not_live.title', restart_needed: 'connect.state.restart.title',
   internal_agent: 'connect.state.internal.title' } as const;
 
-function ConnectCard({ id, icon, title, line, view, error, loading, address, addressLabel, onHow, offText }: {
+function ConnectCard({ id, icon, title, line, view, error, loading, address, addressLabel, onHow, offText, stopped = false }: {
   id: 'api' | 'mcp'; icon: LucideIcon; title: string; line: string; view: ConnectView | undefined; error: unknown; loading: boolean;
   address: string | null; addressLabel: string; onHow: () => void; offText?: string;
+  /** the agent was live and is stopped: the card says so, as the widget card does, instead of "Not live yet" */
+  stopped?: boolean;
 }) {
   const t = useText();
   const on = view?.state === 'ready' && address !== null;
@@ -147,7 +149,7 @@ function ConnectCard({ id, icon, title, line, view, error, loading, address, add
     {loading ? <Loader label={t('connect.loading')} />
       : !view ? <p className="connect-error">{t(connectErrorKey(error, 'connect.error.load'))}</p>
       : on ? <CopyValue label={addressLabel} value={address} copyLabel={t(id === 'api' ? 'connect.copyBase' : 'connect.copyMcp')} />
-      : <p className="use-note">{view.state === 'ready' ? offText : t(NOT_READY_TITLE[view.state])}</p>}
+      : <p className="use-note">{view.state === 'ready' ? offText : view.state === 'not_live' && stopped ? t('connect.state.stopped.line') : t(NOT_READY_TITLE[view.state])}</p>}
   </Card>;
 }
 
@@ -223,9 +225,9 @@ export function UseYourAgent({ workspaceId, onAsk }: { workspaceId: string; onAs
           <ChatCard workspaceId={workspaceId} view={live.data} onHow={() => open('chat')} />
           <WidgetCard view={live.data} onHow={() => open('widget')} />
           <ConnectCard id="api" icon={SquareTerminal} title={t('use.api.title')} line={t('use.api.line')} view={view} error={connect.error} loading={connect.isPending}
-            address={view?.base_url ?? null} addressLabel={t('use.api.address')} onHow={() => open('api')} />
+            address={view?.base_url ?? null} addressLabel={t('use.api.address')} onHow={() => open('api')} stopped={live.data?.status === 'stopped'} />
           <ConnectCard id="mcp" icon={Cable} title={t('use.mcp.title')} line={t('use.mcp.line')} view={view} error={connect.error} loading={connect.isPending}
-            address={view?.mcp_url ?? null} addressLabel={t('use.mcp.address')} offText={t('use.mcp.none')} onHow={() => open('mcp')} />
+            address={view?.mcp_url ?? null} addressLabel={t('use.mcp.address')} offText={t('use.mcp.none')} onHow={() => open('mcp')} stopped={live.data?.status === 'stopped'} />
         </div>
         <section className="use-how" id={panel} aria-label={t('use.howTo')}>
           <h3>{t('use.howTo')}</h3>

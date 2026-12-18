@@ -159,6 +159,20 @@ test('the agent card in Persian says one conversation in Persian words', async (
 });
 
 // Follow-ups to the final pass: count sentences on the usage page read in the singular, and the balance card names its unit in the page's language.
+// QA walk 2026-12-14: a page whose table, balance and models are in credits showed one card, "Engine spend", in dollars.
+test('the usage overview counts what was used in credits, not in dollars, when the account pays in credits', async ({ page }) => {
+  await usagePage(page, 'credits', '/usage', 1, true);
+  const card = page.locator('.usage-kpi', { hasText: 'Credits used' });
+  await expect(card).toContainText('108 credits');
+  await expect(page.getByText('Engine spend')).toHaveCount(0);
+  expect(await page.locator('.usage-kpis').innerText()).not.toContain('$');
+});
+
+test('the usage overview keeps dollars for an account the host pays in currency', async ({ page }) => {
+  await usagePage(page, 'currency');
+  await expect(page.locator('.usage-kpi', { hasText: 'Engine spend' })).toContainText('$2.42');
+});
+
 test('the usage card says "1 live agent", not "1 live agents"', async ({ page }) => {
   await usagePage(page, 'credits');
   await expect(page.getByText('Measured across 1 live agent', { exact: true })).toBeVisible();
