@@ -196,6 +196,19 @@ function DesignerStudio({ workspaceId, authRevision, agentPage, proposalVisible,
   useEffect(() => { setTurnStatus(''); }, [runId]);
   const blueprint = useBlueprint(workspaceId, terminalRun);
   const blueprintChanges = useBlueprintChanges(blueprint.data);
+  // The host's record lines (a finished self-test, the person's Go live) come with the conversation, so it is read again when the
+  // test or live step moves or the person's Go live click is answered: a message written before ("the self-test is queued", "it is not
+  // live") is then followed by what the platform recorded, without a reload (walk of 2026-12-14).
+  const deliveredAt = useTurnStore(state => state.byWorkspace[workspaceId]?.deliveredAt ?? null);
+  const recordMoment = blueprint.data ? `${blueprint.data.steps.filter(step => step.key === 'test' || step.key === 'live')
+    .map(step => `${step.key}:${step.state}`).join(',')}|${deliveredAt ?? ''}` : null;
+  const seenMoment = useRef(recordMoment);
+  useEffect(() => {
+    if (recordMoment === null || seenMoment.current === recordMoment) return;
+    const first = seenMoment.current === null;
+    seenMoment.current = recordMoment;
+    if (!first) void history.refetch();   // the first read of the steps is no change: the conversation was read with the page
+  }, [recordMoment, history]);
   const [mobilePane, setMobilePane] = useState<'chat' | 'agent'>('chat');
   const [switching, setSwitching] = useState(false);
   const [workStarting, setWorkStarting] = useState(false);

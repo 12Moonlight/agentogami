@@ -29,7 +29,7 @@ BUILD = "brain.build_agent"
 CANARY = "build-payload-canary-59a"
 ARGS = {"workspace_id": "ws_123456789abc", "spec_hash": "sha256:" + "a" * 64}
 APPROVED = {"decision": "approved", "purpose": "Answer shop questions", "knowledge_sources": ["Menu"], "connections": ["Shopify"],
-            "per_run_cap": "USD 0.50", "self_test_cap": "USD 1.00", "decided_at": "2026-10-19T10:00:00+00:00"}
+            "per_run_cap": "USD 0.50", "decided_at": "2026-10-19T10:00:00+00:00"}
 DECLINED = {**APPROVED, "decision": "declined", "purpose": "Answer every question", "knowledge_sources": [],
             "decided_at": "2026-10-19T11:00:00+00:00"}
 ROWS = [("run_a", 0, ModelRequest(parts=[UserPromptPart(content="Build the shop bot")])),
@@ -216,3 +216,16 @@ def test_a_decided_card_keeps_the_daily_spending_limit_it_showed_so_settings_can
     older = _build_record({"op_id": "op-1", "description": json.dumps({"card": card})}, {
         "op_id": "op-1", "status": "approved", "decided_by": "o", "decided_at": datetime(2026, 10, 19, 10, tzinfo=timezone.utc)})
     assert "per_day_cap" not in older
+
+
+def test_a_decided_card_does_not_show_the_self_test_ceiling_bare_beside_the_agents_limits():
+    """Walk of 2026-12-14: the decided card showed "Self-test spending limit USD 34.11" under the per-answer and daily limits, to a
+    client whose account is in credits. The live card keeps that ceiling folded in its self-test details, beside what a test usually
+    costs, so it is never read as the price; the record has no such details, so it leaves the ceiling out. The limits the client set
+    for the agent stay."""
+    card = {"purpose": "x", "per_run_budget": {"display": "USD 0.80"}, "per_day_budget": {"display": "USD 5.00"},
+            "self_test_cap": {"amount": 34_110_000, "currency": "USD", "display": "USD 34.11"}}
+    shown = _build_record({"op_id": "op-1", "description": json.dumps({"card": card})}, {
+        "op_id": "op-1", "status": "approved", "decided_by": "o", "decided_at": datetime(2026, 10, 19, 10, tzinfo=timezone.utc)})
+    assert "self_test_cap" not in shown and "34.11" not in json.dumps(shown)
+    assert (shown["per_run_cap"], shown["per_day_cap"]) == ("USD 0.80", "USD 5.00")

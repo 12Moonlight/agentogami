@@ -1599,6 +1599,10 @@ test('P59 the approved and the declined build cards stay in the design history, 
   await expect(records.nth(0)).toContainText('Answer shop questions');
   await expect(records.nth(0)).toContainText('Menu');
   await expect(records.nth(0)).toContainText('USD 0.50');
+  // the self-test's ceiling an older host still sends is not drawn: the live card folds it beside what a test usually costs, and the
+  // record has no such details (walk of 2026-12-14: "Self-test spending limit USD 34.11" read as a price)
+  await expect(records.nth(0)).not.toContainText('Self-test spending limit');
+  await expect(records.nth(0)).not.toContainText('USD 1.00');
   await expect(records.nth(0).locator('time')).toHaveAttribute('datetime', '2026-10-19T10:00:00Z');
   await expect(records.nth(1)).toContainText('You denied building your agent.');
   await expect(records.nth(1)).toContainText('Answer every question');

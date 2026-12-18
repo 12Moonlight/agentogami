@@ -197,6 +197,8 @@
   "record.pages_read": "{n} صفحه خوانده شد",
   "record.pages_read.one": "{n} صفحه خوانده شد",
   "record.document_read": "یک سند خوانده شد ({n} صفحه)",
+  "record.self_test": "خودآزمایی تمام شد",
+  "record.self_testOf": "خودآزمایی تمام شد: {n} از {of} پرسش آزمایشی قبول شد",
   "record.label": "ثبت‌شده به دست پلتفرم",
   "digest.label": "این هفته در میان دستیارهای فعال شما",
   "digest.title": "این هفته در میان دستیارهای فعال شما",

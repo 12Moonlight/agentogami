@@ -226,13 +226,15 @@ def _version_number(spec):
     return int(found.group(1)) if found else None
 
 
-def _record_line(event_id, record, at, *, version=None, count=None):
-    """One line; `at` is a datetime or the ledger's own UTC stamp (`YYYY-MM-DDTHH:MM:SSZ`), sent as ISO 8601 in UTC."""
+def _record_line(event_id, record, at, *, version=None, count=None, of=None):
+    """One line; `at` is a datetime or the ledger's own UTC stamp (`YYYY-MM-DDTHH:MM:SSZ`), sent as ISO 8601 in UTC. `of` (a
+    self-test's line only) is the number `count` is out of."""
     from datetime import datetime, timezone
     if isinstance(at, str):
         at = datetime.strptime(at, "%Y-%m-%dT%H:%M:%SZ")
     when = (at if at.tzinfo else at.replace(tzinfo=timezone.utc)).astimezone(timezone.utc).isoformat()
-    return {"kind": "record", "id": f"record:{event_id}", "record": record, "at": when, "version": version, "count": count}
+    return {"kind": "record", "id": f"record:{event_id}", "record": record, "at": when, "version": version, "count": count,
+            **({"of": of} if of is not None else {})}
 
 
 def ledger_records(store, workspace_id, principal):
@@ -283,6 +285,38 @@ def reading_records(rows):
     return lines
 
 
+def evaluation_records(rows):
+    """A record line for each self-test the engine finished: `rows` are this workspace's stored reports `(evaluation_id, phase,
+    report)`, the engine's own results (invariant 2). The line counts the questions that passed of all the report's questions, as
+    the test report does; a report in which no question was graded gives no counts (never "0 of N passed"). A report with no
+    completion stamp makes no line. Walk of 2026-12-14: the designer's "The self-test is queued... Results aren't available yet"
+    stayed the last word after the test had passed; this line, after that message, says what the engine found."""
+    from datetime import datetime
+    lines = []
+    for evaluation_id, _phase, report in rows:
+        report = report if isinstance(report, dict) else {}
+        try:
+            at = datetime.fromisoformat(report.get("completed_at"))
+        except (TypeError, ValueError):
+            continue
+        cases = [case for case in report.get("cases") or () if isinstance(case, dict)]
+        passed = sum(case.get("result") == "passed" for case in cases)
+        graded = passed + sum(case.get("result") == "failed" for case in cases)
+        lines.append(_record_line(f"eval:{evaluation_id}", "self_test", at, count=passed if graded else None,
+                                  of=len(cases) if graded else None))
+    return lines
+
+
+async def _evaluation_rows(kernel, principal, workspace_id):
+    """This workspace's stored self-test reports, read as `brain._latest_evaluation` reads them (the client, tenant and workspace)."""
+    from sqlalchemy import select
+    from agentogami.capabilities.quality.tables import evaluation_reports as reports
+    async with kernel.host.engine.connect() as conn:
+        return (await conn.execute(select(reports.c.evaluation_id, reports.c.phase, reports.c.report).where(
+            reports.c.client_id == principal.client_id, reports.c.tenant_id == principal.tenant_id,
+            reports.c.workspace_id == workspace_id))).all()
+
+
 async def _record_lines(kernel, products, principal, workspace_id):
     """Every record line of this workspace for its owner. A part that cannot be read leaves its lines out: the conversation is
     never lost for a record line."""
@@ -298,6 +332,11 @@ async def _record_lines(kernel, products, principal, workspace_id):
             lines += reading_records(await own_jobs(kernel, principal, workspace_id, knowledge_indexes(kernel)))
         except Exception:   # noqa: BLE001 - as above
             logging.getLogger(__name__).warning("transcript: reading record lines unavailable", exc_info=True)
+    if getattr(getattr(kernel, "host", None), "engine", None) is not None:
+        try:
+            lines += evaluation_records(await _evaluation_rows(kernel, principal, workspace_id))
+        except Exception:   # noqa: BLE001 - as above
+            logging.getLogger(__name__).warning("transcript: self-test record lines unavailable", exc_info=True)
     return lines
 
 
@@ -506,7 +545,9 @@ def _build_record(call, approval):
     card = card if isinstance(card, dict) else {}
     return {"decision": decision, "purpose": _text(card.get("purpose")),
         "knowledge_sources": _names(card.get("knowledge_sources")), "connections": _names(card.get("connections")),
-        "per_run_cap": _shown_amount(card.get("per_run_budget")), "self_test_cap": _shown_amount(card.get("self_test_cap")),
+        "per_run_cap": _shown_amount(card.get("per_run_budget")),
+        # not the self-test's ceiling: the live card folds it into its self-test details beside what a test usually costs, so it is
+        # never read as the price; the record has no such details (walk of 2026-12-14: "Self-test spending limit USD 34.11")
         # the day's limit the card showed; absent when it showed none (a card made before it, or a spec without one)
         **({"per_day_cap": per_day} if (per_day := _shown_amount(card.get("per_day_budget"))) else {}),
         "decided_at": approval["decided_at"].isoformat()}   # no `decided_by` on either wire (round-10 review)

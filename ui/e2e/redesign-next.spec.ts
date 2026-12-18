@@ -69,3 +69,60 @@ test('record lines in both themes, on a phone and in Persian', async ({ page }) 
   await expect(page.locator('.studio-record').nth(1)).toContainText('نسخهٔ ۱ را فعال کردید');
   await page.screenshot({ path: join(dir!, 'record-lines-1440-fa.png') });
 });
+
+// Walk of 2026-12-14: "The self-test is queued… Results aren't available yet" stayed the last word on the page after the test had
+// passed. The host's line for the finished test sits after that message, and the page reads the conversation again when the test
+// step moves, without a reload.
+test('a finished self-test gets its own line after the message that said it was queued, without a reload', async ({ page }) => {
+  const state = await journeyHost(page, 'built');
+  const queued = { role: 'assistant', parts: [{ kind: 'text', id: 'run-0:3:0', text: "The self-test is queued. Results aren't available yet." }] };
+  const transcript = state.transcript as { messages: unknown[] };
+  state.transcript = { ...transcript, messages: [...transcript.messages, queued] };
+  let tested = false;
+  const steps = () => (['describe', 'design', 'build', 'test', 'live'] as const).map(key => ({ key, summary: key,
+    state: key === 'build' || (key === 'test' && tested) ? 'verified' : key === 'live' ? 'drafted' : key === 'test' ? 'unavailable' : 'verified' }));
+  const tiles = (['purpose', 'knowledge', 'connections', 'actions', 'guardrails', 'model'] as const).map(key => ({ key, state: 'verified',
+    summary: key, explanation: key, origin: 'fixture' }));
+  await page.route(url => url.pathname === `/api/workspaces/${WS}/blueprint`, route => route.fulfill({ json: { source_hash: null,
+    spec_hash: null, build_identity: 'b1', changed_since_build: false, tiles, steps: steps(), ready_count: 6, missing: [],
+    attention_count: 0, fingerprint: tested ? 'tested' : 'testing' } }));
+  let loads = 0;
+  page.on('load', () => { loads++; });
+  await page.goto(design);
+  await expect(page.getByText("The self-test is queued. Results aren't available yet.")).toBeVisible();
+  await expect(page.locator('.studio-record')).toHaveCount(0);
+  // the engine stores its report: the host's transcript now carries the line, and the blueprint's test step is verified
+  state.transcript = { ...transcript, messages: [...transcript.messages, queued, line('record:eval:e1', 'self_test', { count: 8, of: 8 })] };
+  tested = true;
+  const note = page.locator('.studio-record');
+  await expect(note).toHaveCount(1, { timeout: 15_000 });
+  await expect(note).toContainText('Self-test finished: 8 of 8 test questions passed');
+  await expect(note).toHaveAttribute('aria-label', 'Recorded by the platform: Self-test finished: 8 of 8 test questions passed');
+  const order = await page.locator('.studio-msg, .studio-record').evaluateAll(items => items.map(item => item.textContent ?? ''));
+  expect(order.findIndex(text => text.includes('Self-test finished'))).toBeGreaterThan(order.findIndex(text => text.includes('queued')));
+  expect(loads).toBe(1);
+  // a report in which no question was graded has no counts: the line says only that the test finished
+  state.transcript = { ...transcript, messages: [...transcript.messages, queued, line('record:eval:e2', 'self_test')] };
+  await page.reload();
+  await expect(page.locator('.studio-record')).toHaveText(/^Self-test finished/);
+  await expect(page.locator('.studio-record')).not.toContainText('of');
+});
+
+test('after the Go live click the conversation shows the host\'s line for it at once, after the message that said the agent is not live', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const state = await journeyHost(page, 'built');
+  const notLive = { role: 'assistant', parts: [{ kind: 'text', id: 'run-0:3:0', text: 'The assistant is not live yet.' }] };
+  const transcript = state.transcript as { messages: unknown[] };
+  state.transcript = { ...transcript, messages: [...transcript.messages, notLive] };
+  let loads = 0;
+  page.on('load', () => { loads++; });
+  await page.goto(design);
+  await expect(page.getByText('The assistant is not live yet.')).toBeVisible();
+  await expect(page.locator('.studio-record')).toHaveCount(0);
+  // the host records the click: from now on its transcript carries the line
+  state.transcript = { ...transcript, messages: [...transcript.messages, notLive, line('record:ev_1', 'go_live', { version: 1 })] };
+  await page.locator('header.agent-page-heading .golive-trigger').click();
+  await page.getByRole('dialog', { name: 'Go live' }).getByRole('button', { name: 'Approve and go live', exact: true }).click();
+  await expect(page.locator('.studio-record')).toContainText('You put version 1 live', { timeout: 10_000 });
+  expect(loads).toBe(1);
+});

@@ -197,6 +197,8 @@
   "record.pages_read": "{n} pages read",
   "record.pages_read.one": "{n} page read",
   "record.document_read": "A document read ({n} pages)",
+  "record.self_test": "Self-test finished",
+  "record.self_testOf": "Self-test finished: {n} of {of} test questions passed",
   "record.label": "Recorded by the platform",
   "digest.label": "This week across your live agents",
   "digest.title": "This week across your live agents",

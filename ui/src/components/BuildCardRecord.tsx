@@ -8,7 +8,9 @@ import '../chat/bidi.css';
  * showed and the decision. It uses the live card's words (`buildcard.*`, and the decision line the approval shows) and has no
  * control; the card the client sees while the approval is pending is the live one, not this record. `decisionShown` is false only
  * while the live turn on screen still shows its own acknowledged line for this decision (which holds keyboard focus, D12): the
- * record then keeps its facts and does not say the decision a second time. */
+ * record then keeps its facts and does not say the decision a second time. The self-test's spending ceiling is not among the facts: the
+ * live card keeps it folded in its self-test details, beside what a test usually costs, and a bare ceiling read as a price (walk of
+ * 2026-12-14, "Self-test spending limit USD 34.11"). */
 export function BuildCardRecord({ record, decisionShown = true }: { record: BuildRecord; decisionShown?: boolean }) {
   const t = useText();
   const scope = useScopeAttributes();
@@ -24,7 +26,6 @@ export function BuildCardRecord({ record, decisionShown = true }: { record: Buil
       <dt>{t('buildcard.connections')}</dt><dd dir="auto">{names(shownConnections(record.connections, t('buildcard.madeTool')))}</dd>
       {record.perRunCap && <><dt>{t('buildcard.perRun')}</dt><dd>{record.perRunCap}</dd></>}
       {record.perDayCap && <><dt>{t('buildcard.perDay')}</dt><dd>{record.perDayCap}</dd></>}
-      {record.selfTestCap && <><dt>{t('buildcard.cap')}</dt><dd>{record.selfTestCap}</dd></>}
     </dl>
     {record.decidedAt && <time dateTime={record.decidedAt}>{new Date(record.decidedAt).toLocaleString(language === 'en' ? undefined : language)}</time>}
   </Card>;

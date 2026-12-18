@@ -9,7 +9,7 @@ import type { ConnectionNeed } from './credentialClient';
 // the next message the client sent, which is how the card was answered.
 // A `buildRecord` is a build card the client decided (P59): kept in the history as a read-only record of what the card showed.
 export type BuildRecord = { decision: 'approved' | 'declined'; purpose: string | null; knowledgeSources: string[]; connections: string[];
-  perRunCap: string | null; perDayCap: string | null; selfTestCap: string | null; decidedAt: string | null };
+  perRunCap: string | null; perDayCap: string | null; decidedAt: string | null };
 // `actions` are the brain's action cards of one turn (BF.3 slice): only `start_build` exists here, each read again from the wire
 // (a card of any other kind, a wrong type or an over-long text is left out). Display data: a card never starts anything by itself.
 export type StartBuildCard = { kind: 'start_build'; label: string; brief: string };
@@ -35,10 +35,12 @@ export type DesignerMessage = { id: string; who: 'you' | 'designer'; text: strin
   /** Proof round 1, bug 4: the names of the files the person attached to this message. The host keeps the files' text (the model's
    * copy, in its untrusted-data wrapper) out of the person's own words and names them here. */
   attachments?: string[] };
-/** One record line (hosts/workspace_transcripts.py `ledger_records`, `reading_records`): what happened, the version or the page count. */
-export type RecordKind = 'go_live' | 'switch' | 'stop' | 'start' | 'restore' | 'pages_read' | 'document_read';
-export type RecordLine = { kind: RecordKind; version: number | null; count: number | null; at: string };
-const RECORD_KINDS: ReadonlyArray<unknown> = ['go_live', 'switch', 'stop', 'start', 'restore', 'pages_read', 'document_read'];
+/** One record line (hosts/workspace_transcripts.py `ledger_records`, `reading_records`, `evaluation_records`): what happened, the
+ * version or the page count; for a finished self-test, the questions that passed (`count`) of all its questions (`of`), both null
+ * when none was graded. */
+export type RecordKind = 'go_live' | 'switch' | 'stop' | 'start' | 'restore' | 'pages_read' | 'document_read' | 'self_test';
+export type RecordLine = { kind: RecordKind; version: number | null; count: number | null; of: number | null; at: string };
+const RECORD_KINDS: ReadonlyArray<unknown> = ['go_live', 'switch', 'stop', 'start', 'restore', 'pages_read', 'document_read', 'self_test'];
 const whole = (value: unknown) => Number.isSafeInteger(value) && (value as number) >= 0 ? value as number : null;
 /** The record of a `record` part, or null for a part that is not a well-formed line (it is then not shown at all). A reading needs its
  * page count; a line about a version may lack the number. */
@@ -47,7 +49,10 @@ export function recordLine(value: unknown): RecordLine | null {
   if (!RECORD_KINDS.includes(item.record) || typeof item.at !== 'string') return null;
   const kind = item.record as RecordKind, count = whole(item.count);
   if ((kind === 'pages_read' || kind === 'document_read') && count === null) return null;
-  return { kind, version: whole(item.version), count, at: item.at };
+  // a self-test's counts come as a pair or not at all: one without the other is not said
+  const of = kind === 'self_test' ? whole(item.of) : null;
+  const counted = kind !== 'self_test' || (count !== null && of !== null && count <= of);
+  return { kind, version: whole(item.version), count: counted ? count : null, of: counted ? of : null, at: item.at };
 }
 export type DesignerEvent = 'autopilot_wake' | 'improve_after_build' | 'improve_on_feedback';
 const DESIGNER_EVENTS: ReadonlyArray<unknown> = ['autopilot_wake', 'improve_after_build', 'improve_on_feedback'];
@@ -65,7 +70,7 @@ function buildRecord(value: unknown): BuildRecord | null {
   const text = (field: unknown) => typeof field === 'string' && field.trim() ? field : null;
   const names = (field: unknown) => Array.isArray(field) ? field.filter((name): name is string => typeof name === 'string') : [];
   return { decision, purpose: text(item.purpose), knowledgeSources: names(item.knowledge_sources), connections: names(item.connections),
-    perRunCap: text(item.per_run_cap), perDayCap: text(item.per_day_cap), selfTestCap: text(item.self_test_cap), decidedAt: text(item.decided_at) };
+    perRunCap: text(item.per_run_cap), perDayCap: text(item.per_day_cap), decidedAt: text(item.decided_at) };
 }
 /** The questions of a `question` part, or null for a part that is not a well-formed card (it is then not shown at all). */
 export function questionAnswer(value: unknown): QuestionAnswer | null {
