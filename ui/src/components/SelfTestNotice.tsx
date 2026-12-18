@@ -171,7 +171,7 @@ export function SelfTestNotice({ workspaceId, latestRunId, idle, onContinue }: {
       : t('studio.selfTestDone', { passed: num(finished.totals.passed), total: num(finished.totals.of) })}</p>
     {/* why it stopped, when the person would not guess it: the one sentence the header and the Quality tab say (testWords.ts) */}
     {stop && <p data-stop={finished.incomplete_reason}>{sentence(t(stop.key as MessageKey))}</p>}
-    <Button variant={wakes ? 'secondary' : 'primary'} onClick={() => void press(marker)}>{t('studio.selfTestContinue')}</Button>
+    <Button variant="secondary" onClick={() => void press(marker)}>{t('studio.selfTestContinue')}</Button>
     {gaps > 0 && quality.data && !reportOffersRerun(review.data, quality.data.self_test) && <RerunSelfTest workspaceId={workspaceId} view={quality.data} variant="secondary" />}
   </div>;
 }

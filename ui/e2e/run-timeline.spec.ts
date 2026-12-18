@@ -475,6 +475,51 @@ test('Unfold: a trace that starts open shows its steps at once; opening it again
   } finally { await events.close(); }
 });
 
+// Unfold leaves no blank room: while the rows unfold, the panel is only as tall as the rows that have opened so far, so a row waiting for
+// its turn does not hold an empty gap (the panel took its full height at once, and the folded rows left blank space for about 0.3 s).
+test('Unfold: the panel grows with its rows, so a row that has not opened yet leaves no blank space', async ({ page }) => {
+  const state = await host(page);
+  const events = await stream(page, origin);
+  try {
+    await page.goto(`/workspaces/${workspace}/try?run=native-run`);
+    await events.connected(1);
+    for (const [seq, tool] of [[1, 'write_file'], [2, 'send_email'], [3, 'delete_file']] as const)
+      events.emit('tool.denied', { run_id: 'native-run', tool_call_id: `d${seq}`, tool, reason: 'denied' }, seq);
+    state.status = 'completed'; state.output = 'Done without it.';
+    events.emit('run.completed', {}, 4);
+    await expect(trace(page)).toHaveAttribute('aria-expanded', 'true');
+    await expect(traceSteps(page).getByRole('listitem')).toHaveCount(3);
+    await trace(page).click();
+    await expect(trace(page)).toHaveAttribute('aria-expanded', 'false');
+    // freeze the motion at its first frame right as the person opens it, then at its end
+    await page.evaluate(() => {
+      new MutationObserver((_, watch) => {
+        const rows = document.querySelectorAll('.answer-trace-panel[data-unfold] .answer-trace-step');
+        if (!rows.length) return;
+        watch.disconnect();
+        document.getAnimations().forEach(each => { each.pause(); each.currentTime = 0; });
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    await trace(page).click();
+    await expect(traceSteps(page).getByRole('listitem')).toHaveCount(3);
+    const height = () => traceSteps(page).evaluate(list => list.parentElement!.getBoundingClientRect().height);
+    const first = await height();
+    // SHOT_DIR: the owner's look, a third of the way through the unfold, at 1440 and 390 wide
+    if (process.env.SHOT_DIR) {
+      mkdirSync(process.env.SHOT_DIR, { recursive: true });
+      for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.evaluate(() => document.getAnimations().forEach(each => { each.pause(); each.currentTime = 90; }));
+        await page.screenshot({ path: join(process.env.SHOT_DIR, `unfold-90ms-${width}.png`) });
+      }
+      await page.evaluate(() => document.getAnimations().forEach(each => { each.pause(); each.currentTime = 0; }));
+    }
+    await page.evaluate(() => document.getAnimations().forEach(each => each.finish()));
+    const last = await height();
+    expect(first, `three rows: the panel is ${first} px at the first frame and ${last} px at rest`).toBeLessThan(last - 20);
+  } finally { await events.close(); }
+});
+
 // The designer chat (Studio.tsx:DesignerTurn) uses the same view as the Try console (05.16): one timeline test here, with the
 // steps open while the brain works, folded when it asks for an approval, and the approval card the action (05.13 behaviour change).
 test('the designer chat shows the live timeline: open while the brain works, folded while it waits for an approval', async ({ page }) => {

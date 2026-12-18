@@ -54,14 +54,17 @@ export function GoLiveCard({ workspaceId, onAskTest }: { workspaceId: string; on
   const keepKey = spec ? `agentogami:keep-version:${workspaceId}:${spec.spec_hash}` : '';
   const [kept, setKept] = useState(() => { try { return keepKey !== '' && localStorage.getItem(keepKey) === '1'; } catch { return false; } });
   useEffect(() => { try { setKept(keepKey !== '' && localStorage.getItem(keepKey) === '1'); } catch { setKept(false); } }, [keepKey]);
-  // The one-time reveal: this page saw the version go from "on its way" to serving.
+  // The one-time reveal: this page saw the version go from "on its way" to serving. "On its way" is read from the live view itself: the
+  // review (which knows the click) arrives before the live view, so before that read an agent that has long been live looks the same as
+  // one that has not started yet, and the first read would count as "just went live" on every load.
   const [revealed, setRevealed] = useState(false);
   const wasGoing = useRef(false);
   const liveNow = serving && live.data?.current === true;
+  const liveRead = live.data !== undefined;
   useEffect(() => {
-    if (card?.deliver.clicked && !liveNow) wasGoing.current = true;
+    if (card?.deliver.clicked && liveRead && !liveNow) wasGoing.current = true;
     else if (liveNow && wasGoing.current) { wasGoing.current = false; setRevealed(true); }
-  }, [card?.deliver.clicked, liveNow]);
+  }, [card?.deliver.clicked, liveRead, liveNow]);
   const [copied, setCopied] = useState(false);
 
   if (!card || !spec) return null;

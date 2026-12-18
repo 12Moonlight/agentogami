@@ -70,10 +70,14 @@ test('a self-test that finished after the designer\'s last message shows one not
   await host(page, { seed: seeded });
   await open(page);
   await expect(page.getByText(DONE, { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Continue with the designer', exact: true })).toBeVisible();
+  const next = page.getByRole('button', { name: 'Continue with the designer', exact: true });
+  await expect(next).toBeVisible();
+  // never a second strong button: the page's one primary is Go live (or the brain's own button)
+  await expect(next).toHaveClass(/ui-button--secondary/);
+  await expect(next).not.toHaveClass(/ui-button--primary/);
   if (process.env.KSHOTS_DIR) {
     mkdirSync(process.env.KSHOTS_DIR, { recursive: true });
-    for (const width of [1280, 390] as const) for (const theme of ['light', 'dark'] as const) {
+    for (const width of [1440, 390] as const) for (const theme of ['light', 'dark'] as const) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
       await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
       await page.locator('html').evaluate((element, value) => element.setAttribute('data-theme', value), theme);

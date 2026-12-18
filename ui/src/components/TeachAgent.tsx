@@ -7,7 +7,7 @@ import type { ConversationSourceState, StudioTurn } from '../api/generated';
 import { Button, Field } from './ui/primitives';
 import { useText } from '../i18n';
 
-/**  (slice 8): "Teach the agent", the inbox's one primary action. The person picks an answer of this conversation and writes what
+/**  (slice 8): "Teach the agent", the inbox's one action here (a secondary button: the page's primary is Go live in its header). The person picks an answer of this conversation and writes what
  * the agent should have said; their click posts it to the host's own import route (`…/conversations/{source}/{session}/import` with
  * `run_id` and `proper_answer`): the host takes the exchange from where the conversation is kept, never from the browser, and
  * records a raised answer, which becomes a test case (every fourth held out by ) and a fact the designer reads (and, for a
@@ -61,7 +61,7 @@ export function TeachAgent({ workspaceId, source, sessionId, turns, note, onAsk 
 
   if (!editing) return <div className="teach">
     <div className="teach-actions">
-      <Button variant="primary" disabled={open.length === 0} onClick={() => { setEditing(true); setResult(null); setChosen(defaultAnswer(turns)); }}>
+      <Button variant="secondary" disabled={open.length === 0} onClick={() => { setEditing(true); setResult(null); setChosen(defaultAnswer(turns)); }}>
         <GraduationCap aria-hidden="true" strokeWidth={1.75} />{t('conversations.teach.open')}</Button>
       {result?.kind === 'done' && <Button variant="quiet" onClick={() => onAsk(t('conversations.teach.request'))}>{t('conversations.teach.tell')}</Button>}
     </div>

@@ -378,10 +378,12 @@ test(' Teach the agent sends the right answer for the chosen answer only, throug
   await rowOf(page, question).click();
   const pane = detailPane(page);
   await expect(box(page)).toBeHidden();
-  // One primary action; the old per-answer buttons are gone.
+  // One action, and not a strong one: the page's header already holds the view's primary (Go live) or the brain's own button, so
+  // "Teach the agent" is a secondary button; the old per-answer buttons are gone.
   await expect(pane.getByRole('button', { name: /test case|Raise for review/ })).toHaveCount(0);
   const open = pane.getByRole('button', { name: 'Teach the agent', exact: true });
-  await expect(open).toHaveClass(/ui-button--primary/);
+  await expect(open).toHaveClass(/ui-button--secondary/);
+  await expect(open).not.toHaveClass(/ui-button--primary/);
   // Cancel closes the form and sends nothing.
   await open.click();
   const form = pane.getByRole('form', { name: 'Teach the agent' });

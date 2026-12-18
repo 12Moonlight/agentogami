@@ -110,7 +110,7 @@ These live in `brand-motion.css` and `useStatusFavicon.ts`.
 - **Meaning:** every crease is inspectable. The steps of an answer open in order.
 - **Where:** app ("How it answered" under an answer; the run trace).
 - **Trigger:** the person opens "How it answered". A trace that starts open (a refused step is never folded away) shows its steps at once.
-- **Motion:** each step row unfolds from its top edge, like a folded strip of paper, one after another. Only the rows of the list move, not the details a step opens to.
+- **Motion:** each step row unfolds from its top edge, like a folded strip of paper, one after another, and its place in the list grows with it (no blank room for a row that has not opened yet; a browser without `interpolate-size` keeps the room from the start). Only the rows of the list move, not the details a step opens to.
 - **Timing:** each row `--dur-base`, started 40 ms apart, `--ease-out-quart`. Only the first eight rows are staggered; the rest arrive with the eighth.
 - **Colours:** no new colour. Rows keep their own colours.
 - **Reduced motion:** the list is open at once.
@@ -132,7 +132,7 @@ These live in `brand-motion.css` and `useStatusFavicon.ts`.
 
 - **Meaning:** an action waits for a person. The envelope closes over exactly what was shown, and only a person can open it.
 - **Where:** app (an approval card in a run). A small envelope sits beside the card's title; the buttons, the text and the layout are as before.
-- **Trigger:** the approval card appears in a run the person started. Plays once for each approval id: a refresh, a card closed and reopened, or the same approval shown in another place do not replay it (`useRevealOnce`, kept for the visit). A new approval plays it.
+- **Trigger:** the approval card's envelope first comes into view (a tall card scrolls to its decision row, so the envelope at its top may be above the screen; a card in a phone's inbox is hidden until its row is opened; the envelope waits open until then). Plays once for each approval id: a refresh, a card closed and reopened, or the same approval shown in another place do not replay it (the `bm-reveal:seal:<id>` flag, kept for the visit and set when it plays). A new approval plays it.
 - **Motion:** the envelope's flap folds shut over the action, then a small seal diamond lands on the point of the flap. Then nothing moves until the person decides.
 - **Timing:** flap `--dur-slow` with `--ease-in-out-cubic`, then the diamond `--dur-base` with `--ease-out-expo` (about 460 ms).
 - **Colours:** envelope `--surface-3` with `--border-strong`, flap `--primary` (a person acts here), seal diamond `--primary-foreground`.

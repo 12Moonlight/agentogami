@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { useRevealOnce } from '@agentogami/brand';
 import type { DecisionBody, PendingApprovalView } from '../api/generated';
 import { ApiFixError, getApiAuthRevision } from '../api/client';
 import { decideApproval } from '../api/approvalClient';
@@ -55,11 +54,29 @@ export function DecisionLine({ message }: { message: string }) {
 }
 
 /** The seal beside the card's title: a small envelope whose flap folds shut over what was shown, then a diamond lands on it (the motion
- * is in KernelApprovalCard.css). It plays once for each approval, as the brand's other reveals do: the flag is kept per approval id for
- * the visit, so a refresh, a card closed and reopened, or another place showing the same approval, find the envelope already sealed. */
+ * is in KernelApprovalCard.css). It plays once for each approval, as the brand's other reveals do, and when the person can see it: a
+ * tall card scrolls to its decision row, so the envelope at its top may be far above the screen, and an inbox card on a phone is drawn
+ * but hidden until its row is opened. Until it first comes into view the envelope waits open (`wait`); then it plays and the flag is kept
+ * per approval id for the visit (the brand's `bm-reveal:<place>` key), so a refresh, a card closed and reopened, or another place showing
+ * the same approval, find the envelope already sealed. A browser without IntersectionObserver plays it at once. */
 function ApprovalSeal({ id }: { id: string }) {
-  const state = useRevealOnce(`seal:${id}`);
-  return <svg className="approval-seal" data-state={state} viewBox="0 -6 80 66" aria-hidden="true" focusable="false">
+  const key = `bm-reveal:seal:${id}`;
+  const node = useRef<SVGSVGElement>(null);
+  const [state, setState] = useState<'wait' | 'reveal' | 'static'>(() => {
+    try { return sessionStorage.getItem(key) ? 'static' : 'wait'; } catch { return 'static'; }
+  });
+  useEffect(() => {
+    if (state !== 'wait') return;
+    const play = () => {
+      try { sessionStorage.setItem(key, '1'); } catch { /* storage blocked: the reveal just won't be remembered */ }
+      setState('reveal');
+    };
+    if (!node.current || typeof IntersectionObserver !== 'function') { play(); return; }
+    const watch = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) { watch.disconnect(); play(); } });
+    watch.observe(node.current);
+    return () => watch.disconnect();
+  }, [state, key]);
+  return <svg ref={node} className="approval-seal" data-state={state} viewBox="0 -6 80 66" aria-hidden="true" focusable="false">
     <rect className="approval-seal-body" x="2" y="20" width="76" height="38" rx="3" />
     <polygon className="approval-seal-flap" points="2,20 78,20 40,46" />
     <polygon className="approval-seal-diamond" points="40,31 46,37 40,43 34,37" />

@@ -8,10 +8,15 @@
 .approval-decision > p { flex: 1 1 12rem; min-width: 0; margin: 0; color: var(--muted-foreground); font-size: var(--text-sm); }
 .approval-decision .ui-actions { margin-top: 0; margin-inline-start: auto; }
 .approval-decision > .ui-error, .approval-decision > [role="alert"] { flex-basis: 100%; }
-/* A narrow phone: the four decisions are two rows of two (not four rows of one), so the row is short enough for the
-   few lines of room a small screen leaves under the page header. */
+/* A narrow phone: the screen is shared with the page header, the composer and the tab bar, so a tall row would cover most of the card.
+   The row is compact: the time left is a small line, and the decisions sit side by side in one row of three (two rows of two when a
+   card offers four), so the row is about 100 px tall instead of about 165 px and the card's body is left readable above it. */
 @media (max-width: 420px) {
-  .approval-decision .ui-actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin-inline-start: 0; }
+  .approval-decision { gap: .25rem; margin-top: .5rem; padding: .5rem; }
+  .approval-decision > p { flex-basis: 100%; font-size: var(--text-xs); }
+  .approval-decision .ui-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .375rem; width: 100%; margin-inline-start: 0; }
+  .approval-decision .ui-actions:has(> :nth-child(4)) { grid-template-columns: 1fr 1fr; }
+  .approval-decision .ui-actions > .ui-button { padding-inline: .375rem; text-align: center; }
 }
 
 /* the email's body keeps its own lines, so the client reads the message as it will be sent */
@@ -27,7 +32,7 @@
    row sticks that padding above the edge, so a mark exactly at the edge counts as in view while the row still covers the card's text. */
 .approval-end { height: 0; scroll-margin-block-end: 1.5rem; }
 
-/* Seal (origami motion): a small envelope beside the title. Once per approval the flap folds shut (--dur-slow), then a seal diamond lands
+/* Seal (origami motion): a small envelope beside the title. Once per approval, when it is first in view, the flap folds shut (--dur-slow), then a seal diamond lands
    on its point (--dur-base, after the flap). Then nothing moves until the person decides. Under reduced motion the envelope is shown
    closed with its seal. Colours: paper --surface-3, flap --primary (a person acts here), seal --primary-foreground. */
 .approval-card { position: relative; }
@@ -37,6 +42,9 @@
 .approval-seal-flap { fill: var(--primary); transform-box: view-box; transform-origin: 40px 20px; }
 .approval-seal-diamond { fill: var(--primary-foreground); transform-box: fill-box; transform-origin: center; }
 @media (prefers-reduced-motion: no-preference) {
+  /* the envelope waits open until it is first in view (ApprovalSeal), so the fold is seen, not played above the screen */
+  .approval-seal[data-state="wait"] .approval-seal-flap { transform: scaleY(-1); }
+  .approval-seal[data-state="wait"] .approval-seal-diamond { opacity: 0; }
   .approval-seal[data-state="reveal"] .approval-seal-flap { animation: approval-seal-flap var(--dur-slow) var(--ease-in-out-cubic) both; }
   .approval-seal[data-state="reveal"] .approval-seal-diamond { animation: approval-seal-land var(--dur-base) var(--ease-out-expo) var(--dur-slow) both; }
 }

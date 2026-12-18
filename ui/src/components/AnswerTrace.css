@@ -87,7 +87,7 @@ button.answer-trace-row[aria-expanded="true"] { background: var(--surface-1); }
 .answer-source > a:hover { border-color: var(--primary); text-decoration: underline; }
 
 /* Unfold (origami motion): when the person opens the panel, each step row unfolds from its top edge like a folded strip of paper, one
-   after another (--dur-base each, 40 ms apart by the row's place `--i`). It replaces the old fade of the whole panel. Only the top rows
+   after another (--dur-base each, 40 ms apart by the row's place `--i`). It replaces the old fade of the whole panel. Each row's place grows with it, so there is no blank room. Only the top rows
    of the open panel move, never the details a step opens to; the first eight rows are staggered and the rest arrive with the eighth.
    `backwards` keeps a row folded until its turn and leaves it alone after, so a row at rest carries no transform. Under reduced motion
    the rows are simply there. */
@@ -102,5 +102,14 @@ button.answer-trace-row[aria-expanded="true"] { background: var(--surface-1); }
   .answer-trace-panel[data-unfold] > .answer-trace-steps > .answer-trace-step > .answer-trace-row {
     transform-origin: 50% 0; animation: answer-trace-unfold var(--dur-base) var(--ease-out-quart) backwards; animation-delay: calc(var(--i, 0) * 40ms);
   }
+  /* The row's place opens with it: a folded strip takes no room, so the panel grows as the rows open and a row waiting for its turn
+     leaves no blank gap (the panel used to take its full height at once). The same timing as the row. A browser that cannot animate
+     a height to `auto` (no `interpolate-size`) keeps the earlier behaviour: the room is there from the start. */
+  @supports (interpolate-size: allow-keywords) {
+    .answer-trace-panel[data-unfold] > .answer-trace-steps > .answer-trace-step {
+      interpolate-size: allow-keywords; animation: answer-trace-room var(--dur-base) var(--ease-out-quart) backwards; animation-delay: calc(var(--i, 0) * 40ms);
+    }
+  }
 }
 @keyframes answer-trace-unfold { from { opacity: 0; transform: perspective(600px) rotateX(-82deg); } }
+@keyframes answer-trace-room { from { block-size: 0; overflow: clip; } to { block-size: auto; overflow: clip; } }
