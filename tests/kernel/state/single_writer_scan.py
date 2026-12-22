@@ -111,6 +111,8 @@ _STARTER_EXECUTE_AST_SHA256 = '23f8f79c1066c5d05b0438c889cfe7b161b7d2bdbe570a9b4
 # positions; `self.kernel.runtime.default.execute(lease)` only hands the trial kernel's Runtime the lease of the trial's held run.
 # Re-audit the method before updating this digest.
 _TRIAL_DRIVE_AST_SHA256 = 'cdc71229dcfd1dd4ee7f9a09b19a71341a4bcf3e99221b8bd3404309da1ce0fa'
+# SkillEvalTrial.drive passes the held evaluation lease to the runtime. Re-audit before changing this method pin.
+_SKILL_EVAL_DRIVE_AST_SHA256 = 'c069b1839bbd3e99a1f77c253e80a75f89ecd7582ebc0f60a6b494bd78cfea38'
 _SQL_SINKS = frozenset({"execute", "executemany", "exec_driver_sql"})
 _HATCH = re.compile(r"#\s*writer-check:\s*([\w.-]+)")
 _SQL_DML = re.compile(
@@ -615,23 +617,19 @@ def _bounded_starter_execute(root):
     return sites
 
 
-def _bounded_trial_execute(root):
-    """Prove only the one run-lease call in the draft trial's `DraftTrial.drive(self, lease)` (RF-18b, N4), as
-    `_bounded_starter_execute` proves the quality starter's: only this file, only a method `drive` of a class `DraftTrial` whose
-    parameters are exactly (self, lease), only the call `self.kernel.runtime.default.execute(lease)` with that parameter, which the
-    method never rebinds, and the whole method pinned by the digest of its AST. A third site anywhere is opaque SQL again."""
-    path = Path(root) / 'agentogami/hosts/draft_trial.py'
+def _bounded_trial_execute(path, class_name, digest):
+    """Only the registered file, class and pinned drive(self, lease) may hand this lease to the runtime."""
     if not path.is_file():
         return set()
     tree = ast.parse(path.read_text(encoding='utf-8-sig'))
     sites = set()
     for cls in ast.walk(tree):
-        if not isinstance(cls, ast.ClassDef) or cls.name != 'DraftTrial':
+        if not isinstance(cls, ast.ClassDef) or cls.name != class_name:
             continue
         for function in cls.body:
             if not isinstance(function, ast.AsyncFunctionDef) or function.name != 'drive':
                 continue
-            if hashlib.sha256(stable_ast_dump(function).encode('utf-8')).hexdigest() != _TRIAL_DRIVE_AST_SHA256:
+            if hashlib.sha256(stable_ast_dump(function).encode('utf-8')).hexdigest() != digest:
                 continue
             args = function.args
             if ([a.arg for a in args.args] != ['self', 'lease'] or args.posonlyargs or args.kwonlyargs
@@ -645,7 +643,7 @@ def _bounded_trial_execute(root):
                         and len(node.args) == 1 and not node.keywords
                         and isinstance(node.args[0], ast.Name) and node.args[0].id == 'lease'):
                     sites.add((node.lineno, None))
-    return sites
+    return sites if len(sites) == 1 else set()
 
 
 def scan_single_writer(root: Path | str, writers: Mapping[str, str]) -> list[str]:
@@ -657,7 +655,11 @@ def scan_single_writer(root: Path | str, writers: Mapping[str, str]) -> list[str
                     for name in ERASURE_CUSTODIANS})
     bounded['agentogami/hosts/test_world_knowledge.py'] = _bounded_scratch_knowledge_writes(root)
     bounded['agentogami/hosts/quality_starter.py'] = _bounded_starter_execute(root)
-    bounded['agentogami/hosts/draft_trial.py'] = _bounded_trial_execute(root)
+    for path, class_name, digest in (
+        ('agentogami/hosts/draft_trial.py', 'DraftTrial', _TRIAL_DRIVE_AST_SHA256),
+        ('agentogami/hosts/skill_eval.py', 'SkillEvalTrial', _SKILL_EVAL_DRIVE_AST_SHA256),
+    ):
+        bounded[path] = _bounded_trial_execute(Path(root) / path, class_name, digest)
     for write in find_writes(root, writers):
         if (write.line, write.table) in bounded.get(write.path, set()):
             continue

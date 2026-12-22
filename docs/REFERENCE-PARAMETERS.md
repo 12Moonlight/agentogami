@@ -1708,13 +1708,15 @@ run"); no new retry budget.
 | Longest retry prompt (`answer_schema.RETRY_CHARS`) | **1,000** characters | **NET-NEW** | the prompt is the last message of the next request; a bound keeps a long list of problems from crowding it |
 | Hold of a typed answer on the chat page and `/v1` (`delivery_widget.WHOLE_ANSWER`) | the whole answer: no text leaves before the run ends | **NET-NEW** | the check reads a complete response, so a first attempt that failed it must never be on the screen; the saved answer arrives as the run's result |
 
-## Developer on-ramp: `agentogami dev` and `agentogami run` (`hosts/dev.py`, `hosts/dev_chat.py`)
+## Developer on-ramp: `agentogami dev`, `agentogami run` and `agentogami skill eval`
 
 Dev mode serves one project on a loopback address for its developer. None of these values changes a default of the served
 host (`python -m agentogami.hosts`).
 
 | Parameter | Value | Label | Rationale / source |
 |---|---|---|---|
+| Skill evaluation repeats (`cli.SKILL_EVAL_RUNS`) | **3** per case per condition | **PROPOSED** | `skill eval --runs` defaults to three to show variation with and without the skill (#208) |
+| Estimated cost per repeat of one condition (`skill_eval.CASE_RUN_USD_MICRO`) | **411,928** micro-USD | **PROPOSED**, reusing `self_test_estimate` | One heavy answer plus one grade (`self_test_estimate.CASE_RUN_COST_HEAVY + JUDGE_RUN_COST`). Multiply by cases × runs × 2 conditions. Actual spend varies. |
 | The client id of a dev host without `AGENTOGAMI_CLIENT_ID` (`dev.DEV_CLIENT_ID`) | **`dev`** | **NET-NEW** | the host has no default client id; one local project per dev host needs no name of its own, and the variable still wins |
 | The dev token (`dev.new_token`) | **32** random bytes, URL-safe (43 characters), new at each start, in `.agentogami/dev-token` with mode **0600** (folder 0700) | **PROPOSED** | the host refuses a token under 16 characters (`auth.MIN_TOKEN_CHARS`); 256 bits is `secrets.token_urlsafe`'s own recommendation; only the file's owner reads it, as an SSH key |
 | The throwaway database's image (`dev.DEV_IMAGE`) | **`pgvector/pgvector:pg16`** | **OBSERVED** | the image `docs/QUICKSTART.md` and the package's Compose file (`hosts/package.py`) run; the migrations need pgvector |

@@ -34,7 +34,8 @@ def test_estimate_and_refusal_before_any_call(skill, capsys, monkeypatch):
     monkeypatch.setattr(skill_eval, '_deployment', lambda *a: pytest.fail('model called'))
     assert invoke(skill, '--dry-run', '--json') == 0
     plan = json.loads(capsys.readouterr().out)
-    assert plan['case_runs'] == 6 and plan['estimate_usd'] > 0
+    assert plan['runs'] == 3 and plan['case_runs'] == plan['grading_runs'] == 6
+    assert plan['estimate_usd'] == pytest.approx(6 * 411_928 / 1e6)
     assert invoke(skill) == 2
     assert invoke(skill, '--max-usd', '0.001') == 2
     assert 'estimate' in capsys.readouterr().err
@@ -126,6 +127,7 @@ def test_deployment_artifacts_cannot_write_inside_skill(skill, monkeypatch, caps
     assert invoke(skill, "--max-usd", "5") == 2
     assert "deployment state files must be outside the skill folder" in capsys.readouterr().err
     assert not (skill / "artifacts").exists()
+    assert not Path(".agentogami").exists()
 
 
 @pytest.mark.postgres
@@ -211,8 +213,6 @@ def test_scripted_gateway_opens_only_the_pinned_skill(skill, pg_schema, monkeypa
         assert "totals with / without: pass / fail" in output.out
         assert "Gain: 100.0%" in output.out
         assert "Cost estimate" in output.out
-    (skill.parent / "cli-output.txt").write_text(output.out)
-    (skill.parent / "cli-stderr.txt").write_text(output.err)
     assert result["gain"] == 1
     if wrong_skill:
         assert result["activation"] == {"should_open": None, "should_not_open": 0}
@@ -225,6 +225,8 @@ def test_scripted_gateway_opens_only_the_pinned_skill(skill, pg_schema, monkeypa
     assert "invoke_skill" in str(bodies[0]) and "invoke_skill" not in str(bodies[3])
     assert "The answer says" not in str(bodies[0]) and "The answer says" in str(bodies[2])
     assert "The answer says" not in str(bodies[3]) and "Grand total" not in str(bodies[3])
+    assert "Help the user with their request." in str(bodies[0]) and "Help the user with their request." in str(bodies[3])
+    assert "Use relevant skills when available" not in str(bodies[0]) + str(bodies[3])
     assert all(body["model"] == bodies[0]["model"] for body in bodies)
     assert all(body["max_tokens"] == 700 for body in bodies)
     pair = result["cases"][0]["pairs"][0]
@@ -532,3 +534,117 @@ def test_unavailable_activation_evidence_distinguishes_admission(skill, pg_schem
         assert "Skill never opened" in output
         assert report["spent_usd"] == pytest.approx(0.00032)
     assert report["activation_unknown_counts"]["should_open"] == int(admitted)
+
+
+@pytest.mark.parametrize("invalid", ["missing-client", "non-usd", "missing-model", "bad-deploy"])
+def test_refused_deployment_leaves_no_results(skill, monkeypatch, invalid):
+    import yaml
+
+    from agentogami.hosts import bootstrap
+
+    deployment = shutil.copytree(Path(__file__).resolve().parents[2] / "examples/assist_minimal", skill.parent / "deployment")
+    monkeypatch.setenv("AGENTOGAMI_CLIENT_ROOT", str(deployment))
+    monkeypatch.setenv("AGENTOGAMI_CLIENT_ID", "assist-minimal")
+    monkeypatch.setenv("AGENTOGAMI_ENV", "dev")
+    monkeypatch.setattr(bootstrap, "bootstrap", lambda *a, **kw: pytest.fail("opened the host"))
+    if invalid == "missing-client":
+        monkeypatch.delenv("AGENTOGAMI_CLIENT_ID")
+    elif invalid == "bad-deploy":
+        (deployment / "deploy/dev.yaml").write_text("[")
+    else:
+        agent_file = deployment / "agent.yaml"
+        data = yaml.safe_load(agent_file.read_text())
+        if invalid == "non-usd":
+            data["budget"]["currency"] = "EUR"
+        else:
+            data["models"] = {}
+        agent_file.write_text(yaml.safe_dump(data))
+    assert invoke(skill, "--max-usd", "5") == 2
+    assert not Path(".agentogami").exists()
+    assert set(skill.parent.iterdir()) == {skill, deployment}
+
+
+def test_interrupt_reports_the_checkpoint_path(skill, monkeypatch, capsys):
+    import asyncio
+    from agentogami.hosts import skill_eval
+
+    calls = []
+
+    async def interrupt(name, prompt, remaining, judging):
+        calls.append(name)
+        if len(calls) == 5:
+            raise asyncio.CancelledError
+        return ("PASS" if judging else "answer"), 100, bool(name)
+
+    monkeypatch.setattr(skill_eval, "_deployment", lambda *_: interrupt)
+    assert invoke(skill, "--max-usd", "5", "--json") == 1
+    output = capsys.readouterr()
+    report = json.loads(output.out)
+    path = Path(report["directory"]) / "report.json"
+    assert str(path) in output.err
+    assert not report["usage_complete"] and report["stopped"].startswith("interrupted")
+    assert len(calls) == 5 and report["completed_pairs"] == 1
+    assert report["spent_usd"] == pytest.approx(0.0004)
+    assert json.loads(path.read_text()) == report
+
+
+@pytest.mark.postgres
+def test_cancelled_gateway_run_is_cleaned_up(skill, pg_schema, monkeypatch, capsys):
+    import asyncio
+
+    import httpx
+    from sqlalchemy import select
+
+    from agentogami.hosts import wiring
+    from agentogami.kernel.state.migrate import upgrade
+    from agentogami.kernel.state.tables import runs
+    from agentogami.testing.census import CensusTransport, Text
+    from agentogami.testing.db import isolated_schema, run_async
+    from wiring_harness import FAKE_KEY, KEY_VARIABLE
+
+    async def interrupt(_request):
+        raise asyncio.CancelledError
+
+    deployment = shutil.copytree(Path(__file__).resolve().parents[2] / "examples/assist_minimal", skill.parent / "deployment")
+    transport = CensusTransport("anthropic", [*[Text(value) for value in ("answer", "PASS", "answer", "PASS")], interrupt])
+    original = wiring.open_kernel
+
+    @asynccontextmanager
+    async def scripted_kernel(host, client):
+        async with httpx.AsyncClient(transport=transport) as http:
+            async with original(host, client, http_client=http) as kernel:
+                yield kernel
+
+    monkeypatch.setattr(wiring, "open_kernel", scripted_kernel)
+    monkeypatch.setenv("AGENTOGAMI_CLIENT_ROOT", str(deployment))
+    monkeypatch.setenv("AGENTOGAMI_CLIENT_ID", "assist-minimal")
+    monkeypatch.setenv(KEY_VARIABLE, FAKE_KEY)
+    with isolated_schema(pg_schema.url) as db:
+        async def migrate():
+            engine = db.engine()
+            try:
+                await upgrade(engine, contract=True)
+            finally:
+                await engine.dispose()
+
+        async def recorded_runs():
+            engine = db.engine()
+            try:
+                async with engine.connect() as connection:
+                    return (await connection.execute(select(runs.c.status, runs.c.lease_owner, runs.c.lease_expires_at))).all()
+            finally:
+                await engine.dispose()
+
+        run_async(migrate())
+        monkeypatch.setenv("AGENTOGAMI_DATABASE_URL", db.url.render_as_string(hide_password=False))
+        assert invoke(skill, "--runs", "2", "--max-usd", "5", "--json") == 1
+        recorded = run_async(recorded_runs())
+    output = capsys.readouterr()
+    report = json.loads(output.out)
+    assert len(transport.requests) == 5
+    assert sorted(row.status for row in recorded) == ["cancelled", *["completed"] * 4]
+    assert all(row.lease_owner is None and row.lease_expires_at is None for row in recorded)
+    assert report["completed_pairs"] == 1 and report["gain"] == 0
+    assert report["stopped"].startswith("interrupted") and not report["usage_complete"]
+    path = Path(report["directory"]) / "report.json"
+    assert str(path) in output.err and json.loads(path.read_text()) == report

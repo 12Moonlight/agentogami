@@ -345,7 +345,7 @@ def test_ast_pin_form_ignores_what_only_some_python_versions_emit() -> None:
 
 
 # RF-18b (manager decision 3, N4): the trial of an unbuilt draft drives its own held run in its own test-world kernel, the second
-# audited run-lease call. Proven by exact site and digest like the starter's; a third site anywhere is opaque SQL again.
+# audited run-lease call. Proven by exact site and digest like the starter's; an unregistered site is opaque SQL again.
 TRIAL = REPO / "agentogami/hosts/draft_trial.py"
 TRIAL_SITE = "        await self.kernel.runtime.default.execute(lease)\n"
 
@@ -378,7 +378,43 @@ def test_the_draft_trial_exemption_is_lost_when_the_site_changes_or_a_third_appe
 
 
 def test_a_third_run_lease_call_in_another_host_file_is_opaque_sql(tmp_path: Path) -> None:
-    """A third `runtime.execute(lease)` site in any other host file fails the scan: the two audited sites are the only exemptions."""
+    """A third `runtime.execute(lease)` site in any other host file fails the scan: only registered sites are exempt."""
     third = ("class Trial:\n    async def drive(self, lease):\n        await self.kernel.runtime.default.execute(lease)\n")
     found = _starter_violations(tmp_path, third, "agentogami/hosts/another_trial.py")
     assert any(OPAQUE in line for line in found), found
+
+
+EVAL_PATH = "agentogami/hosts/skill_eval.py"
+EVAL_SITE = "        await self.kernel.runtime.default.execute(lease)\n"
+
+
+def test_the_skill_eval_drive_is_exempt(tmp_path: Path) -> None:
+    source = (REPO / EVAL_PATH).read_text(encoding="utf-8")
+    assert source.count(EVAL_SITE) == 1
+    assert _starter_violations(tmp_path, source, EVAL_PATH) == []
+
+
+@pytest.mark.parametrize("before,after,path", [
+    (EVAL_SITE, EVAL_SITE, "agentogami/hosts/other.py"),
+    (EVAL_SITE, EVAL_SITE * 2, EVAL_PATH),
+    (EVAL_SITE, "        lease = self.record\n" + EVAL_SITE, EVAL_PATH),
+    (EVAL_SITE, "        await self.kernel.session.execute(lease)\n", EVAL_PATH),
+    (EVAL_SITE, "        await self.kernel.runtime.default.execute(self.record)\n", EVAL_PATH),
+    (EVAL_SITE, EVAL_SITE.rstrip() + "; await self.kernel.session.execute(lease)\n", EVAL_PATH),
+    ("class SkillEvalTrial:", "class OtherTrial:", EVAL_PATH),
+    ("def drive(self, lease)", "def other(self, lease)", EVAL_PATH),
+    ("def drive(self, lease)", "def drive(self, lease, other=None)", EVAL_PATH),
+])
+def test_only_the_skill_eval_drive_site_is_exempt(tmp_path: Path, before, after, path):
+    source = (REPO / EVAL_PATH).read_text(encoding="utf-8")
+    assert source.count(before) == 1
+    found = _starter_violations(tmp_path, source.replace(before, after), path)
+    assert any(OPAQUE in line for line in found), found
+
+
+def test_skill_eval_drive_does_not_exempt_actual_sql(tmp_path: Path) -> None:
+    source = (REPO / EVAL_PATH).read_text(encoding="utf-8")
+    sql = '        await self.kernel.session.execute("DELETE FROM runs")\n'
+    found = _starter_violations(tmp_path, source.replace(EVAL_SITE, EVAL_SITE + sql), EVAL_PATH)
+    assert any(OPAQUE in line for line in found), found
+    assert any("writes runs (writer: runtime)" in line for line in found), found

@@ -56,6 +56,7 @@ from agentogami.hosts.refusals import ServiceMissing
 
 __all__ = ["EXIT_FINDINGS", "EXIT_OK", "EXIT_USAGE", "main"]
 
+SKILL_EVAL_RUNS = 3
 EXIT_OK = 0
 EXIT_FINDINGS = 1  # the command ran and found something
 EXIT_USAGE = 2  # a usage error, or a file the command needs is missing (as `hosts.__main__`)
@@ -211,9 +212,12 @@ def _parser() -> argparse.ArgumentParser:
         description="Run evals/<case>/{prompt.md, case.yaml, graders/*.md}. case.yaml holds name, expected_outcome "
                     "and optionally should_open (true or false). Run from the deployment root, with the configured "
                     "main model and a fresh read-only evaluation agent (no deployment business tools). Results go under "
-                    ".agentogami/skill-evals/. The estimate includes grading and is not a price guarantee.")
+                    ".agentogami/skill-evals/. The estimate includes grading and is not a price guarantee. "
+                    "Runs are stored in the selected deployment's database, and spend counts against its day budget "
+                    "and tenant day cap. Prefer a dev deployment.")
     skill_eval.add_argument("folder", type=Path)
-    skill_eval.add_argument("--runs", type=int, default=3, help="repeats per condition (default 3)")
+    skill_eval.add_argument("--runs", type=int, default=SKILL_EVAL_RUNS,
+                            help="repeats per condition (default %(default)s)")
     skill_eval.add_argument("--max-usd",
                             help="USD spending limit, required unless --dry-run. An in-flight request may overshoot")
     skill_eval.add_argument("--dry-run", action="store_true", help="estimate only, without calling any model")

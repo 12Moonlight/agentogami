@@ -126,11 +126,38 @@ evals/
         └── 01-totals-per-region.md   one statement that can be checked, per file
 ```
 
+Give each case a unique `name` and describe success in `expected_outcome`. Both are required, non-empty
+strings. The optional boolean `should_open` marks a request that should (`true`) or should not (`false`) open
+the skill. Omit it to leave the case out of the activation rates. For example, in `case.yaml`:
+
+```yaml
+name: table-per-region
+expected_outcome: One row per region with the correct sales total.
+should_open: true
+```
+
+Run from outside the skill folder, preferably in a development deployment:
+
+```sh
+agentogami skill eval ./skills/sales --dry-run
+agentogami skill eval ./skills/sales --max-usd 10
+agentogami skill eval ./skills/sales --runs 3 --max-usd 10 --json
+```
+
+The dry run estimates cost without calling a model. Each case runs three times per condition by default
+(change this with `--runs`). The estimate multiplies the measured cost of an answer and its grade by the
+number of cases, repeats and two conditions. Actual spend may vary. A live run needs `--max-usd` and refuses
+to start if the estimate exceeds it. Answers and grading count against the deployment's day budget and
+tenant day cap. The deployment stores the runs in its database.
+Find `report.json` and one JSON file per case in `.agentogami/skill-evals/<skill>-<UTC time>/` under the
+working directory. Use `--json` for machine-readable output.
+
 - Write at least three cases, and write them before the skill.
 - Each case is run with the skill and without it. A skill earns its place by the difference.
 - Add requests that should not open the skill, too. A skill that opens for everything costs every conversation.
 
 `evals/` is never part of the loaded skill: the check counts the cases and leaves them out of the pin.
+Evaluation leaves the original skill folder and its pin intact.
 
 ## The shelf, and how a skill gets used
 

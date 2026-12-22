@@ -49,13 +49,14 @@ class TestKernelOwnedDefaults:
 
     def test_the_developer_on_ramp_numbers(self) -> None:
         # REFERENCE-PARAMETERS "Developer on-ramp" rows (NET-NEW, PROPOSED, OBSERVED and reused, each named there)
-        from agentogami.hosts import dev, dev_chat
+        from agentogami.hosts import cli, dev, dev_chat, skill_eval
         from agentogami.hosts.settings import HostSettings
         assert dev.DEV_CLIENT_ID == "dev" and dev.DEV_IMAGE == "pgvector/pgvector:pg16"
         assert len(dev.new_token()) == 43 and str(dev.TOKEN_FILE) == ".agentogami/dev-token"
         assert (dev.DATABASE_READY_S, dev.DATABASE_POLL_S) == (60.0, 0.5)
         assert dev_chat.DEFAULT_URL == f"http://{HostSettings.bind}:{HostSettings.port}"
         assert (dev_chat.POLL_S, dev_chat.REQUEST_TIMEOUT_S) == (0.5, 30.0)
+        assert (cli.SKILL_EVAL_RUNS, skill_eval.CASE_RUN_USD_MICRO) == (3, 411_928)
 
     def test_the_operator_keys_page_keeps_one_previous_key_and_shows_the_newest_50_changes(self) -> None:
         # REFERENCE-PARAMETERS "Operator area: provider keys" rows (PROPOSED: one previous key; OBSERVED: the console's list)
