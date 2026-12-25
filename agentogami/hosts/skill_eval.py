@@ -183,6 +183,9 @@ async def _run(ask, name, cases, runs, limit, save):
         return report
 
     finish("in progress")
+    pair = None
+    key = None
+    judging = False
     try:
         for _ in range(runs):
             for row, case in zip(rows, cases, strict=True):
@@ -217,9 +220,17 @@ async def _run(ask, name, cases, runs, limit, save):
                 row["pairs"].append(pair)
                 row["partial"] = {}
                 finish("in progress")
+    except KeyboardInterrupt:
+        print("agentogami skill eval: interrupted", file=sys.stderr)
+        return 1
     except REFUSED as error:
         return finish(refusal_for(error, None).why, usage_complete=False)
-    except (asyncio.CancelledError, KeyboardInterrupt):
+    except (asyncio.CancelledError, KeyboardInterrupt) as error:
+        cancelled_cost = getattr(error, "cost", 0)
+        if cancelled_cost:
+            spent += cancelled_cost
+            if pair is not None and key is not None:
+                pair[key + ("_grade_cost_usd" if judging else "_answer_cost_usd")] = cancelled_cost / 1e6
         return finish("interrupted (in-flight usage may be unavailable)", usage_complete=False)
     except Exception as error:
         # Keep previous results and never print an exception that could contain model or provider data.
@@ -309,7 +320,7 @@ def evaluate(args):
             report.update(plan)
             _save(directory, report)
 
-        with TemporaryDirectory(dir=Path.cwd()) as tmp:
+        with TemporaryDirectory(prefix=".agentogami-skill-eval-", dir=Path.cwd()) as tmp:
             root = Path(tmp)
             snapshot_path = root / "skills" / folder.name
             shutil.copytree(folder, snapshot_path, symlinks=True,
@@ -318,7 +329,9 @@ def evaluate(args):
             if not snapshot.ok or snapshot.lint.pin != skill.lint.pin:
                 raise ValueError("skill changed while preparing evaluation")
             ask = _deployment(root, folder, plan)
-            directory.mkdir(mode=0o700, parents=True)
+            base.parent.mkdir(mode=0o700, exist_ok=True)
+            base.mkdir(mode=0o700, exist_ok=True)
+            directory.mkdir(mode=0o700)
             try:
                 result = run_async(_run(ask, folder.name, cases, args.runs, limit, save))
             finally:
@@ -427,7 +440,14 @@ def _deployment(root: Path, folder: Path, plan: dict):
                 if lease is None:
                     raise ValueError("could not acquire the evaluation run")
                 task = asyncio.create_task(SkillEvalTrial(kernel).drive(lease))
-                keeper = LeaseKeeper(runtime, lease, lambda reason: task.cancel(), renew_every=settings.renew_every_s)
+                lease_lost = False
+
+                def on_lost(_reason: str) -> None:
+                    nonlocal lease_lost
+                    lease_lost = True
+                    task.cancel()
+
+                keeper = LeaseKeeper(runtime, lease, on_lost, renew_every=settings.renew_every_s)
                 keeper.start()
                 failure = None
                 try:
@@ -446,9 +466,10 @@ def _deployment(root: Path, folder: Path, plan: dict):
                     await runtime.release(keeper.latest)
                     await runtime.recover(rid)
                     result = await runtime.result(rid, actor)
-                if isinstance(failure, asyncio.CancelledError):
-                    raise failure
                 cost = result.usage.settled.amount + result.usage.held.amount
+                if isinstance(failure, asyncio.CancelledError) and not lease_lost:
+                    failure.cost = cost  # type: ignore[attr-defined]
+                    raise failure
                 opened = None
                 if name:
                     operator = actor.model_copy(update={"scopes": frozenset({OPERATOR_SCOPE})})
@@ -477,6 +498,8 @@ def _deployment(root: Path, folder: Path, plan: dict):
                             opened = None
                 if result.status == RunStatus.LIMIT_REACHED and result.limit_reason == LimitReason.BUDGET:
                     return None, cost, opened
+                if lease_lost:
+                    raise TrialStopped("evaluation lease lost", cost, opened)
                 if failure is not None:
                     raise TrialStopped(failure, cost, opened)
                 if result.status != RunStatus.COMPLETED or not isinstance(result.output, str):

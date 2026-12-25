@@ -597,7 +597,7 @@ def test_cancelled_gateway_run_is_cleaned_up(skill, pg_schema, monkeypatch, caps
 
     from agentogami.hosts import wiring
     from agentogami.kernel.state.migrate import upgrade
-    from agentogami.kernel.state.tables import runs
+    from agentogami.kernel.state.tables import budget_scopes, runs
     from agentogami.testing.census import CensusTransport, Text
     from agentogami.testing.db import isolated_schema, run_async
     from wiring_harness import FAKE_KEY, KEY_VARIABLE
@@ -631,20 +631,69 @@ def test_cancelled_gateway_run_is_cleaned_up(skill, pg_schema, monkeypatch, caps
             engine = db.engine()
             try:
                 async with engine.connect() as connection:
-                    return (await connection.execute(select(runs.c.status, runs.c.lease_owner, runs.c.lease_expires_at))).all()
+                    run_rows = (
+                        await connection.execute(select(runs.c.run_id, runs.c.status, runs.c.lease_owner, runs.c.lease_expires_at))
+                    ).all()
+                    usage_rows = (
+                        await connection.execute(
+                            select(budget_scopes.c.key, budget_scopes.c.settled, budget_scopes.c.held).where(
+                                budget_scopes.c.kind == "root_run"
+                            )
+                        )
+                    ).all()
+                    return run_rows, usage_rows
             finally:
                 await engine.dispose()
 
         run_async(migrate())
         monkeypatch.setenv("AGENTOGAMI_DATABASE_URL", db.url.render_as_string(hide_password=False))
         assert invoke(skill, "--runs", "2", "--max-usd", "5", "--json") == 1
-        recorded = run_async(recorded_runs())
+        recorded, usage_rows = run_async(recorded_runs())
     output = capsys.readouterr()
     report = json.loads(output.out)
     assert len(transport.requests) == 5
     assert sorted(row.status for row in recorded) == ["cancelled", *["completed"] * 4]
     assert all(row.lease_owner is None and row.lease_expires_at is None for row in recorded)
+    usage_by_run = {row.key: int(row.settled) + int(row.held) for row in usage_rows}
+    cancelled_id = next(row.run_id for row in recorded if row.status == "cancelled")
+    assert usage_by_run[cancelled_id] > 0
+    assert report["spent_usd"] == pytest.approx(sum(usage_by_run.values()) / 1e6)
     assert report["completed_pairs"] == 1 and report["gain"] == 0
     assert report["stopped"].startswith("interrupted") and not report["usage_complete"]
     path = Path(report["directory"]) / "report.json"
     assert str(path) in output.err and json.loads(path.read_text()) == report
+
+
+def test_cancelled_trial_cost_is_counted(skill, monkeypatch, capsys):
+    import asyncio
+    from agentogami.hosts import skill_eval
+
+    calls = []
+
+    async def interrupt(name, prompt, remaining, judging):
+        calls.append(name)
+        if len(calls) == 5:
+            error = asyncio.CancelledError()
+            error.cost = 250  # type: ignore[attr-defined]
+            raise error
+        return ("PASS" if judging else "answer"), 100, bool(name)
+
+    monkeypatch.setattr(skill_eval, "_deployment", lambda *_: interrupt)
+    assert invoke(skill, "--max-usd", "5", "--json") == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report["spent_usd"] == pytest.approx(0.00065)
+    assert report["cases"][0]["partial"]["with_skill_answer_cost_usd"] == pytest.approx(0.00025)
+
+
+def test_keyboard_interrupt_reports_path_and_exits_nonzero(skill, monkeypatch, capsys):
+    from agentogami.hosts import skill_eval
+
+    def abort(coro):
+        coro.close()
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(skill_eval, "_deployment", lambda *_: None)
+    monkeypatch.setattr(skill_eval, "run_async", abort)
+    assert invoke(skill, "--max-usd", "5") == 1
+    output = capsys.readouterr()
+    assert "interrupted" in output.err

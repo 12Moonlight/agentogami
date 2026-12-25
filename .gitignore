@@ -16,8 +16,9 @@ smoke-workspaces/
 probe-ws/
 tests_e2e/artifacts/
 
-# Local skill evaluation reports
+# Local skill evaluation reports and temporary snapshots
 .agentogami/skill-evals/
+.agentogami-skill-eval-*/
 
 # playwright (Ring 3)
 ui/test-results/

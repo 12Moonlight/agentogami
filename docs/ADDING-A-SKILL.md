@@ -136,7 +136,7 @@ expected_outcome: One row per region with the correct sales total.
 should_open: true
 ```
 
-Run from outside the skill folder, preferably in a development deployment:
+Run from the deployment root, outside the skill folder, preferably in a development deployment:
 
 ```sh
 agentogami skill eval ./skills/sales --dry-run

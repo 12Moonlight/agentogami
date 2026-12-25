@@ -111,7 +111,10 @@ _STARTER_EXECUTE_AST_SHA256 = '23f8f79c1066c5d05b0438c889cfe7b161b7d2bdbe570a9b4
 # positions; `self.kernel.runtime.default.execute(lease)` only hands the trial kernel's Runtime the lease of the trial's held run.
 # Re-audit the method before updating this digest.
 _TRIAL_DRIVE_AST_SHA256 = 'cdc71229dcfd1dd4ee7f9a09b19a71341a4bcf3e99221b8bd3404309da1ce0fa'
-# SkillEvalTrial.drive passes the held evaluation lease to the runtime. Re-audit before changing this method pin.
+# Audited agentogami/hosts/skill_eval.py `SkillEvalTrial.drive(self, lease)` (#208, PR #231, @12Moonlight / review @alexmofidi, 2026-12-22):
+# the third run-lease call, a paired skill-evaluation trial in its own kernel. The whole method, by stable_ast_dump without
+# positions; `self.kernel.runtime.default.execute(lease)` only hands the trial kernel's Runtime the lease of the held run.
+# Re-audit the method before updating this digest.
 _SKILL_EVAL_DRIVE_AST_SHA256 = 'c069b1839bbd3e99a1f77c253e80a75f89ecd7582ebc0f60a6b494bd78cfea38'
 _SQL_SINKS = frozenset({"execute", "executemany", "exec_driver_sql"})
 _HATCH = re.compile(r"#\s*writer-check:\s*([\w.-]+)")
@@ -618,7 +621,11 @@ def _bounded_starter_execute(root):
 
 
 def _bounded_trial_execute(path, class_name, digest):
-    """Only the registered file, class and pinned drive(self, lease) may hand this lease to the runtime."""
+    """Prove only the registered run-lease call in a host trial's `drive(self, lease)` (RF-18b N4 for `DraftTrial`, #208 for
+    `SkillEvalTrial`), as `_bounded_starter_execute` proves the quality starter's: only the registered file, only a method
+    `drive` of the registered class whose parameters are exactly (self, lease), only the call
+    `self.kernel.runtime.default.execute(lease)` with that parameter, which the method never rebinds, and the whole method
+    pinned by the digest of its AST. Any other site anywhere is opaque SQL again."""
     if not path.is_file():
         return set()
     tree = ast.parse(path.read_text(encoding='utf-8-sig'))
