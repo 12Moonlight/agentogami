@@ -220,9 +220,6 @@ async def _run(ask, name, cases, runs, limit, save):
                 row["pairs"].append(pair)
                 row["partial"] = {}
                 finish("in progress")
-    except KeyboardInterrupt:
-        print("agentogami skill eval: interrupted", file=sys.stderr)
-        return 1
     except REFUSED as error:
         return finish(refusal_for(error, None).why, usage_complete=False)
     except (asyncio.CancelledError, KeyboardInterrupt) as error:
@@ -334,6 +331,9 @@ def evaluate(args):
             directory.mkdir(mode=0o700)
             try:
                 result = run_async(_run(ask, folder.name, cases, args.runs, limit, save))
+            except KeyboardInterrupt:
+                print("agentogami skill eval: interrupted", file=sys.stderr)
+                return 1
             finally:
                 if (directory / "report.json").is_file():
                     print("Report:", directory / "report.json", file=sys.stderr)
@@ -444,8 +444,7 @@ def _deployment(root: Path, folder: Path, plan: dict):
 
                 def on_lost(_reason: str) -> None:
                     nonlocal lease_lost
-                    lease_lost = True
-                    task.cancel()
+                    lease_lost = task.cancel()
 
                 keeper = LeaseKeeper(runtime, lease, on_lost, renew_every=settings.renew_every_s)
                 keeper.start()

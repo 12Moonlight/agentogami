@@ -111,7 +111,7 @@ _STARTER_EXECUTE_AST_SHA256 = '23f8f79c1066c5d05b0438c889cfe7b161b7d2bdbe570a9b4
 # positions; `self.kernel.runtime.default.execute(lease)` only hands the trial kernel's Runtime the lease of the trial's held run.
 # Re-audit the method before updating this digest.
 _TRIAL_DRIVE_AST_SHA256 = 'cdc71229dcfd1dd4ee7f9a09b19a71341a4bcf3e99221b8bd3404309da1ce0fa'
-# Audited agentogami/hosts/skill_eval.py `SkillEvalTrial.drive(self, lease)` (#208, PR #231, @12Moonlight / review @alexmofidi, 2026-12-22):
+# Audited agentogami/hosts/skill_eval.py `SkillEvalTrial.drive(self, lease)` (#208, maintainer decision on PR #231, 2026-12-22):
 # the third run-lease call, a paired skill-evaluation trial in its own kernel. The whole method, by stable_ast_dump without
 # positions; `self.kernel.runtime.default.execute(lease)` only hands the trial kernel's Runtime the lease of the held run.
 # Re-audit the method before updating this digest.

@@ -1,4 +1,5 @@
 """Offline CLI comparisons. No provider credentials or external network."""
+import asyncio
 import json
 import os
 import shutil
@@ -565,7 +566,6 @@ def test_refused_deployment_leaves_no_results(skill, monkeypatch, invalid):
 
 
 def test_interrupt_reports_the_checkpoint_path(skill, monkeypatch, capsys):
-    import asyncio
     from agentogami.hosts import skill_eval
 
     calls = []
@@ -589,9 +589,8 @@ def test_interrupt_reports_the_checkpoint_path(skill, monkeypatch, capsys):
 
 
 @pytest.mark.postgres
-def test_cancelled_gateway_run_is_cleaned_up(skill, pg_schema, monkeypatch, capsys):
-    import asyncio
-
+@pytest.mark.parametrize("lease_lost", [False, True], ids=["interrupted", "lease-lost"])
+def test_cancelled_gateway_run_is_cleaned_up(skill, pg_schema, monkeypatch, capsys, lease_lost):
     import httpx
     from sqlalchemy import select
 
@@ -602,11 +601,28 @@ def test_cancelled_gateway_run_is_cleaned_up(skill, pg_schema, monkeypatch, caps
     from agentogami.testing.db import isolated_schema, run_async
     from wiring_harness import FAKE_KEY, KEY_VARIABLE
 
+    callbacks = []
+    if lease_lost:
+        from agentogami.kernel import runtime
+
+        keeper = runtime.LeaseKeeper
+
+        def capture_keeper(owner, lease, on_lost, *, renew_every):
+            callbacks.append(on_lost)
+            return keeper(owner, lease, on_lost, renew_every=renew_every)
+
+        monkeypatch.setattr(runtime, "LeaseKeeper", capture_keeper)
+
     async def interrupt(_request):
+        if lease_lost:
+            # Signal loss only after the gateway has admitted the first request.
+            callbacks[0]("StaleGeneration")
+            await asyncio.sleep(0)
         raise asyncio.CancelledError
 
     deployment = shutil.copytree(Path(__file__).resolve().parents[2] / "examples/assist_minimal", skill.parent / "deployment")
-    transport = CensusTransport("anthropic", [*[Text(value) for value in ("answer", "PASS", "answer", "PASS")], interrupt])
+    replies = [] if lease_lost else [Text(value) for value in ("answer", "PASS", "answer", "PASS")]
+    transport = CensusTransport("anthropic", [*replies, interrupt])
     original = wiring.open_kernel
 
     @asynccontextmanager
@@ -651,21 +667,26 @@ def test_cancelled_gateway_run_is_cleaned_up(skill, pg_schema, monkeypatch, caps
         recorded, usage_rows = run_async(recorded_runs())
     output = capsys.readouterr()
     report = json.loads(output.out)
-    assert len(transport.requests) == 5
-    assert sorted(row.status for row in recorded) == ["cancelled", *["completed"] * 4]
+    assert len(transport.requests) == len(replies) + 1
+    assert sorted(row.status for row in recorded) == ["cancelled", *["completed"] * len(replies)]
     assert all(row.lease_owner is None and row.lease_expires_at is None for row in recorded)
     usage_by_run = {row.key: int(row.settled) + int(row.held) for row in usage_rows}
     cancelled_id = next(row.run_id for row in recorded if row.status == "cancelled")
     assert usage_by_run[cancelled_id] > 0
     assert report["spent_usd"] == pytest.approx(sum(usage_by_run.values()) / 1e6)
-    assert report["completed_pairs"] == 1 and report["gain"] == 0
-    assert report["stopped"].startswith("interrupted") and not report["usage_complete"]
+    if lease_lost:
+        assert report["stopped"] == "evaluation lease lost"
+        assert report["completed_pairs"] == 0 and report["gain"] is None
+        assert report["cases"][0]["partial"]["with_skill_answer_cost_usd"] == pytest.approx(report["spent_usd"])
+    else:
+        assert report["completed_pairs"] == 1 and report["gain"] == 0
+        assert report["stopped"].startswith("interrupted") and not report["usage_complete"]
     path = Path(report["directory"]) / "report.json"
     assert str(path) in output.err and json.loads(path.read_text()) == report
 
 
-def test_cancelled_trial_cost_is_counted(skill, monkeypatch, capsys):
-    import asyncio
+@pytest.mark.parametrize("error_type", [asyncio.CancelledError, KeyboardInterrupt])
+def test_cancelled_trial_cost_is_counted(skill, monkeypatch, capsys, error_type):
     from agentogami.hosts import skill_eval
 
     calls = []
@@ -673,7 +694,7 @@ def test_cancelled_trial_cost_is_counted(skill, monkeypatch, capsys):
     async def interrupt(name, prompt, remaining, judging):
         calls.append(name)
         if len(calls) == 5:
-            error = asyncio.CancelledError()
+            error = error_type()
             error.cost = 250  # type: ignore[attr-defined]
             raise error
         return ("PASS" if judging else "answer"), 100, bool(name)
@@ -688,12 +709,20 @@ def test_cancelled_trial_cost_is_counted(skill, monkeypatch, capsys):
 def test_keyboard_interrupt_reports_path_and_exits_nonzero(skill, monkeypatch, capsys):
     from agentogami.hosts import skill_eval
 
+    run_async = skill_eval.run_async
+
+    async def scripted(name, prompt, remaining, judging):
+        return ("PASS" if judging else "answer"), 100, bool(name)
+
     def abort(coro):
-        coro.close()
+        run_async(coro)
         raise KeyboardInterrupt
 
-    monkeypatch.setattr(skill_eval, "_deployment", lambda *_: None)
+    monkeypatch.setattr(skill_eval, "_deployment", lambda *_: scripted)
     monkeypatch.setattr(skill_eval, "run_async", abort)
-    assert invoke(skill, "--max-usd", "5") == 1
+    assert invoke(skill, "--runs", "1", "--max-usd", "5") == 1
     output = capsys.readouterr()
     assert "interrupted" in output.err
+    [path] = (Path.cwd() / ".agentogami" / "skill-evals").glob("*/report.json")
+    assert f"Report: {path}" in output.err.splitlines()
+    assert json.loads(path.read_text())["completed_pairs"] == 1
